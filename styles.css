@@ -1709,7 +1709,7 @@ footer {
 
 /* Hero moderne (gris) */
 .hero-modern {
-  background: linear-gradient(135deg, #4b5563 0%, #1f2937 100%);
+  background: linear-gradient(135deg, #2a4161 0%, #666666 100%);
   color: var(--color-white);
   padding: 3.5rem var(--space-md) 4.5rem;
   position: relative;
