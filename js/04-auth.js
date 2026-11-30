@@ -842,4 +842,65 @@ window.openEditProfileFromView = function() {
 // ==========================================
 // ✅ FIN DU CHARGEMENT
 // ==========================================
+// ==========================================
+// 🔓 GESTION DU MOT DE PASSE OUBLIÉ
+// ==========================================
+
+async function requestPasswordReset() {
+  const email = prompt("Entrez votre adresse email pour recevoir un lien de réinitialisation :");
+  if (!email || !email.includes('@')) {
+    showToast('❌ Veuillez entrer une adresse email valide.');
+    return;
+  }
+  
+  try {
+    showToast('⏳ Envoi du lien en cours...');
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname
+    });
+    
+    if (error) throw error;
+    showToast('✅ Email envoyé ! Vérifiez votre boîte de réception (et les spams).');
+  } catch (err) {
+    console.error('❌ Erreur reset password:', err);
+    showToast('❌ Erreur : ' + err.message);
+  }
+}
+
+async function handlePasswordRecovery() {
+  if (window.location.hash.includes('type=recovery') && window.location.hash.includes('access_token')) {
+    console.log('🔓 Mode récupération de mot de passe activé.');
+    
+    const newPassword = prompt("🔒 Lien de récupération détecté !\n\nEntrez votre NOUVEAU mot de passe (min. 6 caractères) :");
+    
+    if (!newPassword || newPassword.length < 6) {
+      showToast('❌ Le mot de passe doit contenir au moins 6 caractères.');
+      window.history.replaceState({}, document.title, window.location.pathname);
+      return;
+    }
+
+    try {
+      showToast('⏳ Mise à jour du mot de passe...');
+      const { error } = await supabaseClient.auth.updateUser({
+        password: newPassword
+      });
+
+      if (error) throw error;
+
+      showToast('✅ Mot de passe mis à jour avec succès ! Vous pouvez maintenant vous connecter.');
+      window.history.replaceState({}, document.title, window.location.pathname);
+      
+      setTimeout(() => {
+        if (typeof openLoginModal === 'function') openLoginModal();
+      }, 1000);
+      
+    } catch (err) {
+      console.error('❌ Erreur mise à jour mot de passe:', err);
+      showToast('❌ Erreur lors de la mise à jour : ' + err.message);
+    }
+  }
+}
+
+// Lancer la vérification au chargement de la page
+handlePasswordRecovery();
 console.log("✅ [04-auth.js] Fonctions d'authentification chargées !");
