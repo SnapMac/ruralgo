@@ -5,6 +5,15 @@
 // ==========================================
 
 console.log("🔄 [09-admin.js] Chargement du dashboard admin...");
+// ==========================================
+// 🛡️ SÉCURISATION DES VARIABLES GLOBALES
+// ==========================================
+let orders = window.orders || [];
+let stores = window.stores || [];
+let drivers = window.drivers || [];
+let clients = window.clients || [];
+let products = window.products || [];
+let categories = window.categories || [];
 
 // ==========================================
 // 📊 RENDU GLOBAL ADMIN
@@ -314,7 +323,9 @@ function openStoreModal() {
   selectedStoreIcon = '';
   buildIconPicker('store-icon-picker', 'store-icon');
   openModal('store-modal');
+if (typeof initAutocomplete === 'function') {
   setTimeout(() => initAutocomplete('store-addr', 'store-addr-suggestions'), 100);
+}
 }
 
 // ==========================================
@@ -1031,39 +1042,45 @@ async function renderPendingStores() {
   if (!container) return;
   
   try {
-    const { data, error } = await supabaseClient
-      .from('profiles').select('*')
-      .eq('role', 'store').eq('status', 'pending')
-      .order('created_at', { ascending: false });
+    // ✅ On récupère tous les profils de type 'store' SANS filtrer par status
+    const { data: profilesData, error: profilesError } = await supabaseClient
+      .from('profiles')
+      .select('*')
+      .eq('role', 'store');
+      
+    if (profilesError) throw profilesError;
     
-    if (error) throw error;
-    
-    if (!data || data.length === 0) {
-      container.innerHTML = '<div style="text-align:center;padding:2rem;color:#666">Aucune demande en attente.</div>';
+    if (!profilesData || profilesData.length === 0) {
+      container.innerHTML = '<div style="text-align:center;padding:2rem;color:#666">Aucun commerce enregistré.</div>';
       return;
     }
     
-    container.innerHTML = data.map(profile => `
+    container.innerHTML = profilesData.map(profile => {
+      const adresse = profile.adres || profile.address || 'Non spécifiée';
+      const nom = profile.name || 'Commerce sans nom';
+      const email = profile.email || 'Non spécifié';
+      const phone = profile.phone || 'Non spécifié';
+      
+      return `
       <div style="background:white;padding:1.5rem;border-radius:12px;margin-bottom:1rem;box-shadow:0 2px 8px rgba(0,0,0,0.1)">
         <div style="display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap">
           <div style="flex:1;min-width:250px">
-            <h4 style="color:#0a1929;margin:0 0 0.5rem">${profile.name}</h4>
-            <p style="margin:0.3rem 0;color:#666;font-size:0.9rem"><strong>Email :</strong> ${profile.email || 'Non spécifié'}</p>
-            <p style="margin:0.3rem 0;color:#666;font-size:0.9rem"><strong>Téléphone :</strong> ${profile.phone || 'Non spécifié'}</p>
-            <p style="margin:0.3rem 0;color:#666;font-size:0.9rem"><strong>Adresse :</strong> ${profile.address || 'Non spécifiée'}</p>
-            <p style="margin:0.3rem 0;color:#666;font-size:0.9rem"><strong>Forfait :</strong> ${getPlanName(profile.selected_plan_id)}</p>
+            <h4 style="color:#0a1929;margin:0 0 0.5rem">🏪 ${nom}</h4>
+            <p style="margin:0.3rem 0;color:#666;font-size:0.9rem"><strong>Email :</strong> ${email}</p>
+            <p style="margin:0.3rem 0;color:#666;font-size:0.9rem"><strong>Téléphone :</strong> ${phone}</p>
+            <p style="margin:0.3rem 0;color:#666;font-size:0.9rem"><strong>Adresse :</strong> ${adresse}</p>
           </div>
           <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-            <button class="btn-sm btn-green" onclick="approveStore('${profile.id}')">✅ Approuver</button>
-            <button class="btn-sm btn-red" onclick="rejectStore('${profile.id}')">❌ Refuser</button>
+            <button class="btn-sm btn-green" onclick="approveStore('${profile.id}')">✅ Activer</button>
           </div>
         </div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
   } catch (error) {
     console.error('Erreur renderPendingStores:', error);
+    container.innerHTML = `<div style="text-align:center;padding:2rem;color:#ef4444">Erreur de chargement.<br><small>${error.message || 'Voir console'}</small></div>`;
   }
 }
-
 function getPlanName(planId) {
   if (planId === 1) return '🌱 Essai (0$)';
   if (planId === 2) return '🏪 Base (7.99$)';
@@ -1142,21 +1159,77 @@ function renderAdminSettings() {
 
 async function loadPlatformSettings() {
   try {
-    const { data, error } = await supabaseClient.from('platform_settings').select('*').eq('id', 1).single();
-    if (error && error.code !== 'PGRST116') throw error;
-    
-    if (data) {
-      platformSettings.deliveryBaseFee = data.delivery_base_fee || 7.00;
-      platformSettings.deliveryPerKm = data.delivery_per_km || 1.00;
-      platformSettings.taxRate = data.tax_rate || 0.14975;
-      platformSettings.driverCommission = data.driver_commission || 0.20;
-      platformSettings.radius = data.radius || 40;
-    }
-    renderAdminSettings();
+    console.log("⚙️ [DEBUG] Loading platform settings...");
+
+    const { data, error } = await supabaseClient
+      .from('platform_settings')
+      .select('*')
+      .single();
+
+    if (error) throw error;
+
+    console.log("✅ [DEBUG] Settings loaded:", data);
+    window.platformSettings = data;
+
+    // 🔒 SAFE SETTER: only fills inputs that exist in the DOM
+    const setVal = (id, value) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.value = value;
+      } else {
+        console.warn(`⚠️ [SETTINGS] Input introuvable dans le HTML : #${id}`);
+      }
+    };
+
+    setVal('setting-base-fee',        data.delivery_base_fee);
+    setVal('setting-per-km',          data.delivery_per_km);
+    setVal('setting-tax-rate',        data.tax_rate);
+    setVal('setting-driver-commission', data.driver_commission);
+    setVal('setting-radius',          data.radius);
+
   } catch (err) {
-    console.error('Erreur loadPlatformSettings:', err);
+    console.error("Erreur chargement paramètres:", err);
   }
 }
+
+async function savePlatformSettings() {
+  if (!window.platformSettings) {
+    showToast('⚠️ Paramètres non chargés');
+    return;
+  }
+
+  const getVal = (id, fallback) => {
+    const el = document.getElementById(id);
+    const v = el ? parseFloat(el.value) : NaN;
+    return isNaN(v) ? fallback : v;
+  };
+
+  const payload = {
+    delivery_base_fee:   getVal('setting-base-fee',          platformSettings.delivery_base_fee),
+    delivery_per_km:     getVal('setting-per-km',            platformSettings.delivery_per_km),
+    tax_rate:            getVal('setting-tax-rate',          platformSettings.tax_rate),
+    driver_commission:   getVal('setting-driver-commission', platformSettings.driver_commission),
+    radius:              getVal('setting-radius',            platformSettings.radius),
+    updated_at:          new Date().toISOString()
+  };
+
+  const { error } = await supabaseClient
+    .from('platform_settings')
+    .update(payload)
+    .eq('id', platformSettings.id || 1);
+
+  if (error) {
+    console.error("❌ Erreur sauvegarde:", error);
+    showToast('❌ ' + error.message);
+    return;
+  }
+
+  window.platformSettings = { ...window.platformSettings, ...payload };
+  showToast('✅ Paramètres enregistrés !');
+}
+
+
+
 
 async function saveSettings() {
   platformSettings.deliveryBaseFee = parseFloat(document.getElementById('set-base-fee').value) || 7.00;

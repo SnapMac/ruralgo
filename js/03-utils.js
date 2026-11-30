@@ -130,7 +130,12 @@ function getCurrentStore() {
 function buildIconPicker(containerId, hiddenId) {
   const c = document.getElementById(containerId);
   if (!c) return;
-  c.innerHTML = allIcons.map(ic => 
+  
+  // ✅ Liste de secours si allIcons n'est pas défini
+  const iconsToUse = typeof allIcons !== 'undefined' ? allIcons : 
+    ['🏪', '🛒', '💊', '🍽️', '🏬', '📦', '🚗', '🏠', '📱', '💻', '🍔', '🍕', '🥖', '🥩', '🍎', '🥦', '🧀', '🍺', '☕', '🧁', '🎁', '🛠️', '👕', '💐', '🍰'];
+
+  c.innerHTML = iconsToUse.map(ic => 
     `<div class="icon-option" data-icon="${ic}" onclick="pickIcon('${containerId}','${hiddenId}',this)">${ic}</div>`
   ).join('');
 }
