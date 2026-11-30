@@ -3708,3 +3708,70 @@ button {
 input, textarea {
   cursor: text !important;
 }
+
+/* ==========================================
+   🔝 HEADER FIXE avec dégradé + effets au scroll
+   ========================================== */
+header {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 99999 !important;
+  background: linear-gradient(135deg, #0a1929 0%, #1e3a5f 100%);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  transition: all 0.3s ease;
+}
+
+/* Effet au scroll : plus transparent + blur */
+header.scrolled {
+  background: linear-gradient(135deg, rgba(10, 25, 41, 0.95) 0%, rgba(30, 58, 95, 0.95) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.25);
+}
+
+/* Décaler le contenu pour qu'il ne soit pas caché */
+body {
+  padding-top: 80px !important; /* Ajuste selon la hauteur de ton header */
+}
+
+/* Accent orange sur les liens du header */
+header a:hover,
+header button:hover {
+  color: #f5a623 !important;
+  transition: color 0.2s ease;
+}
+/* ==========================================
+   🔝 HEADER FIXE avec dégradé + transparence au scroll
+   ========================================== */
+header {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 99999 !important;
+  background: linear-gradient(135deg, #0a1929 0%, #1e3a5f 100%);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  transition: all 0.3s ease;
+}
+
+/* Effet au scroll : PLUS transparent + blur plus fort */
+header.scrolled {
+  background: linear-gradient(135deg, rgba(10, 25, 41, 0.75) 0%, rgba(30, 58, 95, 0.75) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+}
+
+/* Décaler le contenu */
+body {
+  padding-top: 80px !important;
+}
+
+/* Accent orange sur les liens */
+header a:hover,
+header button:hover {
+  color: #f5a623 !important;
+  transition: color 01.5s ease;
+}
