@@ -56,8 +56,8 @@
   // 🔥 DÉTECTION AUTOMATIQUE DE L'ENVIRONNEMENT
   // Si on est en local (Live Server), on charge local-config.js
   // Sinon, on charge 01-config.js (généré par Netlify en production)
-  const isLocalhost = 
-    window.location.hostname === 'localhost' || 
+  const isLocalhost =
+    window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1' ||
     window.location.hostname === '[::1]';
 
@@ -166,14 +166,14 @@
 
         <div style="background:white; border:1px solid #fecaca; border-radius:10px; padding:1.25rem; color:#111827; text-align:left;">
           ${errorLines
-            .map(
-              (line) => `
+        .map(
+          (line) => `
                 <div style="margin-bottom:0.5rem; font-size:0.9rem; word-break:break-word;">
                   • ${line}
                 </div>
               `
-            )
-            .join("")}
+        )
+        .join("")}
         </div>
 
         <p style="margin-top:1rem; font-size:0.85rem; color:#6b7280;">
@@ -276,9 +276,7 @@
   // ------------------------------------------
 
   async function fetchFragment(src) {
-    const response = await fetch(src, {
-      cache: "no-store"
-    });
+    const response = await fetch(src + '?v=' + Date.now(), { cache: 'no-store' });
 
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
@@ -391,7 +389,7 @@
     }
 
 
-        applyEnvBadge();
+    applyEnvBadge();
     console.log(`🌍 [RuralGo] Environnement applicatif : ${window.APP_ENV || 'inconnu'}`);
     // Application prête.
     window.APP_READY = true;
@@ -457,3 +455,25 @@
     });
   }
 })();
+
+
+async function loadFragment(url, containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  // ✅ VÉRIFICATION : si le fragment est déjà chargé, on ne recharge pas
+  if (container.dataset.loaded === 'true') {
+    console.log(`✅ [FRAGMENT] ${containerId} déjà chargé, skip`);
+    return;
+  }
+
+  try {
+    const response = await fetch(url + '?v=' + Date.now(), { cache: 'no-store' });
+    const html = await response.text();
+    container.innerHTML = html;
+    container.dataset.loaded = 'true'; // ✅ Marquer comme chargé
+    console.log(`✅ [FRAGMENT] ${containerId} chargé`);
+  } catch (error) {
+    console.error(`❌ [FRAGMENT] Erreur chargement ${containerId}:`, error);
+  }
+}
