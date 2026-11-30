@@ -431,6 +431,7 @@ header {
 
 /* Section utilisateur connecté */
 #user-section {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-md);
@@ -3761,13 +3762,13 @@ header button:hover {
   padding: 2px 8px; border-radius: 9999px; background: #f3f4f6; color: #6b7280;
 }
 
-/* Menu container */
+/* Menu container : positionné sous l'avatar */
 .user-dropdown {
   display: none;
-  position: absolute;
-  top: 100%;
-  right: 0;
-  margin-top: 8px;
+  position: absolute; /* ✅ Positionnement par rapport à #user-section */
+  top: 100%; /* ✅ Juste en dessous du trigger */
+  right: 0; /* ✅ Aligné à droite */
+  margin-top: 8px; /* ✅ Petit espace */
   width: 280px;
   background: #ffffff;
   border-radius: 12px;

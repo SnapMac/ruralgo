@@ -240,18 +240,81 @@ window.addEventListener('scroll', () => {
 window.showMyOrders = function () {
   if (!window.currentUser) return;
   const r = window.currentUser.role;
-  if (r === 'client' && typeof showClientOrders === 'function') showClientOrders();
-  else if (r === 'store' && typeof showStoreOrders === 'function') showStoreOrders();
-  else if (r === 'driver' && typeof showDriverHistory === 'function') showDriverHistory();
-  else if (r === 'admin' && typeof adminTab === 'function') adminTab('orders', document.querySelector('.admin-side li'));
-  else showToast('📦 Section indisponible');
+  
+  if (r === 'client' && typeof showClientOrders === 'function') {
+    showClientOrders();
+  } else if (r === 'store' && typeof showStoreOrders === 'function') {
+    showStoreOrders();
+  } else if (r === 'driver' && typeof showDriverHistory === 'function') {
+    showDriverHistory();
+  } else if (r === 'admin' && typeof adminTab === 'function') {
+    adminTab('orders', document.querySelector('.admin-side li'));
+  } else {
+    showToast('📦 Section commandes indisponible');
+  }
 };
 
+
+// ==========================================
+// 🏠 ROUTEUR : TABLEAU DE BORD (selon le rôle)
+// ==========================================
+window.goToDashboard = function () {
+  if (!window.currentUser || !window.currentUser.role) return;
+  
+  // Cacher toutes les vues
+  document.querySelectorAll('.view').forEach(v => { v.style.display = 'none'; });
+
+  const role = window.currentUser.role;
+  
+  if (role === 'client') {
+    const v = document.getElementById('view-client');
+    if (v) v.style.display = 'block';
+    if (typeof window.showClientStores === 'function') window.showClientStores();
+  }
+  else if (role === 'store') {
+    const v = document.getElementById('view-store');
+    if (v) v.style.display = 'block';
+    if (typeof window.showStoreDashboard === 'function') window.showStoreDashboard();
+  }
+  else if (role === 'driver') {
+    const v = document.getElementById('view-driver');
+    if (v) v.style.display = 'block';
+    if (typeof window.showDriverDashboard === 'function') window.showDriverDashboard();
+  }
+  else if (role === 'admin') {
+    const v = document.getElementById('view-admin');
+    if (v) v.style.display = 'block';
+    if (typeof window.adminTab === 'function') {
+      const firstTab = document.querySelector('.admin-side li');
+      window.adminTab('dashboard', firstTab);
+    }
+  }
+};
+
+
+
+
+// ==========================================
+// 👤 ROUTEUR : PROFIL (selon le rôle)
+// ==========================================
 window.showProfile = function () {
   if (!window.currentUser) return;
-  if (window.currentUser.role === 'client' && typeof showProfiles === 'function') showProfiles();
-  else if (typeof goToMyProfileHome === 'function') goToMyProfileHome();
-  else showToast('👤 Profil indisponible');
+  const r = window.currentUser.role;
+  
+  if (r === 'client' && typeof showProfiles === 'function') {
+    showProfiles();
+  } else if (r === 'store' && typeof showStoreProfile === 'function') {
+    showStoreProfile();
+  } else if (r === 'driver' && typeof showDriverProfile === 'function') {
+    showDriverProfile();
+  } else if (r === 'admin' && typeof showAdminProfile === 'function') {
+    showAdminProfile();
+  } else if (typeof goToDashboard === 'function') {
+    // Fallback : rediriger vers le dashboard
+    goToDashboard();
+  } else {
+    showToast('👤 Profil indisponible');
+  }
 };
 
 window.goToMyProfileHome = function () {
