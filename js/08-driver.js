@@ -408,6 +408,57 @@ async function showDriverHistory() {
   }
 }
 
+
+async function fetchDriverStats() {
+  if (!window.currentUser || window.currentUser.role !== 'driver') return;
+  try {
+    const { data: orders, error } = await supabaseClient
+      .from('orders')
+      .select('status, created_at')
+      .eq('driver_id', window.currentUser.id);
+    if (error) throw error;
+
+    const list = orders || [];
+    const now = new Date();
+    const startDay  = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startWeek = new Date(startDay); startWeek.setDate(startDay.getDate() - ((startDay.getDay() + 6) % 7));
+    const startMon  = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    const isActive   = s => ['confirmed','in_progress','assigned'].includes(s);
+    const isDone     = s => ['delivered','completed'].includes(s);
+
+    let active = 0, today = 0, week = 0, month = 0;
+    list.forEach(o => {
+      if (isActive(o.status)) active++;
+      if (isDone(o.status)) {
+        const d = new Date(o.created_at);
+        if (d >= startDay) today++;
+        if (d >= startWeek) week++;
+        if (d >= startMon) month++;
+      }
+    });
+
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set('driver-stat-active', active);
+    set('driver-stat-today',  today);
+    set('driver-stat-week',   week);
+    set('driver-stat-month',  month);
+  } catch (e) {
+    console.error('❌ [DRIVER] Erreur stats:', e);
+  }
+}
+
+function updateDriverDropdownStats() {
+  const labelEl = document.getElementById('driver-status-label');
+  const orderEl = document.getElementById('driver-current-order');
+  if (!labelEl || !orderEl) return;
+
+  // Exemple : adapter selon votre logique de disponibilité
+  labelEl.textContent = window.currentUser?.isOnline ? '🟢 En ligne' : '⚪ Hors ligne';
+  labelEl.style.background = window.currentUser?.isOnline ? '#d1fae5' : '#f3f4f6';
+  labelEl.style.color = window.currentUser?.isOnline ? '#065f46' : '#6b7280';
+}
+
 // ==========================================
 // ✅ FIN DU CHARGEMENT
 // ==========================================

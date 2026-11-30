@@ -1,15 +1,14 @@
 // ==========================================
-// 🔐 FICHIER 17 : RESTAURATION DE SESSION (VERSION CORRIGÉE & COMPLÈTE)
+// 🔐 FICHIER 17 : RESTAURATION DE SESSION & MENU UTILISATEUR
 // ==========================================
 
-console.log("⏳ [17-session] Script chargé, en attente du signal...");
+console.log("⏳ [17-session] Script chargé...");
 
-// 1. Redirection vers le tableau de bord (DOIT être défini en premier)
+// ==========================================
+// 1. REDIRECTION VERS LE TABLEAU DE BORD
+// ==========================================
 function redirectToRoleDashboard(user) {
-  if (!user || !user.role) { 
-    showDefaultView(); 
-    return; 
-  }
+  if (!user || !user.role) { showDefaultView(); return; }
 
   document.querySelectorAll('.view').forEach(v => { v.style.display = 'none'; });
 
@@ -20,9 +19,7 @@ function redirectToRoleDashboard(user) {
       const el = document.getElementById(id);
       if (el) el.style.display = (id === 'store-dashboard-section') ? 'block' : 'none';
     });
-    setTimeout(() => {
-      if (typeof window.showStoreDashboard === 'function') window.showStoreDashboard();
-    }, 250);
+    setTimeout(() => { if (typeof window.showStoreDashboard === 'function') window.showStoreDashboard(); }, 250);
   } else if (user.role === 'client') {
     const v = document.getElementById('view-client');
     if (v) v.style.display = 'block';
@@ -49,27 +46,25 @@ function showDefaultView() {
   if (landing) landing.style.display = 'block';
 }
 
-// 2. Force Restore Session
+// ==========================================
+// 2. RESTAURATION DE SESSION
+// ==========================================
 function forceRestoreSession() {
-  console.log("🚀 [17-session] Tentative de restauration de session...");
+  console.log("🚀 [17-session] Tentative de restauration...");
   try {
     const savedUser = localStorage.getItem('currentUser');
     if (!savedUser) {
       window.currentUser = null;
-      updateAuthUI(null); 
-      showDefaultView(); 
+      updateAuthUI(null);
+      showDefaultView();
       return;
     }
     const parsed = JSON.parse(savedUser);
-    
-    // 🔥 Mise à jour de window.currentUser ET de la variable globale currentUser si elle existe
     window.currentUser = parsed;
-    if (typeof currentUser !== 'undefined') {
-      currentUser = parsed;
-    }
-    
+    if (typeof currentUser !== 'undefined') currentUser = parsed;
+
     console.log("✅ [17-session] Utilisateur restauré :", window.currentUser.name, window.currentUser.role);
-    
+
     if (typeof closeModal === 'function') closeModal('login-modal');
     updateAuthUI(window.currentUser);
     redirectToRoleDashboard(window.currentUser);
@@ -78,13 +73,15 @@ function forceRestoreSession() {
     localStorage.removeItem('currentUser');
     window.currentUser = null;
     if (typeof currentUser !== 'undefined') currentUser = null;
-    updateAuthUI(null); 
+    updateAuthUI(null);
     showDefaultView();
   }
 }
 
-// 3. Update Auth UI
-function updateAuthUI(user) {
+// ==========================================
+// 3. MISE À JOUR DE L'INTERFACE AUTHENTIFICATION
+// ==========================================
+async function updateAuthUI(user) {
   const authSection = document.getElementById('auth-section');
   const userSection = document.getElementById('user-section');
   const notifContainer = document.getElementById('notif-bell-container');
@@ -95,185 +92,188 @@ function updateAuthUI(user) {
   const userNameEl = document.getElementById('user-name');
   const userRoleEl = document.getElementById('user-role');
   const userAvatarEl = document.getElementById('user-avatar');
+  const menu = document.getElementById('user-dropdown-menu');
 
+  // --- NON CONNECTÉ ---
   if (!user) {
     if (authSection) authSection.style.display = 'flex';
     if (userSection) userSection.style.display = 'none';
     if (notifContainer) notifContainer.style.display = 'none';
-    [navClient, navDriver, navStore, navAdmin].forEach(nav => { if (nav) nav.style.display = 'none'; });
+    [navClient, navDriver, navStore, navAdmin].forEach(n => { if (n) n.style.display = 'none'; });
+    if (menu) {
+      menu.classList.remove('open');
+      menu.querySelectorAll('[data-role]').forEach(el => el.classList.remove('visible'));
+    }
     return;
   }
 
+  // --- CONNECTÉ : En-tête ---
   if (authSection) authSection.style.display = 'none';
   if (userSection) userSection.style.display = 'block';
   if (notifContainer) notifContainer.style.display = 'block';
 
   if (userNameEl) userNameEl.textContent = user.name || 'Utilisateur';
+  if (userAvatarEl) userAvatarEl.textContent = (user.name || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+
   if (userRoleEl) {
-    const roleStyles = {
+    const roles = {
       'client': { bg: '#dbeafe', text: '#1e40af', label: '👤 Client' },
       'store':  { bg: '#fef3c7', text: '#92400e', label: '🏪 Commerce' },
       'driver': { bg: '#d1fae5', text: '#065f46', label: '🚗 Livreur' },
       'admin':  { bg: '#ede9fe', text: '#5b21b6', label: '⚙️ Admin' }
     };
-    const style = roleStyles[user.role] || { bg: '#f3f4f6', text: '#6b7280', label: user.role };
-    userRoleEl.textContent = style.label;
-    userRoleEl.style.backgroundColor = style.bg;
-    userRoleEl.style.color = style.text;
-  }
-  if (userAvatarEl) {
-    const initials = (user.name || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-    userAvatarEl.textContent = initials;
+    const r = roles[user.role] || { bg: '#f3f4f6', text: '#6b7280', label: user.role };
+    userRoleEl.textContent = r.label;
+    userRoleEl.style.backgroundColor = r.bg;
+    userRoleEl.style.color = r.text;
   }
 
-  [navClient, navDriver, navStore, navAdmin].forEach(nav => { if (nav) nav.style.display = 'none'; });
+  // --- Navigation centrale ---
+  [navClient, navDriver, navStore, navAdmin].forEach(n => { if (n) n.style.display = 'none'; });
   if (user.role === 'client' && navClient) navClient.style.display = 'block';
   if (user.role === 'driver' && navDriver) navDriver.style.display = 'block';
-  if (user.role === 'store' && navStore) navStore.style.display = 'block';
-  if (user.role === 'admin' && navAdmin) navAdmin.style.display = 'block';
+  if (user.role === 'store'  && navStore)  navStore.style.display  = 'block';
+  if (user.role === 'admin'  && navAdmin)  navAdmin.style.display  = 'block';
 
-  const walletBlock = document.getElementById('dropdown-wallet');
-  const pendingBlock = document.getElementById('dropdown-pending-orders');
-  if (walletBlock) walletBlock.style.setProperty('display', 'none', 'important');
-  if (pendingBlock) pendingBlock.style.setProperty('display', 'none', 'important');
-
-  if (user.role === 'client' && walletBlock) {
-    walletBlock.style.setProperty('display', 'block', 'important');
-    const balanceEl = document.getElementById('dropdown-wallet-balance');
-    if (balanceEl) balanceEl.textContent = (parseFloat(user.wallet_balance || 0)).toFixed(2);
-  } else if (user.role === 'store' && pendingBlock) {
-    pendingBlock.style.setProperty('display', 'block', 'important');
-    if (typeof fetchPendingOrdersCount === 'function') fetchPendingOrdersCount();
+  // --- VISIBILITÉ DU DROPDOWN (filtre par data-role) ---
+  if (menu) {
+    menu.querySelectorAll('[data-role]').forEach(el => {
+      const role = el.getAttribute('data-role');
+      el.classList.toggle('visible', role === 'all' || role === user.role);
+    });
   }
 
-  if (typeof loadUserNotifications === 'function') loadUserNotifications();
-  ensureSingleLogoutButton();
-}
-
-// 4. Filet de sécurité Déconnexion
-// ==========================================
-// 🛡️ GARANTIR UN SEUL BOUTON DÉCONNEXION
-// ==========================================
-function ensureSingleLogoutButton() {
-  const menu = document.getElementById('user-dropdown-menu');
-  if (!menu) return;
-
-  // 1. Repérer TOUS les boutons dont le libellé contient "Déconnexion"
-  const logoutButtons = Array.from(menu.querySelectorAll('button')).filter(btn => {
-    const text = (btn.textContent || '').toLowerCase();
-    return text.includes('déconnexion') || text.includes('deconnexion');
-  });
-
-  // 2. Cas A : aucun bouton → on en injecte un (filet de sécurité)
-  if (logoutButtons.length === 0) {
-    const separator = document.createElement('div');
-    separator.style.cssText = "border-top: 1px solid #e5e7eb; padding: 4px 0; margin-top: 4px;";
-
-    const logoutBtn = document.createElement('button');
-    logoutBtn.type = 'button';
-    logoutBtn.setAttribute('data-logout-injected', 'true');
-    logoutBtn.onclick = function (e) {
-      if (typeof window.logout === 'function') window.logout();
-      if (typeof window.toggleUserMenu === 'function') window.toggleUserMenu(e);
-    };
-    logoutBtn.style.cssText = "display: flex !important; width: 100%; text-align: left; padding: 10px 16px; background: transparent !important; border: none !important; cursor: pointer; font-size: 0.85rem; color: #ef4444 !important; font-weight: 600; font-family: inherit; line-height: 1.4; box-sizing: border-box; align-items: center; gap: 10px;";
-    logoutBtn.onmouseover = function () { this.style.background = '#fef2f2'; };
-    logoutBtn.onmouseout = function () { this.style.background = 'transparent'; };
-    logoutBtn.innerHTML = '<span style="font-size: 1rem;">🚪</span> Déconnexion';
-
-    separator.appendChild(logoutBtn);
-    menu.appendChild(separator);
-    return;
-  }
-
-  // 3. Cas B : plusieurs boutons → on garde le premier, on supprime les autres
-  for (let i = 1; i < logoutButtons.length; i++) {
-    const btn = logoutButtons[i];
-    const parent = btn.parentElement;
-    btn.remove();
-    // Nettoyer le conteneur s'il est resté vide (évite un séparateur orphelin)
-    if (parent && parent.querySelectorAll('button').length === 0) {
-      parent.remove();
-    }
-  }
-
-  // 4. Cas C : un seul bouton → rien à faire
-}
-
-// 5. Compteur de commandes
-async function fetchPendingOrdersCount() {
-  if (!window.currentUser || window.currentUser.role !== 'store') return;
+  // --- DONNÉES DYNAMIQUES ---
   try {
-    const { data: storeData } = await supabaseClient.from('stores').select('id').eq('owner_id', window.currentUser.id).maybeSingle();
-    if (!storeData) return;
-    const { count, error } = await supabaseClient.from('orders').select('*', { count: 'exact', head: true }).eq('store_id', storeData.id).in('status', ['pending', 'confirmed', 'in_progress']);
-    if (!error && count !== null) {
-      const countEl = document.getElementById('dropdown-pending-count');
-      if (countEl) countEl.textContent = count;
+    if (user.role === 'client') {
+      const { data } = await supabaseClient.from('profiles').select('wallet_balance').eq('id', user.id).single();
+      const b = document.getElementById('dropdown-wallet-balance');
+      if (b) b.textContent = parseFloat(data?.wallet_balance || user.wallet_balance || 0).toFixed(2);
     }
-  } catch (err) { console.error('❌ Erreur chargement commandes:', err); }
+    else if (user.role === 'store') {
+      const { data: st } = await supabaseClient.from('stores').select('id').eq('owner_id', user.id).maybeSingle();
+      if (st) {
+        const { count: p } = await supabaseClient.from('orders').select('*',{count:'exact',head:true}).eq('store_id',st.id).eq('status','pending');
+        const { count: g } = await supabaseClient.from('orders').select('*',{count:'exact',head:true}).eq('store_id',st.id).in('status',['confirmed','preparing']);
+        const pe = document.getElementById('store-pending-count'), ge = document.getElementById('store-progress-count');
+        if (pe) pe.textContent = p || 0; if (ge) ge.textContent = g || 0;
+      }
+    }
+    else if (user.role === 'driver') {
+      const { data: a } = await supabaseClient.from('orders').select('id').eq('driver_id',user.id).in('status',['assigned','pickup','delivering']).maybeSingle();
+      const sl = document.getElementById('driver-status-label'), co = document.getElementById('driver-current-order');
+      if (sl) { sl.textContent = '🟢 En ligne'; sl.style.background = '#d1fae5'; sl.style.color = '#065f46'; }
+      if (co) co.textContent = a ? `📦 Commande #${String(a.id).slice(0,6)}…` : 'Aucune commande active';
+    }
+    else if (user.role === 'admin') {
+      const { count: p } = await supabaseClient.from('orders').select('*',{count:'exact',head:true}).eq('status','pending');
+      const { count: g } = await supabaseClient.from('orders').select('*',{count:'exact',head:true}).in('status',['confirmed','preparing','delivering']);
+      const pe = document.getElementById('admin-pending-count'), ge = document.getElementById('admin-progress-count');
+      if (pe) pe.textContent = p || 0; if (ge) ge.textContent = g || 0;
+    }
+  } catch (e) {
+    console.error('❌ [AUTH UI] Erreur données:', e);
+  }
+
+
+// 🔧 AUTO-RÉPARATION : si les liens communs sont absents du DOM servi
+if (menu && menu.querySelectorAll('.dropdown-link').length === 0) {
+  console.warn('⚠️ [AUTH UI] Liens absents du DOM, injection de secours...');
+  const links = [
+    { icon: '📦', text: 'Mes commandes',        fn: 'showMyOrders();' },
+    { icon: '🏠', text: 'Accueil de mon espace', fn: 'goToMyProfileHome();' },
+    { icon: '👤', text: 'Voir mon profil',       fn: 'showProfile();' }
+  ];
+  links.forEach(l => {
+    const a = document.createElement('a');
+    a.href = '#';
+    a.className = 'dropdown-link visible';
+    a.setAttribute('data-role', 'all');
+    a.innerHTML = `<span class="dropdown-link-icon">${l.icon}</span><span class="dropdown-link-text">${l.text}</span>`;
+    a.onclick = (e) => { e.preventDefault(); eval(l.fn); toggleUserMenu(e); };
+    menu.appendChild(a);
+  });
+  const sep = document.createElement('div');
+  sep.className = 'dropdown-separator visible';
+  sep.setAttribute('data-role', 'all');
+  menu.appendChild(sep);
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'dropdown-link dropdown-link-danger visible';
+  btn.setAttribute('data-role', 'all');
+  btn.innerHTML = '<span class="dropdown-link-icon">🚪</span><span class="dropdown-link-text">Déconnexion</span>';
+  btn.onclick = (e) => { logout(); toggleUserMenu(e); };
+  menu.appendChild(btn);
 }
 
-// 6. Menu Utilisateur (DOM Escape)
-window.toggleUserMenu = function(event) {
+
+  console.log(`✅ [AUTH UI] ${user.role} : ${user.name}`);
+}
+
+// ==========================================
+// 4. TOGGLE DU MENU (VERSION UNIQUE)
+// ==========================================
+window.toggleUserMenu = function (event) {
   if (event) event.stopPropagation();
   const menu = document.getElementById('user-dropdown-menu');
-  const trigger = document.getElementById('user-menu-trigger');
-  if (!menu || !trigger) return;
-
-  const isHidden = menu.style.display === 'none' || menu.style.display === '';
-  if (isHidden) {
-    document.body.appendChild(menu);
-    const rect = trigger.getBoundingClientRect();
-    menu.style.position = 'fixed';
-    menu.style.top = (rect.bottom + 8) + 'px';
-    menu.style.right = (window.innerWidth - rect.right) + 'px';
-    menu.style.zIndex = '999999';
-    menu.style.display = 'block';
-    menu.focus();
-  } else {
-    menu.style.display = 'none';
-  }
+  if (menu) menu.classList.toggle('open');
 };
 
-document.addEventListener('click', function(event) {
+// Fermer en cliquant à l'extérieur (VERSION UNIQUE)
+document.addEventListener('click', function (e) {
   const menu = document.getElementById('user-dropdown-menu');
   const trigger = document.getElementById('user-menu-trigger');
-  if (menu && trigger && !menu.contains(event.target) && !trigger.contains(event.target)) {
-    menu.style.display = 'none';
+  if (menu && trigger && !menu.contains(e.target) && !trigger.contains(e.target)) {
+    menu.classList.remove('open');
   }
 });
 
-window.addEventListener('scroll', () => { const m = document.getElementById('user-dropdown-menu'); if (m) m.style.display = 'none'; }, { passive: true });
-window.addEventListener('resize', () => { const m = document.getElementById('user-dropdown-menu'); if (m) m.style.display = 'none'; });
+// Fermer au scroll
+window.addEventListener('scroll', () => {
+  const m = document.getElementById('user-dropdown-menu');
+  if (m) m.classList.remove('open');
+}, { passive: true });
 
-// 7. Navigation Active
-window.goToMyProfileHome = function() {
+// ==========================================
+// 5. ROUTEURS DE LIENS
+// ==========================================
+window.showMyOrders = function () {
+  if (!window.currentUser) return;
+  const r = window.currentUser.role;
+  if (r === 'client' && typeof showClientOrders === 'function') showClientOrders();
+  else if (r === 'store' && typeof showStoreOrders === 'function') showStoreOrders();
+  else if (r === 'driver' && typeof showDriverHistory === 'function') showDriverHistory();
+  else if (r === 'admin' && typeof adminTab === 'function') adminTab('orders', document.querySelector('.admin-side li'));
+  else showToast('📦 Section indisponible');
+};
+
+window.showProfile = function () {
+  if (!window.currentUser) return;
+  if (window.currentUser.role === 'client' && typeof showProfiles === 'function') showProfiles();
+  else if (typeof goToMyProfileHome === 'function') goToMyProfileHome();
+  else showToast('👤 Profil indisponible');
+};
+
+window.goToMyProfileHome = function () {
   if (!window.currentUser || !window.currentUser.role) return;
-  
-  // Cacher toutes les vues
   document.querySelectorAll('.view').forEach(v => { v.style.display = 'none'; });
 
   const role = window.currentUser.role;
-  
   if (role === 'client') {
     const v = document.getElementById('view-client');
     if (v) v.style.display = 'block';
     if (typeof window.showClientStores === 'function') window.showClientStores();
-    highlightActiveNav('nav-client', 0);
-  } 
+  }
   else if (role === 'store') {
     const v = document.getElementById('view-store');
     if (v) v.style.display = 'block';
     if (typeof window.goToMyStore === 'function') window.goToMyStore();
-    highlightActiveNav('nav-store', 0);
-  } 
+  }
   else if (role === 'driver') {
     const v = document.getElementById('view-driver');
     if (v) v.style.display = 'block';
     if (typeof window.showDriverDashboard === 'function') window.showDriverDashboard();
-    highlightActiveNav('nav-driver', 0);
-  } 
+  }
   else if (role === 'admin') {
     const v = document.getElementById('view-admin');
     if (v) v.style.display = 'block';
@@ -281,35 +281,12 @@ window.goToMyProfileHome = function() {
       const firstTab = document.querySelector('.admin-side li');
       window.adminTab('dashboard', firstTab);
     }
-    highlightActiveNav('nav-admin', 0);
   }
 };
 
-window.highlightActiveNav = function(navId, linkIndex) {
-  document.querySelectorAll('nav ul li a').forEach(link => link.classList.remove('nav-active'));
-  const nav = document.getElementById(navId);
-  if (nav) {
-    const links = nav.querySelectorAll('a');
-    if (links[linkIndex]) links[linkIndex].classList.add('nav-active');
-  }
-};
-
-document.addEventListener('click', function(event) {
-  const target = event.target;
-  if (target.tagName === 'A' && target.closest('nav')) {
-    const nav = target.closest('nav');
-    const links = Array.from(nav.querySelectorAll('a'));
-    const index = links.indexOf(target);
-    if (index !== -1) highlightActiveNav(nav.id, index);
-  }
-});
-
-function loadUserNotifications() {
-  if (typeof loadNotifications === 'function') loadNotifications();
-  else if (typeof initNotifications === 'function') initNotifications();
-}
-
-// Déclencheurs
+// ==========================================
+// 6. DÉCLENCHEURS
+// ==========================================
 if (document.readyState === 'complete' || document.readyState === 'interactive') {
   forceRestoreSession();
 } else {

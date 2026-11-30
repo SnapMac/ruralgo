@@ -1664,3 +1664,21 @@ function switchInventoryTab(tabName) {
     renderStoreCategories();
   }
 }
+
+
+async function fetchPendingOrdersCount() {
+  if (!window.currentUser || window.currentUser.role !== 'store') return;
+  try {
+    const { data: storeData } = await supabaseClient
+      .from('stores').select('id').eq('owner_id', window.currentUser.id).maybeSingle();
+    if (!storeData) return;
+
+    const { count } = await supabaseClient
+      .from('orders').select('*', { count: 'exact', head: true })
+      .eq('store_id', storeData.id)
+      .in('status', ['pending', 'confirmed']);
+
+    const el = document.getElementById('store-pending-count');
+    if (el && count !== null) el.textContent = count;
+  } catch (err) { console.error('❌ Erreur stats store:', err); }
+}

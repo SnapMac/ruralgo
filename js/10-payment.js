@@ -1,3 +1,5 @@
+
+
 // ==========================================
 // 💳 FICHIER 10 : PAIEMENTS + INITIALISATION
 // ==========================================
@@ -9,19 +11,57 @@ console.log("🔄 [10-payment.js] Chargement des paiements et initialisation..."
 // ==========================================
 // 💰 WALLET - AFFICHAGE DU SOLDE
 // ==========================================
-function updateWalletDisplay() {
-  if (!currentUser || !currentUser.id) return;
+// ==========================================
+// 💰 WALLET - MISE À JOUR ROBUSTE DE L'AFFICHAGE
+// ==========================================
+async function updateWalletDisplay() {
+  if (!window.currentUser || !window.currentUser.id) {
+    console.log("⚠️ [WALLET] Aucun utilisateur connecté, mise à jour annulée.");
+    return;
+  }
+
+  console.log("🔄 [WALLET] Récupération du solde frais depuis Supabase...");
   
-  supabaseClient.from('profiles').select('wallet_balance')
-    .eq('id', currentUser.id).maybeSingle()
-    .then(({ data, error }) => {
-      if (error || !data) return;
-      const balance = parseFloat(data.wallet_balance) || 0;
-      currentUser.wallet_balance = balance;
-      localStorage.setItem('currentUser', JSON.stringify(currentUser));
-      const walletEl = document.getElementById('wallet-balance');
-      if (walletEl) walletEl.textContent = balance.toFixed(2);
-    });
+  try {
+    const { data, error } = await supabaseClient
+      .from('profiles')
+      .select('wallet_balance')
+      .eq('id', window.currentUser.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error("❌ [WALLET] Erreur lors de la récupération du solde:", error);
+      return;
+    }
+
+    if (data) {
+      const freshBalance = parseFloat(data.wallet_balance || 0);
+      
+      // 1. Mettre à jour l'objet utilisateur et le localStorage
+      window.currentUser.wallet_balance = freshBalance;
+      localStorage.setItem('currentUser', JSON.stringify(window.currentUser));
+
+      // 2. Cibler TOUS les éléments d'affichage du solde dans le header/menu
+      const balanceElements = [
+        document.getElementById('wallet-balance'),
+        document.getElementById('dropdown-wallet-balance'),
+        document.getElementById('thank-you-balance') // Pour la page de remerciement
+      ];
+
+      // 3. Mettre à jour le texte de chaque élément s'il existe
+      let updatedCount = 0;
+      balanceElements.forEach(el => {
+        if (el) {
+          el.textContent = freshBalance.toFixed(2);
+          updatedCount++;
+        }
+      });
+
+      console.log(`✅ [WALLET] Solde mis à jour avec succès : ${freshBalance.toFixed(2)} $ (${updatedCount} élément(s) DOM mis à jour)`);
+    }
+  } catch (err) {
+    console.error("❌ [WALLET] Erreur critique:", err);
+  }
 }
 
 function showWalletBalance() {
@@ -125,31 +165,35 @@ async function confirmDeposit() {
 // ==========================================
 // 💳 VÉRIFICATION DU PAIEMENT RÉUSSI
 // ==========================================
+// Dans js/10-payment.js, vers la ligne ~430
 async function checkPaymentSuccess() {
   const urlParams = new URLSearchParams(window.location.search);
   const hasSessionId = urlParams.has('session_id');
   const isSuccessParam = urlParams.get('payment_success') === 'true';
-  const isSessionStorageSuccess = sessionStorage.getItem('paymentSuccess') === 'true';
   
-  if (hasSessionId || isSuccessParam || isSessionStorageSuccess) {
-    console.log("✅ [PAIEMENT] Succès Stripe détecté !");
+  if (hasSessionId || isSuccessParam) {
+    console.log("✅ [PAIEMENT] Succès Stripe détecté dans l'URL !");
     
-    if (isSessionStorageSuccess) sessionStorage.removeItem('paymentSuccess');
+    // 1. Nettoyer l'URL pour éviter de re-déclencher ce code au prochain rafraîchissement
     window.history.replaceState({}, document.title, window.location.pathname);
     
-    showRuralGoThankYouPage();
+    // 2. Afficher la page de remerciement si la fonction existe
+    if (typeof showRuralGoThankYouPage === 'function') {
+      showRuralGoThankYouPage();
+    }
     
+    // 3. Attendre 2,5 secondes pour laisser le temps au webhook Supabase de terminer son travail
     setTimeout(async () => {
-      console.log("🔄 [WALLET] Récupération du nouveau solde après délai webhook...");
+      console.log("⏱️ [WALLET] Délai écoulé, mise à jour de l'affichage...");
+      
+      // Appeler la fonction robuste que nous venons de créer
       if (typeof updateWalletDisplay === 'function') {
         await updateWalletDisplay();
+      } else {
+        console.warn("⚠️ [WALLET] La fonction updateWalletDisplay est introuvable. Rafraîchissement de la page...");
+        window.location.reload();
       }
-      
-      const thankYouBalance = document.getElementById('thank-you-balance');
-      if (thankYouBalance && currentUser && currentUser.wallet_balance !== undefined) {
-        thankYouBalance.textContent = parseFloat(currentUser.wallet_balance).toFixed(2) + ' $';
-      }
-    }, 2500);
+    }, 2500); 
   }
 }
 
@@ -512,7 +556,8 @@ window.addEventListener('load', async function() {
 // 🔔 POLLING DES NOTIFICATIONS
 // ==========================================
 window.notifIntervalId = setInterval(() => {
-  if (currentUser && currentUser.id) {
+  // 🔥 Utilisation de window.currentUser pour éviter l'erreur ReferenceError
+  if (window.currentUser && window.currentUser.id) {
     if (typeof refreshNotificationsAuto === 'function') {
       refreshNotificationsAuto();
     }

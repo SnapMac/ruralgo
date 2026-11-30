@@ -3333,43 +3333,6 @@ button[onclick="openEditProfileModal()"]:active {
   transition: all 0.1s ease;
 }
 
-/* Dropdown menus */
-#user-dropdown-menu,
-#dropdown-wallet {
-  display: none;
-}
-
-#user-dropdown-menu[style*="display: block"],
-#dropdown-wallet[style*="display: block"] {
-  display: block;
-}
-
-#user-dropdown-menu button,
-#user-dropdown-menu div {
-  display: block;
-  visibility: visible;
-  opacity: 1;
-  height: auto;
-  min-height: 36px;
-}
-
-/* Wallet stacked cleanly inside the user dropdown */
-#user-dropdown-menu .wallet-widget {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.5rem;
-  background: transparent;
-  border: none;
-  padding: 0;
-  width: 100%;
-}
-
-#user-dropdown-menu .wallet-balance-btn,
-#user-dropdown-menu .wallet-deposit-btn {
-  width: 100%;
-  justify-content: center;
-}
-
 
 /* ==========================================
    15. RESPONSIVE (CONSOLIDÉ)
@@ -3586,7 +3549,6 @@ button[onclick="openEditProfileModal()"]:active {
     font-size: var(--font-size-base);
     margin-bottom: var(--space-md);
     display: -webkit-box;
-    line-clamp: 3;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
@@ -3775,3 +3737,118 @@ header button:hover {
   color: #f5a623 !important;
   transition: color 01.5s ease;
 }
+
+/* ==========================================
+   👤 MENU DÉROULANT UTILISATEUR (VERSION SIMPLE)
+   ========================================== */
+
+/* Trigger */
+.user-menu-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 30px;
+  background: rgba(243, 244, 246, 0.5);
+  border: 1px solid rgba(229, 231, 235, 0.5);
+  transition: background 0.2s;
+}
+.user-menu-trigger:hover { background: rgba(229, 231, 235, 0.7); }
+.user-menu-arrow { font-size: 0.7rem; color: #9ca3af; margin-left: 4px; }
+.user-role-badge {
+  font-size: 0.6rem; font-weight: 700; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 9999px; background: #f3f4f6; color: #6b7280;
+}
+
+/* Menu container */
+.user-dropdown {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px;
+  width: 280px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+  border: 1px solid #e5e7eb;
+  z-index: 9999;
+  overflow: hidden;
+  padding: 8px 0;
+}
+.user-dropdown.open { display: block !important; }
+
+/* Sections (masquées par défaut) */
+.dropdown-section {
+  display: none;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.dropdown-section.visible { display: block !important; }
+
+/* Liens (masqués par défaut) */
+.dropdown-link {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 0.88rem;
+  color: #374151;
+  font-family: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.dropdown-link.visible { display: flex !important; }
+.dropdown-link:hover { background: #f9fafb; }
+.dropdown-link-danger { color: #ef4444; font-weight: 600; }
+.dropdown-link-danger:hover { background: #fef2f2; }
+.dropdown-link-icon { font-size: 1rem; width: 20px; text-align: center; }
+.dropdown-link-text { flex: 1; }
+
+.dropdown-separator {
+  display: none;
+  border-top: 1px solid #e5e7eb;
+  margin: 4px 0;
+}
+.dropdown-separator.visible { display: block !important; }
+
+/* Wallet */
+.dropdown-wallet { background: linear-gradient(135deg, #fff9f0 0%, #fffdf7 100%); }
+.dropdown-wallet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.dropdown-wallet-amount { display: flex; align-items: baseline; gap: 4px; }
+#dropdown-wallet-balance { color: #10b981; font-size: 1.2rem; font-weight: 800; }
+.dropdown-currency { color: #6b7280; font-size: 0.85rem; }
+.dropdown-recharge-btn {
+  width: 100%; background: #f5a623; color: #0a1929; border: none;
+  padding: 8px; border-radius: 6px; font-size: 0.8rem; font-weight: 700;
+  cursor: pointer;
+}
+.dropdown-recharge-btn:hover { background: #d48a1b; }
+
+/* Stats */
+.dropdown-section-label {
+  display: block; font-size: 0.7rem; color: #6b7280; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;
+}
+.dropdown-stats-grid { display: flex; justify-content: space-between; }
+.dropdown-stat-item { text-align: center; flex: 1; }
+.dropdown-stat-label { font-size: 0.72rem; color: #9ca3af; }
+.dropdown-stat-value { font-size: 1.2rem; font-weight: 800; }
+.stat-warning { color: #f59e0b; }
+.stat-info { color: #3b82f6; }
+.dropdown-stat-divider { width: 1px; background: #e5e7eb; margin: 0 8px; }
+
+/* Driver */
+.dropdown-driver-header { display: flex; justify-content: space-between; align-items: center; }
+.dropdown-driver-status {
+  font-size: 0.72rem; font-weight: 700; padding: 2px 8px;
+  border-radius: 9999px; background: #f3f4f6; color: #6b7280;
+}
+.dropdown-driver-order { font-size: 0.85rem; color: #374151; margin-top: 4px; }
