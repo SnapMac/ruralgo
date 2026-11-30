@@ -3586,6 +3586,7 @@ button[onclick="openEditProfileModal()"]:active {
     font-size: var(--font-size-base);
     margin-bottom: var(--space-md);
     display: -webkit-box;
+    line-clamp: 3;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;

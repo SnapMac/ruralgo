@@ -5,6 +5,15 @@
 // ==========================================
 
 console.log("🔄 [09-admin.js] Chargement du dashboard admin...");
+// ==========================================
+// 🛡️ SÉCURISATION DES VARIABLES GLOBALES
+// ==========================================
+let orders = window.orders || [];
+let stores = window.stores || [];
+let drivers = window.drivers || [];
+let clients = window.clients || [];
+let products = window.products || [];
+let categories = window.categories || [];
 
 // ==========================================
 // 📊 RENDU GLOBAL ADMIN
@@ -314,7 +323,9 @@ function openStoreModal() {
   selectedStoreIcon = '';
   buildIconPicker('store-icon-picker', 'store-icon');
   openModal('store-modal');
+if (typeof initAutocomplete === 'function') {
   setTimeout(() => initAutocomplete('store-addr', 'store-addr-suggestions'), 100);
+}
 }
 
 // ==========================================
@@ -1031,39 +1042,45 @@ async function renderPendingStores() {
   if (!container) return;
   
   try {
-    const { data, error } = await supabaseClient
-      .from('profiles').select('*')
-      .eq('role', 'store').eq('status', 'pending')
-      .order('created_at', { ascending: false });
+    // ✅ On récupère tous les profils de type 'store' SANS filtrer par status
+    const { data: profilesData, error: profilesError } = await supabaseClient
+      .from('profiles')
+      .select('*')
+      .eq('role', 'store');
+      
+    if (profilesError) throw profilesError;
     
-    if (error) throw error;
-    
-    if (!data || data.length === 0) {
-      container.innerHTML = '<div style="text-align:center;padding:2rem;color:#666">Aucune demande en attente.</div>';
+    if (!profilesData || profilesData.length === 0) {
+      container.innerHTML = '<div style="text-align:center;padding:2rem;color:#666">Aucun commerce enregistré.</div>';
       return;
     }
     
-    container.innerHTML = data.map(profile => `
+    container.innerHTML = profilesData.map(profile => {
+      const adresse = profile.adres || profile.address || 'Non spécifiée';
+      const nom = profile.name || 'Commerce sans nom';
+      const email = profile.email || 'Non spécifié';
+      const phone = profile.phone || 'Non spécifié';
+      
+      return `
       <div style="background:white;padding:1.5rem;border-radius:12px;margin-bottom:1rem;box-shadow:0 2px 8px rgba(0,0,0,0.1)">
         <div style="display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap">
           <div style="flex:1;min-width:250px">
-            <h4 style="color:#0a1929;margin:0 0 0.5rem">${profile.name}</h4>
-            <p style="margin:0.3rem 0;color:#666;font-size:0.9rem"><strong>Email :</strong> ${profile.email || 'Non spécifié'}</p>
-            <p style="margin:0.3rem 0;color:#666;font-size:0.9rem"><strong>Téléphone :</strong> ${profile.phone || 'Non spécifié'}</p>
-            <p style="margin:0.3rem 0;color:#666;font-size:0.9rem"><strong>Adresse :</strong> ${profile.address || 'Non spécifiée'}</p>
-            <p style="margin:0.3rem 0;color:#666;font-size:0.9rem"><strong>Forfait :</strong> ${getPlanName(profile.selected_plan_id)}</p>
+            <h4 style="color:#0a1929;margin:0 0 0.5rem">🏪 ${nom}</h4>
+            <p style="margin:0.3rem 0;color:#666;font-size:0.9rem"><strong>Email :</strong> ${email}</p>
+            <p style="margin:0.3rem 0;color:#666;font-size:0.9rem"><strong>Téléphone :</strong> ${phone}</p>
+            <p style="margin:0.3rem 0;color:#666;font-size:0.9rem"><strong>Adresse :</strong> ${adresse}</p>
           </div>
           <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-            <button class="btn-sm btn-green" onclick="approveStore('${profile.id}')">✅ Approuver</button>
-            <button class="btn-sm btn-red" onclick="rejectStore('${profile.id}')">❌ Refuser</button>
+            <button class="btn-sm btn-green" onclick="approveStore('${profile.id}')">✅ Activer</button>
           </div>
         </div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
   } catch (error) {
     console.error('Erreur renderPendingStores:', error);
+    container.innerHTML = `<div style="text-align:center;padding:2rem;color:#ef4444">Erreur de chargement.<br><small>${error.message || 'Voir console'}</small></div>`;
   }
 }
-
 function getPlanName(planId) {
   if (planId === 1) return '🌱 Essai (0$)';
   if (planId === 2) return '🏪 Base (7.99$)';
