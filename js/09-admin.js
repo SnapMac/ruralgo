@@ -1480,3 +1480,20 @@ async function saveForfaitChange(storeId) {
     showToast('❌ Erreur : ' + err.message);
   }
 }
+
+
+async function updateAdminDropdownStats() {
+  try {
+    const { count: pending } = await supabaseClient
+      .from('orders').select('*', { count: 'exact', head: true })
+      .eq('status', 'pending');
+    const { count: progress } = await supabaseClient
+      .from('orders').select('*', { count: 'exact', head: true })
+      .in('status', ['confirmed', 'in_progress']);
+
+    const p = document.getElementById('admin-pending-count');
+    const g = document.getElementById('admin-progress-count');
+    if (p && pending !== null) p.textContent = pending;
+    if (g && progress !== null) g.textContent = progress;
+  } catch (err) { console.error('❌ Erreur stats admin:', err); }
+}
