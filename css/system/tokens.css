@@ -1,0 +1,92 @@
+/* ==========================================
+   🎨 RURALGO — DESIGN TOKENS
+   ========================================== */
+
+:root {
+  /* Couleurs principales */
+  --color-primary: #0a1929;
+  --color-primary-light: #3d638b;
+  --color-primary-dark: #050d15;
+  --color-accent: #f5a623;
+  --color-accent-light: #f7c948;
+  --color-accent-hover: #e6951a;
+  --color-accent-dark: #d48a1b;
+  --color-bg: #f5f1e8;
+  --color-bg-alt: #fff9f0;
+  --color-white: #ffffff;
+
+  /* Couleurs sémantiques */
+  --color-success: #10b981;
+  --color-success-bg: #d1fae5;
+  --color-success-text: #065f46;
+  --color-warning: #f59e0b;
+  --color-warning-bg: #fef3c7;
+  --color-warning-text: #92400e;
+  --color-error: #ef4444;
+  --color-error-bg: #fee2e2;
+  --color-error-text: #991b1b;
+  --color-info: #3b82f6;
+  --color-info-bg: #dbeafe;
+  --color-info-text: #1e40af;
+
+  /* Couleurs neutres */
+  --color-text: #111827;
+  --color-text-secondary: #6b7280;
+  --color-text-muted: #9ca3af;
+  --color-text-light: #cbd5e1;
+  --color-border: #e5e7eb;
+  --color-border-light: #f3f4f6;
+
+  /* Typographie */
+  --font-family: 'Inter', Arial, sans-serif;
+  --font-size-xs: 0.7rem;
+  --font-size-sm: 0.8rem;
+  --font-size-base: 0.9rem;
+  --font-size-lg: 1rem;
+  --font-size-xl: 1.1rem;
+  --font-size-2xl: 1.3rem;
+  --font-size-3xl: 1.6rem;
+  --font-size-4xl: 2rem;
+  --font-size-5xl: 2.5rem;
+  --font-size-6xl: 3.5rem;
+
+  /* Espacement */
+  --space-xs: 0.3rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+  --space-3xl: 5rem;
+
+  /* Rayons */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 15px;
+  --radius-2xl: 20px;
+  --radius-full: 50px;
+  --radius-circle: 50%;
+
+  /* Ombres */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 15px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.15);
+  --shadow-xl: 0 15px 40px rgba(10, 25, 41, 0.2);
+  --shadow-accent: 0 8px 20px rgba(245, 166, 35, 0.3);
+  --shadow-primary: 0 8px 20px rgba(10, 25, 41, 0.2);
+
+  /* Transitions */
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.3s ease;
+  --transition-slow: 0.4s ease;
+  --transition-bounce: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Z-index */
+  --z-dropdown: 100;
+  --z-sticky: 1000;
+  --z-modal: 1000000;
+  --z-toast: 1100;
+  --z-loader: 9999;
+  --z-panel: 999999;
+}

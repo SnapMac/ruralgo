@@ -1,0 +1,79 @@
+/* ==========================================
+   🔄 RESET & BASE
+   ========================================== */
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+body {
+  font-family: var(--font-family);
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+ul {
+  list-style: none;
+}
+
+img,
+svg {
+  max-width: 100%;
+  display: block;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* Curseurs cohérents */
+.logo,
+.nav-menus a,
+.auth-btn,
+.logout-btn,
+.wallet-widget,
+.wallet-btn,
+.notif-bell,
+.user-info,
+button {
+  cursor: pointer;
+}
+
+.logo-tagline,
+.user-name,
+.user-role,
+.wallet-balance {
+  cursor: default;
+}
+
+input,
+textarea {
+  cursor: text;
+}

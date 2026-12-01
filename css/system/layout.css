@@ -1,0 +1,463 @@
+/* ==========================================
+   📐 SYSTÈME DE LAYOUT STANDARDISÉ
+   ==========================================
+   Structure commune à tous les rôles :
+   - Header (fixe en haut)
+   - Sidebar (optionnelle, à gauche)
+   - Main Content (zone principale)
+   - Footer (optionnel, en bas)
+   ========================================== */
+
+/* ==========================================
+   1. CONTENEUR PRINCIPAL
+   ========================================== */
+.app-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--color-bg);
+}
+
+/* ==========================================
+   2. LAYOUT AVEC SIDEBAR (Admin, Store, Driver)
+   ========================================== */
+.layout-with-sidebar {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "header header"
+    "sidebar main"
+    "footer footer";
+  min-height: 100vh;
+}
+
+.layout-with-sidebar .app-header {
+  grid-area: header;
+}
+
+.layout-with-sidebar .app-sidebar {
+  grid-area: sidebar;
+  background: var(--color-white);
+  border-right: 1px solid var(--color-border);
+  padding: var(--space-lg);
+  overflow-y: auto;
+  height: calc(100vh - 80px);
+  position: sticky;
+  top: 80px;
+}
+
+.layout-with-sidebar .app-main {
+  grid-area: main;
+  padding: var(--space-xl);
+  overflow-y: auto;
+}
+
+.layout-with-sidebar .app-footer {
+  grid-area: footer;
+}
+
+/* ==========================================
+   3. LAYOUT SANS SIDEBAR (Client, Landing)
+   ========================================== */
+.layout-full-width {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "header"
+    "main"
+    "footer";
+  min-height: 100vh;
+}
+
+.layout-full-width .app-header {
+  grid-area: header;
+}
+
+.layout-full-width .app-main {
+  grid-area: main;
+  padding: var(--space-xl);
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.layout-full-width .app-footer {
+  grid-area: footer;
+}
+
+/* ==========================================
+   4. SYSTÈME DE VUES (SPA)
+   ========================================== */
+.view {
+  display: none;
+  animation: fadeIn 0.3s ease;
+}
+
+.view.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================
+   5. SECTIONS INTERNES
+   ========================================== */
+.section {
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  margin-bottom: var(--space-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-lg);
+  padding-bottom: var(--space-md);
+  border-bottom: 2px solid var(--color-border-light);
+}
+
+.section-title {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.section-subtitle {
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+  margin-top: 0.25rem;
+}
+
+/* ==========================================
+   6. GRILLES STANDARD
+   ========================================== */
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-lg);
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-lg);
+}
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-lg);
+}
+
+.grid-auto {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-lg);
+}
+
+/* ==========================================
+   7. CARTES DE STATISTIQUES
+   ========================================== */
+.stat-card {
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-sm);
+  border-left: 4px solid var(--color-accent);
+  transition: transform var(--transition-fast);
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.stat-card-label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.5rem;
+}
+
+.stat-card-value {
+  font-size: var(--font-size-3xl);
+  font-weight: 800;
+  color: var(--color-primary);
+}
+
+.stat-card-trend {
+  font-size: var(--font-size-sm);
+  margin-top: 0.5rem;
+}
+
+.stat-card-trend.up { color: var(--color-success); }
+.stat-card-trend.down { color: var(--color-error); }
+
+/* ==========================================
+   8. TABLEAUX STANDARD
+   ========================================== */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.data-table thead {
+  background: var(--color-bg);
+}
+
+.data-table th {
+  padding: var(--space-md);
+  text-align: left;
+  font-weight: 600;
+  color: var(--color-primary);
+  border-bottom: 2px solid var(--color-border);
+}
+
+.data-table td {
+  padding: var(--space-md);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.data-table tbody tr:hover {
+  background: var(--color-bg);
+}
+
+/* ==========================================
+   9. ÉTATS VIDES
+   ========================================== */
+.empty-state {
+  text-align: center;
+  padding: var(--space-3xl);
+  color: var(--color-text-secondary);
+}
+
+.empty-state-icon {
+  font-size: 4rem;
+  margin-bottom: var(--space-md);
+  opacity: 0.5;
+}
+
+.empty-state-title {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  margin-bottom: var(--space-sm);
+  color: var(--color-text);
+}
+
+.empty-state-text {
+  font-size: var(--font-size-base);
+  margin-bottom: var(--space-lg);
+}
+
+/* ==========================================
+   10. RESPONSIVE
+   ========================================== */
+@media (max-width: 1024px) {
+  .layout-with-sidebar {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "header"
+      "main"
+      "footer";
+  }
+
+  .layout-with-sidebar .app-sidebar {
+    display: none; /* Ou transformer en drawer */
+  }
+
+  .grid-2, .grid-3, .grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .layout-full-width .app-main {
+    padding: var(--space-md);
+  }
+
+  .section {
+    padding: var(--space-md);
+  }
+}
+
+
+/* ==========================================
+   📐 STANDARD PAGE LAYOUT SYSTEM
+   ========================================== */
+
+/* Main Container for a "Screen" */
+.page-container {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 100px);
+  gap: var(--space-lg);
+  animation: fadeIn 0.3s ease;
+}
+
+/* 1. Content Banner (Context & Actions) */
+.page-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--color-white);
+  padding: var(--space-lg) var(--space-xl);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border-left: 4px solid var(--color-accent);
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.page-banner-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.page-title {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  color: var(--color-primary);
+  margin: 0;
+}
+
+.page-subtitle {
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.page-banner-actions {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+/* 2. Content Body (Core Data) */
+.page-body {
+  flex: 1;
+  background: var(--color-white);
+  padding: var(--space-xl);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* 3. Content Footer (Summary & Nav) */
+.page-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--color-white);
+  padding: var(--space-md) var(--space-xl);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border-top: 1px solid var(--color-border);
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.page-footer-info {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.page-footer-actions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .page-banner, .page-footer {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+  .page-banner-actions, .page-footer-actions {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+
+/* ==========================================
+   📑 HORIZONTAL ADMIN TABS
+   ========================================== */
+
+/* Stack title and tabs on mobile, side-by-side on desktop */
+.admin-tabs-header {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  border-left: none; /* Remove the accent border for tabs */
+  border-bottom: 4px solid var(--color-accent);
+}
+
+@media (min-width: 768px) {
+  .admin-tabs-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+/* Tabs Container */
+.admin-tabs {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  width: 100%;
+  overflow-x: auto; /* Allows scrolling on very small screens */
+  padding-bottom: 4px;
+}
+
+@media (min-width: 768px) {
+  .admin-tabs {
+    width: auto;
+  }
+}
+
+/* Individual Tab Button */
+.tab-btn {
+  background: transparent;
+  border: none;
+  padding: 0.6rem 1.2rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.tab-btn:hover {
+  background: var(--color-border-light);
+  color: var(--color-primary);
+}
+
+/* Active Tab State */
+.tab-btn.active {
+  background: var(--color-primary);
+  color: var(--color-white);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Ensure inner admin sections don't double up padding */
+.app-main .admin-section.page-container {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}

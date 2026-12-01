@@ -1,0 +1,229 @@
+/* ==========================================
+   🔘 BOUTONS
+   ========================================== */
+
+/* Bouton de base */
+.btn {
+  background: var(--color-accent);
+  color: var(--color-white);
+  padding: var(--space-md) var(--space-xl);
+  border: none;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xl);
+  font-weight: bold;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all var(--transition-base);
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-primary);
+}
+
+/* Bouton primaire */
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-white);
+  padding: var(--space-md) var(--space-xl);
+  border: none;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xl);
+  font-weight: bold;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all var(--transition-base);
+}
+
+.btn-primary:hover {
+  background: var(--color-accent-hover);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-primary);
+}
+
+/* Bouton outline */
+.btn-outline {
+  background: transparent;
+  color: var(--color-white);
+  border: 2px solid var(--color-white);
+  padding: var(--space-md) var(--space-xl);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xl);
+  font-weight: bold;
+  cursor: pointer;
+  transition: all var(--transition-base);
+}
+
+.btn-outline:hover {
+  background: var(--color-white);
+  color: var(--color-primary);
+}
+
+/* Petit bouton */
+.btn-sm {
+  padding: 0.6rem 1.2rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-weight: bold;
+  transition: all var(--transition-base);
+  font-size: var(--font-size-base);
+}
+
+.btn-sm:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+/* Variantes de couleur */
+.btn-green { background: var(--color-primary); color: var(--color-white); }
+.btn-gray { background: var(--color-border-light); color: var(--color-text); }
+.btn-orange { background: var(--color-accent); color: var(--color-white); }
+.btn-blue { background: var(--color-info); color: var(--color-white); }
+.btn-red { background: var(--color-error); color: var(--color-white); }
+
+/* Bouton d'ajout */
+.btn-add {
+  background: var(--color-primary);
+  color: var(--color-white);
+  border: none;
+  padding: 0.7rem 1.5rem;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-weight: bold;
+  transition: all var(--transition-base);
+}
+
+.btn-add:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+/* Bouton retour */
+.back-btn {
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--color-white);
+  border: none;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-weight: bold;
+  transition: all var(--transition-base);
+}
+
+.back-btn:hover {
+  transform: translateX(-3px);
+}
+
+/* Bouton ajout au panier */
+.add-cart-btn,
+.modern-add-btn {
+  width: 100%;
+  background: var(--color-primary);
+  color: var(--color-white);
+  border: none;
+  padding: 0.6rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-weight: bold;
+  transition: all var(--transition-base);
+}
+
+.add-cart-btn:hover,
+.modern-add-btn:hover {
+  background: var(--color-primary-light);
+}
+
+.modern-add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
+}
+
+.modern-add-btn:active {
+  transform: scale(0.95);
+}
+
+/* Bouton checkout */
+.btn-checkout {
+  background: var(--color-primary);
+  color: var(--color-white);
+  border: none;
+  padding: 0.8rem 1.5rem;
+  border-radius: var(--radius-lg);
+  font-weight: 700;
+  font-size: var(--font-size-lg);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-checkout:hover {
+  background: var(--color-primary-light);
+  transform: scale(1.02);
+}
+
+/* Boutons hero */
+.btn-primary-hero {
+  background: var(--color-white);
+  color: #1f2937;
+  border: none;
+  padding: 0.9rem var(--space-xl);
+  border-radius: var(--radius-full);
+  font-weight: 700;
+  font-size: var(--font-size-lg);
+  cursor: pointer;
+  transition: all var(--transition-base);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-primary-hero:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+  background: #f3f4f6;
+}
+
+.btn-secondary-hero {
+  background: transparent;
+  color: var(--color-white);
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  padding: 0.9rem var(--space-xl);
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  font-size: var(--font-size-lg);
+  cursor: pointer;
+  transition: all var(--transition-base);
+}
+
+.btn-secondary-hero:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--color-white);
+}
+
+/* Effet shine sur les boutons */
+.auth-btn::before,
+.btn-primary::before,
+.btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transition: left 0.5s;
+}
+
+.auth-btn:hover::before,
+.btn-primary:hover::before,
+.btn:hover::before {
+  left: 100%;
+}

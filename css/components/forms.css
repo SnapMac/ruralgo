@@ -1,0 +1,152 @@
+/* ==========================================
+   📝 FORMULAIRES
+   ========================================== */
+
+.form-group {
+  margin-bottom: var(--space-md);
+}
+
+.form-group label {
+  display: block;
+  color: var(--color-primary);
+  font-weight: bold;
+  margin-bottom: 0.4rem;
+  font-size: var(--font-size-base);
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 0.7rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-lg);
+  transition: all var(--transition-base);
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(10, 25, 41, 0.1);
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+/* Autocomplete */
+.autocomplete-wrapper {
+  position: relative;
+}
+
+.autocomplete-input {
+  width: 100%;
+  padding: 0.7rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-lg);
+  transition: border var(--transition-base);
+}
+
+.autocomplete-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.autocomplete-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--color-white);
+  border: 2px solid var(--color-primary);
+  border-top: none;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  max-height: 300px;
+  overflow-y: auto;
+  z-index: 1001;
+  display: none;
+  box-shadow: var(--shadow-md);
+}
+
+.autocomplete-suggestions.show {
+  display: block;
+}
+
+.autocomplete-item {
+  padding: 0.8rem var(--space-md);
+  cursor: pointer;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: start;
+  gap: 0.8rem;
+}
+
+.autocomplete-item:hover {
+  background: var(--color-bg);
+}
+
+.autocomplete-item-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.autocomplete-item-content {
+  flex: 1;
+}
+
+.autocomplete-item-main {
+  font-weight: bold;
+  color: var(--color-primary);
+  font-size: var(--font-size-lg);
+}
+
+.autocomplete-item-sub {
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+}
+
+.autocomplete-loading,
+.autocomplete-empty {
+  padding: var(--space-md);
+  text-align: center;
+}
+
+.autocomplete-loading {
+  color: var(--color-text-secondary);
+}
+
+.autocomplete-empty {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.autocomplete-gps-btn {
+  background: var(--color-primary);
+  color: var(--color-white);
+  border: none;
+  padding: 0.6rem var(--space-md);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-weight: bold;
+  margin-top: var(--space-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.autocomplete-gps-btn:hover {
+  background: var(--color-primary-light);
+}
+
+/* Search focus */
+#global-search:focus {
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  transform: translateY(-2px);
+  transition: all var(--transition-base);
+}

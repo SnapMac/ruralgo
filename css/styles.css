@@ -1,0 +1,41 @@
+/* ==========================================
+   🎨 RURALGO — STYLES.CSS PRINCIPAL
+   ==========================================
+   Importe tous les modules CSS dans l'ordre.
+   ========================================== */
+
+/* Design System */
+@import url('system/tokens.css');
+@import url('system/reset.css');
+@import url('system/layout.css');
+@import url('system/typography.css');
+
+/* Composants */
+@import url('components/buttons.css');
+@import url('components/badges.css');
+@import url('components/cards.css');
+@import url('components/modals.css');
+@import url('components/forms.css');
+@import url('components/loader.css');
+@import url('components/animations.css');
+@import url('components/toast.css');
+
+/* Sections */
+@import url('sections/header.css');
+@import url('sections/notifications.css');
+@import url('sections/wallet.css');
+@import url('sections/landing.css');
+@import url('sections/footer.css');
+
+/* Pages */
+@import url('pages/client.css');
+@import url('pages/store.css');
+@import url('pages/driver.css');
+@import url('pages/admin.css');
+
+/* Fonctionnalités */
+@import url('features/tracking.css');
+@import url('features/map.css');
+
+/* Responsive */
+@import url('responsive.css');

@@ -1,0 +1,79 @@
+/* ==========================================
+   🏷️ BADGES & STATUTS
+   ========================================== */
+
+.badge {
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+  font-weight: bold;
+}
+
+.badge-green {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.badge-red {
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+}
+
+.badge-yellow {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.badge-blue {
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+}
+
+/* Badges de statut */
+.status-badge {
+  display: inline-block;
+  padding: 0.4rem 1rem;
+  border-radius: var(--radius-full);
+  font-weight: bold;
+  font-size: var(--font-size-base);
+}
+
+.status-pending {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.status-confirmed {
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+}
+
+.status-searching {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.status-assigned {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.status-pickup {
+  background: #fed7aa;
+  color: #9a3412;
+}
+
+.status-delivering {
+  background: #bfdbfe;
+  color: var(--color-info-text);
+}
+
+.status-delivered {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.status-cancelled {
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+}
