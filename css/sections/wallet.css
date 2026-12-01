@@ -394,3 +394,38 @@
 #user-dropdown-menu .dropdown-link-text {
   flex: 1 !important;
 }
+
+/* ==========================================
+   🚨 DROPDOWN Z-INDEX FIX
+   ========================================== */
+
+/* Ensure the header never clips the dropdown */
+header {
+  overflow: visible !important;
+  position: relative;
+  z-index: 1000; /* Base header z-index */
+}
+
+/* The Dropdown Menu - Highest Priority */
+.user-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px;
+  width: 280px;
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--color-border);
+  
+  /* 🔥 CRITICAL FIX: Higher than modals (1000000) */
+  z-index: 1000001 !important; 
+  overflow: visible !important; /* Ensure internal elements aren't clipped */
+}
+
+/* Ensure the parent container doesn't restrict it */
+#user-section {
+  position: relative;
+  z-index: 1001; /* Higher than header content */
+  overflow: visible !important;
+}

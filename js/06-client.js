@@ -20,15 +20,12 @@ async function showClientStores() {
   console.log("🏪 [CLIENT] Affichage de la page commerces...");
 
   // 1. Gestion des vues
-  document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
-  document.getElementById('view-client').style.display = 'block';
-
-  document.getElementById('stores-section').style.display = 'block';
-  document.getElementById('store-detail-section').style.display = 'none';
-  document.getElementById('client-orders-section').style.display = 'none';
-  document.getElementById('cart-section').style.display = 'none';
-  document.getElementById('client-profile-section').style.display = 'none';
-  document.getElementById('client-order-detail-section').style.display = 'none';
+hideAllViews();
+showView('view-client');
+showSection(
+  ['stores-section', 'store-detail-section', 'cart-section', 'client-orders-section', 'client-profile-section'],
+  'cart-section'
+);
 
   saveViewToHistory('view-client');
 
@@ -865,158 +862,135 @@ async function cancelOrder(orderId) {
 // ==========================================
 // 👤 PROFIL CLIENT
 // ==========================================
-function showProfiles() {
-  if (!currentUser) return;
-  switchView('view-client');
-  document.getElementById('stores-section').style.display = 'none';
-  document.getElementById('store-detail-section').style.display = 'none';
-  document.getElementById('cart-section').style.display = 'none';
-  document.getElementById('client-orders-section').style.display = 'none';
-  document.getElementById('client-order-detail-section').style.display = 'none';
-  document.getElementById('client-profile-section').style.display = 'block';
-  renderProfiles();
-}
-
-function renderProfiles() {
-  const content = document.getElementById('client-profile-content');
-  const myOrders = orders.filter(o => o.clientId === currentUser.id);
-  const totalSpent = myOrders.reduce((s, o) => s + o.total, 0);
-
-  let html = `<div class="profile-section">
-    <div class="profile-header">
-      <div class="profile-avatar">${currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}</div>
-      <div class="profile-info">
-        <h2>${currentUser.name}</h2>
-        <p>${currentUser.role === 'client' ? '👤 Client' : currentUser.role}</p>
-      </div>
-    </div>
-    <div class="profile-grid">
-      <div class="profile-field"><label>📧 Email</label><div class="value">${currentUser.email}</div></div>
-      <div class="profile-field"><label>📞 Téléphone</label><div class="value">${currentUser.phone}</div></div>
-      <div class="profile-field" style="grid-column:1/-1"><label>📍 Adresse</label><div class="value">${currentUser.address}</div></div>
-    </div>
-    <button class="btn" style="margin-top:1rem" onclick="openEditProfileModal()">✏️ Modifier mon profil</button>
-  </div>`;
-
-  if (currentUser.role === 'client') {
-    html += `<div class="stats">
-      <div class="stat"><div class="stat-val">${myOrders.length}</div><div class="stat-lbl">Commandes</div></div>
-      <div class="stat"><div class="stat-val">${totalSpent.toFixed(2)} $</div><div class="stat-lbl">Total dépensé</div></div>
-    </div>`;
-  }
-  content.innerHTML = html;
-}
-
-function openEditProfileModal() {
+// ==========================================
+// ✏️ MODIFIER LE PROFIL (TOUS LES RÔLES)
+// ==========================================
+window.openEditProfileModal = function() {
   if (!window.currentUser || !window.currentUser.id) {
     showToast('🔑 Veuillez vous connecter');
     return;
   }
 
-  let modal = document.getElementById('edit-profile-modal');
-  if (!modal) {
-    modal = document.createElement('div');
-    modal.id = 'edit-profile-modal';
-    modal.className = 'modal-bg';
-    modal.style.cssText = 'display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; justify-content:center; align-items:center;';
-    modal.innerHTML = `
-      <div class="modal" style="background:white; padding:2rem; border-radius:12px; width:90%; max-width:500px; position:relative;">
-        <button onclick="closeModal('edit-profile-modal')" style="position:absolute; top:1rem; right:1rem; background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
-        <h2 style="margin-bottom:1.5rem; color:#0a1929;">✏️ Modifier mon profil</h2>
-        <form onsubmit="saveProfile(event)">
-          <div class="form-group">
-            <label>Nom complet</label>
-            <input type="text" id="ep-name" required style="width:100%; padding:0.6rem; border:1px solid #ddd; border-radius:6px;">
-          </div>
-          <div class="form-group">
-            <label>Téléphone</label>
-            <input type="tel" id="ep-phone" required style="width:100%; padding:0.6rem; border:1px solid #ddd; border-radius:6px;">
-          </div>
-          <div class="form-group">
-            <label>Adresse</label>
-            <input type="text" id="ep-address" style="width:100%; padding:0.6rem; border:1px solid #ddd; border-radius:6px;">
-          </div>
-          <div class="modal-actions" style="display:flex; gap:0.5rem; justify-content:flex-end; margin-top:1.5rem;">
-            <button type="button" class="btn-sm btn-gray" onclick="closeModal('edit-profile-modal')">Annuler</button>
-            <button type="submit" class="btn-sm btn-green">💾 Enregistrer</button>
-          </div>
-        </form>
-      </div>
-    `;
-    document.body.appendChild(modal);
-  }
+  const user = window.currentUser;
 
-  document.getElementById('ep-name').value = currentUser.name || '';
-  document.getElementById('ep-phone').value = currentUser.phone || '';
-  document.getElementById('ep-address').value = currentUser.address || '';
-  modal.style.display = 'flex';
-}
+  // Supprimer l'ancienne modale si elle existe
+  const oldModal = document.getElementById('edit-profile-modal');
+  if (oldModal) oldModal.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'edit-profile-modal';
+  modal.className = 'modal-bg show';
+  modal.style.cssText = 'position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; display:flex; justify-content:center; align-items:center;';
+  modal.innerHTML = `
+    <div style="background:white; padding:2rem; border-radius:12px; width:90%; max-width:500px; position:relative; max-height:90vh; overflow-y:auto;">
+      <button onclick="document.getElementById('edit-profile-modal').remove()" 
+              style="position:absolute; top:1rem; right:1rem; background:none; border:none; font-size:1.5rem; cursor:pointer; color:#6b7280;">&times;</button>
+      
+      <h2 style="margin-bottom:1.5rem; color:#0a1929;">✏️ Modifier mon profil</h2>
+      
+      <form onsubmit="saveProfile(event)">
+        <div style="margin-bottom:1rem;">
+          <label style="display:block; font-weight:600; margin-bottom:0.5rem; color:#374151;">Nom complet *</label>
+          <input type="text" id="ep-name" required value="${user.name || ''}" 
+                 style="width:100%; padding:0.6rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.95rem;">
+        </div>
+        
+        <div style="margin-bottom:1rem;">
+          <label style="display:block; font-weight:600; margin-bottom:0.5rem; color:#374151;">Téléphone *</label>
+          <input type="tel" id="ep-phone" required value="${user.phone || ''}" 
+                 style="width:100%; padding:0.6rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.95rem;">
+        </div>
+        
+        <div style="margin-bottom:1.5rem;">
+          <label style="display:block; font-weight:600; margin-bottom:0.5rem; color:#374151;">Adresse</label>
+          <input type="text" id="ep-address" value="${user.address || ''}" 
+                 style="width:100%; padding:0.6rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.95rem;">
+        </div>
+        
+        <div style="display:flex; gap:0.75rem; justify-content:flex-end;">
+          <button type="button" onclick="document.getElementById('edit-profile-modal').remove()" 
+                  style="padding:0.6rem 1.2rem; background:#f3f4f6; color:#374151; border:none; border-radius:6px; cursor:pointer; font-weight:600;">
+            Annuler
+          </button>
+          <button type="submit" 
+                  style="padding:0.6rem 1.2rem; background:#10b981; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:600;">
+            💾 Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+};
 
 // ==========================================
-// 💾 SAUVEGARDE DU PROFIL CLIENT (avec géocodage automatique)
+// 💾 SAUVEGARDE DU PROFIL (TOUS LES RÔLES)
 // ==========================================
-// ==========================================
-// 💾 SAUVEGARDE DU PROFIL CLIENT (avec géocodage automatique)
-// ==========================================
-// ==========================================
-// 💾 SAUVEGARDE DU PROFIL CLIENT (VERSION INFAILLIBLE)
-// ==========================================
-async function saveProfile(e) {
+window.saveProfile = async function(e) {
   if (e) e.preventDefault();
-  if (!window.currentUser || !window.currentUser.id) { showToast('❌ Vous devez être connecté.'); return; }
+  
+  if (!window.currentUser || !window.currentUser.id) {
+    showToast('❌ Vous devez être connecté');
+    return;
+  }
 
   const nameField = document.getElementById('ep-name');
   const phoneField = document.getElementById('ep-phone');
   const addrField = document.getElementById('ep-address');
 
-  const newName = nameField?.value.trim() || currentUser.name;
-  const newPhone = phoneField?.value.trim() || currentUser.phone;
-  const newAddress = addrField?.value.trim() || currentUser.address;
-
-  let newLat = addrField?._lat || null;
-  let newLng = addrField?._lng || null;
-
-  // 🔥 SI PAS DE GPS, ON DEMANDE À MAPBOX DE LES TROUVER
-  if ((!newLat || !newLng) && newAddress && newAddress.length > 5) {
-    showToast('🔍 Localisation précise de votre adresse...');
-    const coords = await geocodeAddressMapbox(newAddress);
-    if (coords) {
-      newLat = coords.lat;
-      newLng = coords.lng;
-      if (addrField) { addrField._lat = newLat; addrField._lng = newLng; }
-      showToast('✅ Adresse localisée avec précision !');
-    } else {
-      showToast('⚠️ Adresse introuvable sur la carte. Tarif de base (7$) appliqué.');
-    }
+  if (!nameField || !phoneField) {
+    showToast('❌ Formulaire invalide');
+    return;
   }
 
-  const updateData = { name: newName, phone: newPhone, address: newAddress };
-  if (newLat && newLng && !isNaN(newLat) && !isNaN(newLng)) {
-    updateData.lat = parseFloat(newLat);
-    updateData.lng = parseFloat(newLng);
+  const newName = nameField.value.trim();
+  const newPhone = phoneField.value.trim();
+  const newAddress = addrField ? addrField.value.trim() : '';
+
+  if (!newName || !newPhone) {
+    showToast('❌ Nom et téléphone sont obligatoires');
+    return;
   }
 
   try {
-    const { error } = await supabaseClient.from('profiles').update(updateData).eq('id', currentUser.id);
+    showToast('⏳ Sauvegarde en cours...');
+
+    const updateData = {
+      name: newName,
+      phone: newPhone,
+      address: newAddress
+    };
+
+    const { error } = await supabaseClient
+      .from('profiles')
+      .update(updateData)
+      .eq('id', window.currentUser.id);
+
     if (error) throw error;
 
-    currentUser.name = newName;
-    currentUser.phone = newPhone;
-    currentUser.address = newAddress;
-    if (updateData.lat) currentUser.lat = parseFloat(updateData.lat);
-    if (updateData.lng) currentUser.lng = parseFloat(updateData.lng);
+    // Mettre à jour en mémoire
+    window.currentUser.name = newName;
+    window.currentUser.phone = newPhone;
+    window.currentUser.address = newAddress;
+    localStorage.setItem('currentUser', JSON.stringify(window.currentUser));
 
-    localStorage.setItem('currentUser', JSON.stringify(currentUser));
-    closeModal('edit-profile-modal');
-    showToast('✅ Profil sauvegardé !');
+    // Fermer la modale
+    const modal = document.getElementById('edit-profile-modal');
+    if (modal) modal.remove();
 
-    if (typeof updateCart === 'function') updateCart();
-    if (typeof updateDeliveryAddress === 'function') updateDeliveryAddress();
+    showToast('✅ Profil mis à jour !');
+
+    // Rafraîchir l'interface
+    if (typeof updateAuthUI === 'function') {
+      updateAuthUI(window.currentUser);
+    }
+
   } catch (err) {
-    console.error("❌ Erreur sauvegarde:", err);
+    console.error('❌ Erreur sauvegarde:', err);
     showToast('❌ Erreur : ' + err.message);
   }
-}
+};
 
 // ==========================================
 // 🔍 RECHERCHE GLOBALE

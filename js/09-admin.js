@@ -30,28 +30,80 @@ function renderAllAdmin() {
 }
 
 // ==========================================
-// 📑 GESTION DES ONGLETS ADMIN
+// ⚙️ INITIALISATION DES PARAMÈTRES PAR DÉFAUT
+// ==========================================
+if (typeof window.platformSettings === 'undefined') {
+  window.platformSettings = {
+    deliveryBaseFee: 7.00,
+    deliveryPerKm: 1.00,
+    taxRate: 0.14975,
+    driverCommission: 0.20,
+    radius: 40,
+    id: 1
+  };
+}
+
+
+// ==========================================
+// 📑 GESTION DES ONGLETS ADMIN (CORRIGÉE)
 // ==========================================
 function adminTab(tabName, btnElement) {
-  document.querySelectorAll('.admin-side li').forEach(li => li.classList.remove('active'));
-  if (btnElement) btnElement.classList.add('active');
+  console.log("📑 [ADMIN] Onglet demandé :", tabName);
+
+ // 1. ✅ Gérer l'état actif des NOUVEAUX boutons (.tab-btn)
+  const tabButtons = document.querySelectorAll('.tab-btn');
+  tabButtons.forEach(btn => btn.classList.remove('active'));
   
-  const allSections = document.querySelectorAll('.admin-main > div');
-  allSections.forEach(section => { section.style.display = 'none'; });
-  
+  if (btnElement) {
+    btnElement.classList.add('active');
+  } else if (tabButtons.length > 0) {
+    tabButtons[0].classList.add('active'); // Fallback
+  }
+
+  // 2. ✅ Cacher toutes les sections admin (variable déclarée localement)
+  const allSections = document.querySelectorAll('.admin-main > div, .admin-section');
+  allSections.forEach(section => { 
+    section.style.display = 'none'; 
+  });
+
+  // 3. Afficher la section demandée
   const targetSection = document.getElementById('admin-' + tabName);
   if (targetSection) {
     targetSection.style.display = 'block';
-    if (tabName === 'pending-stores' && typeof renderPendingStores === 'function') renderPendingStores();
-    else if (tabName === 'stores' && typeof renderAdminStores === 'function') renderAdminStores();
-    else if (tabName === 'drivers' && typeof renderAdminDrivers === 'function') renderAdminDrivers();
-    else if (tabName === 'clients' && typeof renderAdminClients === 'function') renderAdminClients();
-    else if (tabName === 'orders' && typeof renderAdminOrders === 'function') renderAdminOrders();
-    else if (tabName === 'settings' && typeof loadPlatformSettings === 'function') loadPlatformSettings();
-    else if (tabName === 'categories' && typeof renderAdminCategories === 'function') renderAdminCategories();
-    else if (tabName === 'products' && typeof renderAdminProducts === 'function') renderAdminProducts();
+    console.log("✅ [ADMIN] Section affichée : admin-" + tabName);
   } else {
-    console.warn("⚠️ Section non trouvée : admin-" + tabName);
+    console.warn("⚠️ [ADMIN] Section introuvable : admin-" + tabName);
+  }
+
+  // 4. Charger les données spécifiques à l'onglet
+  switch (tabName) {
+    case 'dashboard':
+      if (typeof renderAdminDashboard === 'function') renderAdminDashboard();
+      break;
+    case 'orders':
+      if (typeof renderAdminOrders === 'function') renderAdminOrders();
+      break;
+    case 'stores':
+      if (typeof renderAdminStores === 'function') renderAdminStores();
+      break;
+    case 'pending-stores':
+      if (typeof renderPendingStores === 'function') renderPendingStores();
+      break;
+    case 'drivers':
+      if (typeof renderAdminDrivers === 'function') renderAdminDrivers();
+      break;
+    case 'clients':
+      if (typeof renderAdminClients === 'function') renderAdminClients();
+      break;
+    case 'categories':
+      if (typeof renderAdminCategories === 'function') renderAdminCategories();
+      break;
+    case 'products':
+      if (typeof renderAdminProducts === 'function') renderAdminProducts();
+      break;
+    case 'settings':
+      if (typeof loadPlatformSettings === 'function') loadPlatformSettings();
+      break;
   }
 }
 
@@ -64,7 +116,7 @@ function renderAdminDashboard() {
   // ==========================================
   // On utilise parseFloat pour éviter les bugs si le total est une string
   const totalRevenue = orders.reduce((s, o) => s + (parseFloat(o.total) || 0), 0);
-  
+
   const pendingStatuses = ['pending', 'confirmed', 'searching_driver'];
   const pendingCount = orders.filter(o => pendingStatuses.includes(o.status)).length;
 
@@ -72,9 +124,9 @@ function renderAdminDashboard() {
   // 2️⃣ MISE À JOUR DES COMPTEURS EXISTANTS
   // ==========================================
   // Cette fonction met à jour tes cartes blanches existantes sans casser le design
-  const el = (id, val) => { 
-    const e = document.getElementById(id); 
-    if (e) e.textContent = val; 
+  const el = (id, val) => {
+    const e = document.getElementById(id);
+    if (e) e.textContent = val;
   };
 
   el('stat-profiles', clients.length);
@@ -118,8 +170,8 @@ function renderAdminDashboard() {
 
     // Gestion des statuts (avec fallback si STATUS_LABELS n'est pas chargé)
     let stLabel = status;
-    let stClass = 'badge-yellow'; 
-    
+    let stClass = 'badge-yellow';
+
     if (typeof STATUS_LABELS !== 'undefined' && STATUS_LABELS[status]) {
       stLabel = STATUS_LABELS[status].label || status;
       stClass = STATUS_LABELS[status].class || 'badge-yellow';
@@ -188,19 +240,19 @@ function filterAdminOrders(filter) {
 function renderAdminOrders() {
   const list = document.getElementById('admin-orders-list');
   if (!list) return;
-  
+
   let filtered = orders.slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  
-  if (currentOrderFilter === 'pending') filtered = filtered.filter(o => ['pending','confirmed','searching_driver'].includes(o.status));
-  else if (currentOrderFilter === 'in-progress') filtered = filtered.filter(o => ['driver_assigned','driver_to_store','at_store','picked_up','driver_to_client'].includes(o.status));
+
+  if (currentOrderFilter === 'pending') filtered = filtered.filter(o => ['pending', 'confirmed', 'searching_driver'].includes(o.status));
+  else if (currentOrderFilter === 'in-progress') filtered = filtered.filter(o => ['driver_assigned', 'driver_to_store', 'at_store', 'picked_up', 'driver_to_client'].includes(o.status));
   else if (currentOrderFilter === 'delivered') filtered = filtered.filter(o => o.status === 'delivered');
   else if (currentOrderFilter === 'cancelled') filtered = filtered.filter(o => o.status === 'cancelled');
-  
+
   if (filtered.length === 0) {
     list.innerHTML = '<div class="empty-state"><p>Aucune commande</p></div>';
     return;
   }
-  
+
   list.innerHTML = `<table class="admin-table"><thead><tr><th>#</th><th>Client</th><th>Commerce</th><th>Livraison</th><th>Statut</th><th>Total</th><th>Actions</th></tr></thead><tbody>${filtered.map(o => {
     const st = STATUS_LABELS[o.status] || STATUS_LABELS.pending;
     return `<tr>
@@ -211,8 +263,8 @@ function renderAdminOrders() {
       <td><span class="status-badge ${st.class}">${st.label}</span></td>
       <td><strong>${o.total.toFixed(2)} $</strong></td>
       <td><div class="action-btns">
-        ${!o.driverId && !['cancelled','delivered'].includes(o.status) ? `<button class="action-btn btn-blue" onclick="assignDriverModal('${o.id}')">🚗</button>` : ''}
-        ${!['cancelled','delivered'].includes(o.status) ? `<button class="action-btn btn-red" onclick="adminCancelOrder('${o.id}')">❌</button>` : ''}
+        ${!o.driverId && !['cancelled', 'delivered'].includes(o.status) ? `<button class="action-btn btn-blue" onclick="assignDriverModal('${o.id}')">🚗</button>` : ''}
+        ${!['cancelled', 'delivered'].includes(o.status) ? `<button class="action-btn btn-red" onclick="adminCancelOrder('${o.id}')">❌</button>` : ''}
       </div></td>
     </tr>`;
   }).join('')}</tbody></table>`;
@@ -221,32 +273,32 @@ function renderAdminOrders() {
 async function assignDriverModal(orderId) {
   const approvedDrivers = drivers.filter(d => d.status === 'approved');
   if (approvedDrivers.length === 0) { showToast('❌ Aucun livreur approuvé'); return; }
-  
+
   const choice = prompt('Assigner au livreur :\n' + approvedDrivers.map((d, i) => `${i + 1}. ${d.name}`).join('\n') + '\nEntrez le numéro :');
   const idx = parseInt(choice) - 1;
   if (isNaN(idx) || !approvedDrivers[idx]) return;
-  
+
   const order = orders.find(o => String(o.id) === String(orderId));
   const driver = approvedDrivers[idx];
-  
+
   try {
     const history = order.statusHistory || [];
     history.push({ status: 'driver_assigned', time: new Date().toISOString(), note: `Assigné par admin à ${driver.name}` });
-    
+
     await supabaseClient.from('orders').update({
       driver_id: driver.id,
       driver_name: driver.name,
       status: 'driver_assigned',
       status_history: history
     }).eq('id', orderId);
-    
+
     if (order.clientId) {
       await showNotification('Livreur assigné', `${driver.name} s'occupe de votre commande ${order.orderNumber}`, 'delivery', order.clientId);
     }
-    
+
     const fee = order.deliveryFee || 0;
     await showNotification('Nouvelle mission', `Commande ${order.orderNumber} assignée (${fee.toFixed(2)}$ à gagner)`, 'delivery', driver.id);
-    
+
     showToast('✅ Livreur assigné !');
     renderAdminOrders();
   } catch (err) {
@@ -259,16 +311,16 @@ async function adminCancelOrder(orderId) {
   if (!confirm('Annuler cette commande ?')) return;
   const order = orders.find(o => String(o.id) === String(orderId));
   if (!order) return;
-  
+
   try {
     order.status = 'cancelled';
     order.statusHistory.push({ status: 'cancelled', time: new Date().toISOString(), note: 'Annulée par admin' });
-    
+
     await supabaseClient.from('orders').update({
       status: 'cancelled',
       status_history: order.statusHistory
     }).eq('id', orderId);
-    
+
     await showNotification('❌ Commande annulée', `Votre commande ${order.orderNumber} a été annulée par l'administration`, 'warning', order.clientId);
     showToast('❌ Commande annulée');
     renderAdminOrders();
@@ -284,13 +336,13 @@ async function adminCancelOrder(orderId) {
 function renderAdminStores() {
   const c = document.getElementById('stores-table-container');
   if (!c) return;
-  
+
   const activeStores = stores.filter(s => s.status === 'active');
   if (!activeStores.length) {
     c.innerHTML = '<div class="empty-state"><p>Aucun commerce actif.</p></div>';
     return;
   }
-  
+
   c.innerHTML = `<table class="admin-table">
     <thead><tr><th>Icon</th><th>Nom</th><th>Type</th><th>Adresse</th><th>Statut</th><th>Actions</th></tr></thead>
     <tbody>${activeStores.map(s => `
@@ -323,9 +375,9 @@ function openStoreModal() {
   selectedStoreIcon = '';
   buildIconPicker('store-icon-picker', 'store-icon');
   openModal('store-modal');
-if (typeof initAutocomplete === 'function') {
-  setTimeout(() => initAutocomplete('store-addr', 'store-addr-suggestions'), 100);
-}
+  if (typeof initAutocomplete === 'function') {
+    setTimeout(() => initAutocomplete('store-addr', 'store-addr-suggestions'), 100);
+  }
 }
 
 // ==========================================
@@ -336,10 +388,10 @@ if (typeof initAutocomplete === 'function') {
 // ==========================================
 function editStore(storeId) {
   console.log("🔍 [ADMIN] Recherche du commerce ID :", storeId);
-  
+
   // 1. On cherche d'abord par 'id'
   let store = stores.find(s => String(s.id) === String(storeId));
-  
+
   // 2. Si pas trouvé, on cherche par 'owner_id' (souvent utilisé comme lien)
   if (!store) {
     store = stores.find(s => String(s.owner_id) === String(storeId));
@@ -356,15 +408,15 @@ function editStore(storeId) {
   // Remplir les champs du formulaire
   // Note : On utilise store.id si c'est la clé primaire, sinon store.owner_id
   const targetId = store.id || store.owner_id;
-  
+
   document.getElementById('admin-store-id').value = targetId;
   document.getElementById('admin-store-name').value = store.name || '';
   document.getElementById('admin-store-type').value = store.type || 'general';
   document.getElementById('admin-store-phone').value = store.phone || '';
-  
+
   const addrInput = document.getElementById('admin-store-address');
   addrInput.value = store.address || '';
-  
+
   // Réinitialiser les GPS cachés
   addrInput._lat = store.lat || null;
   addrInput._lng = store.lng || null;
@@ -412,7 +464,7 @@ async function saveStore(e) {
   if (!selectedStoreIcon && !document.getElementById('store-icon').value) {
     showToast('⚠️ Choisissez une icône'); return;
   }
-  
+
   const id = document.getElementById('store-id').value;
   const addrInput = document.getElementById('store-addr');
   const storeData = {
@@ -425,7 +477,7 @@ async function saveStore(e) {
     lat: addrInput._lat || null,
     lng: addrInput._lng || null
   };
-  
+
   try {
     if (id) {
       await supabaseClient.from('stores').update(storeData).eq('id', parseInt(id));
@@ -473,9 +525,9 @@ async function adminUpdateStoreName(store_id, newStoreName) {
 async function viewStoreDetails(id) {
   const store = stores.find(s => String(s.id) === String(id));
   if (!store) { showToast('❌ Commerce introuvable'); return; }
-  
+
   const { data: storeProducts } = await supabaseClient.from('products').select('*').eq('store_id', store.id).eq('available', true);
-  
+
   let productsHtml = '<p style="color:#666; text-align:center; padding:1rem;">Aucun produit.</p>';
   if (storeProducts && storeProducts.length > 0) {
     productsHtml = '<div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; margin-top: 1rem;">';
@@ -489,7 +541,7 @@ async function viewStoreDetails(id) {
     });
     productsHtml += '</div>';
   }
-  
+
   const modal = document.createElement('div');
   modal.className = 'modal-bg show';
   modal.innerHTML = `
@@ -526,7 +578,7 @@ function renderAdminCategories() {
   const c = document.getElementById('categories-container');
   if (!c) return;
   if (!categories.length) { c.innerHTML = '<div class="empty-state"><p>Aucune catégorie</p></div>'; return; }
-  
+
   c.innerHTML = `<div class="cat-grid">${categories.map(cat => {
     const count = products.filter(p => p.category_id === cat.id).length;
     return `<div class="cat-card">
@@ -571,13 +623,13 @@ async function saveCategory(e) {
   if (!selectedCatIcon && !document.getElementById('cat-icon').value) {
     showToast('⚠️ Choisissez une icône'); return;
   }
-  
+
   const id = document.getElementById('cat-id').value;
   const catData = {
     icon: document.getElementById('cat-icon').value || selectedCatIcon,
     name: document.getElementById('cat-name').value
   };
-  
+
   try {
     if (id) {
       await supabaseClient.from('categories').update(catData).eq('id', parseInt(id));
@@ -605,7 +657,7 @@ function renderAdminProducts() {
   const c = document.getElementById('products-table-container');
   if (!c) return;
   if (!products.length) { c.innerHTML = '<div class="empty-state"><p>Aucun produit</p></div>'; return; }
-  
+
   c.innerHTML = `<table class="admin-table"><thead><tr><th>Icon</th><th>Nom</th><th>Commerce</th><th>Catégorie</th><th>Prix</th><th>Dispo</th><th>Actions</th></tr></thead><tbody>${products.map(p => {
     const s = stores.find(x => String(x.id) === String(p.store_id));
     const cat = categories.find(x => String(x.id) === String(p.category_id));
@@ -662,7 +714,7 @@ function editProduct(id) {
 async function saveProduct(e) {
   e.preventDefault();
   const id = document.getElementById('prod-id').value;
-  
+
   const prodData = {
     store_id: parseInt(document.getElementById('prod-store').value),
     category_id: parseInt(document.getElementById('prod-category').value),
@@ -672,7 +724,7 @@ async function saveProduct(e) {
     icon: document.getElementById('prod-icon').value || selectedProdIcon,
     available: document.getElementById('prod-available').value === 'true'
   };
-  
+
   try {
     if (id) {
       // ✅ MODIFICATION : pas de limite à vérifier
@@ -680,7 +732,7 @@ async function saveProduct(e) {
       showToast('✅ Produit modifié !');
     } else {
       // 🆕 AJOUT : on vérifie la limite du forfait
-      
+
       // 1️⃣ Trouver le commerce
       const myStore = stores.find(s => String(s.id) === String(prodData.store_id));
       if (!myStore) {
@@ -746,13 +798,13 @@ function renderAdminClients() {
   const c = document.getElementById('clients-table-container') || document.getElementById('profiles-table-container');
   if (!c) return;
   if (!clients.length) { c.innerHTML = '<div class="empty-state"><p>Aucun client</p></div>'; return; }
-  
+
   c.innerHTML = `<table class="admin-table">
     <thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Adresse</th><th>Commandes</th><th>Total</th><th>Actions</th></tr></thead>
     <tbody>${clients.map(cl => {
-      const myOrders = orders.filter(o => String(o.clientId) === String(cl.id));
-      const total = myOrders.reduce((s, o) => s + o.total, 0);
-      return `<tr onclick="viewClientDetails('${cl.id}')" style="cursor:pointer">
+    const myOrders = orders.filter(o => String(o.clientId) === String(cl.id));
+    const total = myOrders.reduce((s, o) => s + o.total, 0);
+    return `<tr onclick="viewClientDetails('${cl.id}')" style="cursor:pointer">
         <td><strong>${cl.name}</strong></td>
         <td>${cl.email}</td>
         <td>${cl.phone}</td>
@@ -766,13 +818,13 @@ function renderAdminClients() {
           </div>
         </td>
       </tr>`;
-    }).join('')}</tbody></table>`;
+  }).join('')}</tbody></table>`;
 }
 
 function viewClientDetails(id) {
   const client = clients.find(c => String(c.id) === String(id));
   if (!client) { showToast('❌ Client introuvable'); return; }
-  
+
   const modal = document.createElement('div');
   modal.className = 'modal-bg show';
   modal.innerHTML = `
@@ -803,7 +855,7 @@ function editClient(clientId) {
   document.getElementById('admin-client-name').value = client.name || '';
   document.getElementById('admin-client-email').value = client.email || '';
   document.getElementById('admin-client-phone').value = client.phone || '';
-  
+
   const addrInput = document.getElementById('admin-client-address');
   addrInput.value = client.address || '';
   // Réinitialiser les GPS cachés au cas où
@@ -870,14 +922,14 @@ function renderAdminDrivers() {
   const c = document.getElementById('drivers-table-container');
   if (!c) return;
   if (!drivers.length) { c.innerHTML = '<div class="empty-state"><p>Aucun livreur</p></div>'; return; }
-  
+
   c.innerHTML = `<table class="admin-table">
     <thead><tr><th>Nom</th><th>Téléphone</th><th>Véhicule</th><th>Livraisons</th><th>Statut</th><th>Actions</th></tr></thead>
     <tbody>${drivers.map(d => {
-      const nb = orders.filter(o => String(o.driverId) === String(d.id) && o.status === 'delivered').length;
-      const badge = d.status === 'approved' ? 'badge-green' : d.status === 'pending' ? 'badge-yellow' : 'badge-red';
-      const label = d.status === 'approved' ? '✅ Approuvé' : d.status === 'pending' ? '⏳ En attente' : '❌ Refusé';
-      return `<tr>
+    const nb = orders.filter(o => String(o.driverId) === String(d.id) && o.status === 'delivered').length;
+    const badge = d.status === 'approved' ? 'badge-green' : d.status === 'pending' ? 'badge-yellow' : 'badge-red';
+    const label = d.status === 'approved' ? '✅ Approuvé' : d.status === 'pending' ? '⏳ En attente' : '❌ Refusé';
+    return `<tr>
         <td><strong>${d.name}</strong><br><small style="color:#666">${d.email || ''}</small></td>
         <td>${d.phone || '-'}</td>
         <td>${d.vehicle || '-'}</td>
@@ -891,13 +943,13 @@ function renderAdminDrivers() {
           </div>
         </td>
       </tr>`;
-    }).join('')}</tbody></table>`;
+  }).join('')}</tbody></table>`;
 }
 
 function viewDriverDetails(id) {
   const driver = drivers.find(d => String(d.id) === String(id));
   if (!driver) { showToast('❌ Livreur introuvable'); return; }
-  
+
   const modal = document.createElement('div');
   modal.className = 'modal-bg show';
   modal.innerHTML = `
@@ -927,7 +979,7 @@ function editDriver(driverId) {
   document.getElementById('admin-driver-id').value = driver.id;
   document.getElementById('admin-driver-name').value = driver.name || '';
   document.getElementById('admin-driver-phone').value = driver.phone || '';
-  
+
   const addrInput = document.getElementById('admin-driver-address');
   addrInput.value = driver.address || '';
   addrInput._lat = driver.lat || null;
@@ -977,7 +1029,7 @@ async function saveDriverEdit(event, id) {
     vehicle: document.getElementById('ed-vehicle').value,
     status: document.getElementById('ed-status').value
   };
-  
+
   try {
     const { error } = await supabaseClient.from('profiles').update(data).eq('id', id);
     if (error) throw error;
@@ -1020,7 +1072,7 @@ async function confirmDeleteDriver(id) {
   const d = drivers.find(x => String(x.id) === String(id));
   if (!d) { showToast('❌ Livreur introuvable'); return; }
   if (!confirm('Supprimer le livreur ' + d.name + ' ?')) return;
-  
+
   try {
     await supabaseClient.from('orders').update({ driver_id: null, driver_name: null }).eq('driver_id', id);
     await supabaseClient.from('notifications').delete().eq('user_id', id);
@@ -1040,27 +1092,27 @@ async function confirmDeleteDriver(id) {
 async function renderPendingStores() {
   const container = document.getElementById('pending-stores-container');
   if (!container) return;
-  
+
   try {
     // ✅ On récupère tous les profils de type 'store' SANS filtrer par status
     const { data: profilesData, error: profilesError } = await supabaseClient
       .from('profiles')
       .select('*')
       .eq('role', 'store');
-      
+
     if (profilesError) throw profilesError;
-    
+
     if (!profilesData || profilesData.length === 0) {
       container.innerHTML = '<div style="text-align:center;padding:2rem;color:#666">Aucun commerce enregistré.</div>';
       return;
     }
-    
+
     container.innerHTML = profilesData.map(profile => {
       const adresse = profile.adres || profile.address || 'Non spécifiée';
       const nom = profile.name || 'Commerce sans nom';
       const email = profile.email || 'Non spécifié';
       const phone = profile.phone || 'Non spécifié';
-      
+
       return `
       <div style="background:white;padding:1.5rem;border-radius:12px;margin-bottom:1rem;box-shadow:0 2px 8px rgba(0,0,0,0.1)">
         <div style="display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap">
@@ -1094,12 +1146,12 @@ async function approveStore(profileId) {
     showToast('⏳ Approbation en cours...');
     const { error: profileError } = await supabaseClient.from('profiles').update({ status: 'approved' }).eq('id', profileId);
     if (profileError) throw profileError;
-    
+
     const { data: profile } = await supabaseClient.from('profiles').select('*').eq('id', profileId).single();
     if (!profile) throw new Error("Profil introuvable");
-    
+
     const { data: existingStore } = await supabaseClient.from('stores').select('id').eq('owner_id', profileId).maybeSingle();
-    
+
     if (!existingStore) {
       await supabaseClient.from('stores').insert({
         owner_id: profileId,
@@ -1115,7 +1167,7 @@ async function approveStore(profileId) {
     } else {
       await supabaseClient.from('stores').update({ status: 'active' }).eq('owner_id', profileId);
     }
-    
+
     showToast('✅ Commerce approuvé !');
     renderPendingStores();
   } catch (err) {
@@ -1138,21 +1190,30 @@ async function rejectStore(profileId) {
 }
 
 // ==========================================
-// ⚙️ PARAMÈTRES ADMIN
+// ⚙️ PARAMÈTRES ADMIN (SÉCURISÉ)
 // ==========================================
 function renderAdminSettings() {
   const c = document.getElementById('admin-settings-content');
   if (!c) return;
   
+  // ✅ Utiliser window.platformSettings avec fallback
+  const settings = window.platformSettings || {
+    deliveryBaseFee: 7.00,
+    deliveryPerKm: 1.00,
+    taxRate: 0.14975,
+    driverCommission: 0.20,
+    radius: 40
+  };
+  
   c.innerHTML = `
     <div class="profile-section">
       <h3 style="color:#0a1929;margin-bottom:1rem">💰 Système de facturation</h3>
       <div class="info-box">💡 Tarif : <strong>Frais de base + (Distance × Prix par km)</strong></div>
-      <div class="form-group"><label>Frais de base ($)</label><input type="number" id="set-base-fee" step="0.50" value="${platformSettings.deliveryBaseFee}"></div>
-      <div class="form-group"><label>Prix par km ($)</label><input type="number" id="set-per-km" step="0.10" value="${platformSettings.deliveryPerKm}"></div>
-      <div class="form-group"><label>Taux de taxes</label><input type="number" id="set-tax-rate" step="0.00001" value="${platformSettings.taxRate}"></div>
-      <div class="form-group"><label>Commission livreur (ex: 0.20 = 20%)</label><input type="number" id="set-commission" step="0.05" value="${platformSettings.driverCommission}"></div>
-      <div class="form-group"><label>Rayon (km)</label><input type="number" id="set-radius" value="${platformSettings.radius}"></div>
+      <div class="form-group"><label>Frais de base ($)</label><input type="number" id="set-base-fee" step="0.50" value="${settings.deliveryBaseFee}"></div>
+      <div class="form-group"><label>Prix par km ($)</label><input type="number" id="set-per-km" step="0.10" value="${settings.deliveryPerKm}"></div>
+      <div class="form-group"><label>Taux de taxes</label><input type="number" id="set-tax-rate" step="0.00001" value="${settings.taxRate}"></div>
+      <div class="form-group"><label>Commission livreur (ex: 0.20 = 20%)</label><input type="number" id="set-commission" step="0.05" value="${settings.driverCommission}"></div>
+      <div class="form-group"><label>Rayon (km)</label><input type="number" id="set-radius" value="${settings.radius}"></div>
       <button class="btn" onclick="saveSettings()">💾 Enregistrer</button>
     </div>`;
 }
@@ -1169,7 +1230,16 @@ async function loadPlatformSettings() {
     if (error) throw error;
 
     console.log("✅ [DEBUG] Settings loaded:", data);
-    window.platformSettings = data;
+    
+    // ✅ Sauvegarder dans window.platformSettings
+    window.platformSettings = {
+      id: data.id || 1,
+      deliveryBaseFee: data.delivery_base_fee || 7.00,
+      deliveryPerKm: data.delivery_per_km || 1.00,
+      taxRate: data.tax_rate || 0.14975,
+      driverCommission: data.driver_commission || 0.20,
+      radius: data.radius || 40
+    };
 
     // 🔒 SAFE SETTER: only fills inputs that exist in the DOM
     const setVal = (id, value) => {
@@ -1181,11 +1251,11 @@ async function loadPlatformSettings() {
       }
     };
 
-    setVal('setting-base-fee',        data.delivery_base_fee);
-    setVal('setting-per-km',          data.delivery_per_km);
-    setVal('setting-tax-rate',        data.tax_rate);
-    setVal('setting-driver-commission', data.driver_commission);
-    setVal('setting-radius',          data.radius);
+    setVal('setting-base-fee', window.platformSettings.deliveryBaseFee);
+    setVal('setting-per-km', window.platformSettings.deliveryPerKm);
+    setVal('setting-tax-rate', window.platformSettings.taxRate);
+    setVal('setting-driver-commission', window.platformSettings.driverCommission);
+    setVal('setting-radius', window.platformSettings.radius);
 
   } catch (err) {
     console.error("Erreur chargement paramètres:", err);
@@ -1205,12 +1275,12 @@ async function savePlatformSettings() {
   };
 
   const payload = {
-    delivery_base_fee:   getVal('setting-base-fee',          platformSettings.delivery_base_fee),
-    delivery_per_km:     getVal('setting-per-km',            platformSettings.delivery_per_km),
-    tax_rate:            getVal('setting-tax-rate',          platformSettings.tax_rate),
-    driver_commission:   getVal('setting-driver-commission', platformSettings.driver_commission),
-    radius:              getVal('setting-radius',            platformSettings.radius),
-    updated_at:          new Date().toISOString()
+    delivery_base_fee: getVal('setting-base-fee', platformSettings.delivery_base_fee),
+    delivery_per_km: getVal('setting-per-km', platformSettings.delivery_per_km),
+    tax_rate: getVal('setting-tax-rate', platformSettings.tax_rate),
+    driver_commission: getVal('setting-driver-commission', platformSettings.driver_commission),
+    radius: getVal('setting-radius', platformSettings.radius),
+    updated_at: new Date().toISOString()
   };
 
   const { error } = await supabaseClient
@@ -1232,26 +1302,38 @@ async function savePlatformSettings() {
 
 
 async function saveSettings() {
-  platformSettings.deliveryBaseFee = parseFloat(document.getElementById('set-base-fee').value) || 7.00;
-  platformSettings.deliveryPerKm = parseFloat(document.getElementById('set-per-km').value) || 1.00;
-  platformSettings.taxRate = parseFloat(document.getElementById('set-tax-rate').value) || 0.14975;
-  platformSettings.driverCommission = parseFloat(document.getElementById('set-commission').value) || 0.20;
-  platformSettings.radius = parseInt(document.getElementById('set-radius').value) || 40;
+  // ✅ Utiliser window.platformSettings avec fallback
+  const settings = window.platformSettings || {
+    deliveryBaseFee: 7.00,
+    deliveryPerKm: 1.00,
+    taxRate: 0.14975,
+    driverCommission: 0.20,
+    radius: 40
+  };
+  
+  settings.deliveryBaseFee = parseFloat(document.getElementById('set-base-fee').value) || 7.00;
+  settings.deliveryPerKm = parseFloat(document.getElementById('set-per-km').value) || 1.00;
+  settings.taxRate = parseFloat(document.getElementById('set-tax-rate').value) || 0.14975;
+  settings.driverCommission = parseFloat(document.getElementById('set-commission').value) || 0.20;
+  settings.radius = parseInt(document.getElementById('set-radius').value) || 40;
+  
+  // Sauvegarder dans window.platformSettings
+  window.platformSettings = settings;
   
   try {
     const { error } = await supabaseClient.from('platform_settings').upsert({
       id: 1,
-      delivery_base_fee: platformSettings.deliveryBaseFee,
-      delivery_per_km: platformSettings.deliveryPerKm,
-      tax_rate: platformSettings.taxRate,
-      driver_commission: platformSettings.driverCommission,
-      radius: platformSettings.radius
+      delivery_base_fee: settings.deliveryBaseFee,
+      delivery_per_km: settings.deliveryPerKm,
+      tax_rate: settings.taxRate,
+      driver_commission: settings.driverCommission,
+      radius: settings.radius
     }, { onConflict: 'id' });
     
     if (error) throw error;
     showToast('✅ Paramètres enregistrés !');
     loadPlatformSettings();
-    if (currentUser && currentUser.role === 'client') updateCart();
+    if (window.currentUser && window.currentUser.role === 'client') updateCart();
   } catch (err) {
     showToast('❌ Erreur : ' + err.message);
   }
@@ -1262,7 +1344,7 @@ async function saveSettings() {
 // ==========================================
 function confirmDelete(type, id) {
   if (!confirm('Êtes-vous sûr de vouloir supprimer cet élément ?')) return;
-  
+
   (async () => {
     try {
       if (type === 'store') {
@@ -1294,16 +1376,16 @@ function confirmDelete(type, id) {
 async function updateOrderStatus(orderId, newStatus) {
   const order = orders.find(o => String(o.id) === String(orderId)) || {};
   if (!order.id) return;
-  
+
   try {
     const history = order.statusHistory || [];
     history.push({ status: newStatus, time: new Date().toISOString(), note: `Mis à jour par ${currentUser.name}` });
-    
+
     await supabaseClient.from('orders').update({
       status: newStatus,
       status_history: history
     }).eq('id', orderId);
-    
+
     const messages = {
       'driver_to_store': '🛣️ Le livreur est en route vers le commerce',
       'at_store': '🏪 Le livreur est arrivé au commerce',
@@ -1311,12 +1393,12 @@ async function updateOrderStatus(orderId, newStatus) {
       'driver_to_client': '🚗 Le livreur est en route vers vous',
       'delivered': '🏠 Votre commande a été livrée avec succès !'
     };
-    
+
     const clientId = order.clientId;
     if (clientId) {
       await showNotification('Mise à jour commande', messages[newStatus] || 'Statut mis à jour', 'delivery', clientId);
     }
-    
+
     if (newStatus === 'delivered') {
       const { data: admins } = await supabaseClient.from('profiles').select('id').eq('role', 'admin');
       if (admins) {
@@ -1325,7 +1407,7 @@ async function updateOrderStatus(orderId, newStatus) {
         }
       }
     }
-    
+
     showToast('✅ Statut mis à jour');
     if (typeof renderDriverDashboard === 'function') renderDriverDashboard();
     if (typeof renderAdminOrders === 'function') renderAdminOrders();
@@ -1405,7 +1487,7 @@ function openChangeForfaitModal(storeId) {
     </div>
   `;
   document.body.appendChild(modal);
-  
+
   // Sauvegarder l'état actuel dans une variable temporaire
   window._tempPaidStatus = estPaye;
 }
@@ -1413,10 +1495,10 @@ function openChangeForfaitModal(storeId) {
 // Fonction pour basculer le statut payé dans la modale
 function togglePaidStatus(paid) {
   window._tempPaidStatus = paid;
-  
+
   const btnYes = document.getElementById('btn-paid-yes');
   const btnNo = document.getElementById('btn-paid-no');
-  
+
   if (paid) {
     btnYes.style.background = '#10b981';
     btnYes.style.color = 'white';
@@ -1437,27 +1519,27 @@ function togglePaidStatus(paid) {
 async function saveForfaitChange(storeId) {
   const newForfait = document.getElementById('new-forfait-select').value;
   const newPaidStatus = window._tempPaidStatus !== undefined ? window._tempPaidStatus : false;
-  
+
   showToast('⏳ Mise à jour...');
-  
+
   try {
     const { error } = await supabaseClient
       .from('stores')
-      .update({ 
+      .update({
         forfait: newForfait,
         paid: newPaidStatus  // ✅ On sauvegarde le statut de paiement
       })
       .eq('id', storeId);
-    
+
     if (error) throw error;
-    
+
     // Mettre à jour en mémoire
     const storeIndex = stores.findIndex(s => String(s.id) === String(storeId));
     if (storeIndex !== -1) {
       stores[storeIndex].forfait = newForfait;
       stores[storeIndex].paid = newPaidStatus;
     }
-    
+
     // ✅ IMPORTANT : Mettre à jour currentUser si c'est son propre commerce
     if (currentUser && currentUser.role === 'store') {
       const myStoreIndex = stores.findIndex(s => String(s.owner_id) === String(currentUser.id));
@@ -1466,15 +1548,15 @@ async function saveForfaitChange(storeId) {
         localStorage.setItem('currentUser', JSON.stringify(currentUser));
       }
     }
-    
+
     const modal = document.getElementById('change-forfait-modal');
     if (modal) modal.remove();
-    
+
     const statusText = newPaidStatus ? '✅ Payé' : '❌ Non payé';
     showToast(`✅ Forfait et paiement mis à jour ! (${statusText})`);
-    
+
     if (typeof renderAdminStores === 'function') renderAdminStores();
-    
+
   } catch (err) {
     console.error('❌ Erreur:', err);
     showToast('❌ Erreur : ' + err.message);

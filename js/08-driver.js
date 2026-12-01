@@ -7,28 +7,77 @@
 console.log("🔄 [08-driver.js] Chargement du dashboard livreur...");
 
 // ==========================================
-// 🚗 AFFICHAGE DU DASHBOARD LIVREUR
+// 🚗 DASHBOARD LIVREUR — CHARGEMENT ORDONNÉ
 // ==========================================
-async function showDriverDashboard() {
-  console.log("🚗 [LIVREUR] Affichage du dashboard...");
-  
-  if (!currentUser || (currentUser.role !== 'driver' && currentUser.role !== 'livreur')) {
-    console.warn("⚠️ Pas un livreur");
-    return;
+
+window.showDriverDashboard = function () {
+  console.log("🚗 [DRIVER] Chargement du dashboard...");
+
+  // 1. Cacher TOUTES les sections du livreur d'abord
+  const driverSections = [
+    'driver-dashboard-section',
+    'driver-orders-section',
+    'driver-history-section',
+    'driver-profile-section'
+  ];
+
+  driverSections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  // 2. Afficher UNIQUEMENT la section dashboard
+  const dashboard = document.getElementById('driver-dashboard-section');
+  if (dashboard) {
+    dashboard.style.display = 'block';
+    console.log("✅ [DRIVER] Section dashboard affichée");
+  } else {
+    console.warn("⚠️ [DRIVER] Section driver-dashboard-section introuvable");
   }
-  
-  switchView('view-driver');
-  document.getElementById('driver-dashboard-section').style.display = 'block';
-  document.getElementById('driver-order-detail-section').style.display = 'none';
-  document.getElementById('driver-history-section').style.display = 'none';
-  
-  // Charger les derniers paramètres depuis Supabase
-  if (typeof loadPlatformSettings === 'function') {
-    await loadPlatformSettings();
+
+  // 3. Charger les données APRÈS l'affichage
+  if (typeof loadDriverStats === 'function') {
+    setTimeout(() => loadDriverStats(), 100);
   }
-  
-  await renderDriverDashboard();
-}
+
+  if (typeof loadDriverActiveOrders === 'function') {
+    setTimeout(() => loadDriverActiveOrders(), 200);
+  }
+
+  // 4. Mettre à jour le menu actif
+  if (typeof highlightActiveNav === 'function') {
+    highlightActiveNav('nav-driver', 0);
+  }
+};
+
+// Navigation vers les autres sections
+window.showDriverHistory = function () {
+  const sections = ['driver-dashboard-section', 'driver-orders-section', 'driver-history-section', 'driver-profile-section'];
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  const history = document.getElementById('driver-history-section');
+  if (history) {
+    history.style.display = 'block';
+    if (typeof loadDriverHistory === 'function') loadDriverHistory();
+  }
+};
+
+window.showDriverProfile = function () {
+  const sections = ['driver-dashboard-section', 'driver-orders-section', 'driver-history-section', 'driver-profile-section'];
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  const profile = document.getElementById('driver-profile-section');
+  if (profile) {
+    profile.style.display = 'block';
+    if (typeof loadDriverProfile === 'function') loadDriverProfile();
+  }
+};
 
 // ==========================================
 // 📊 RENDU DU DASHBOARD LIVREUR
@@ -279,9 +328,10 @@ async function showDriverOrderDetail(orderId) {
     if (error) throw error;
     
     switchView('view-driver');
-    document.getElementById('driver-dashboard-section').style.display = 'none';
-    document.getElementById('driver-history-section').style.display = 'none';
-    document.getElementById('driver-order-detail-section').style.display = 'block';
+  showSection(
+  ['driver-dashboard-section', 'driver-order-detail-section', 'driver-history-section'],
+  'driver-dashboard-section'
+);
     
     const st = STATUS_LABELS[order.status] || STATUS_LABELS.pending;
     
@@ -355,9 +405,10 @@ async function showDriverHistory() {
   console.log("📜 [LIVREUR] Affichage historique...");
   
   switchView('view-driver');
-  document.getElementById('driver-dashboard-section').style.display = 'none';
-  document.getElementById('driver-order-detail-section').style.display = 'none';
-  document.getElementById('driver-history-section').style.display = 'block';
+  showSection(
+    ['driver-dashboard-section', 'driver-order-detail-section', 'driver-history-section'],
+    'driver-history-section'
+  );
   
   try {
     const { data: myOrders, error } = await supabaseClient

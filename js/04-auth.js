@@ -333,6 +333,9 @@ async function registerDriver(e) {
 // ==========================================
 // 🔑 CONNEXION
 // ==========================================
+// ==========================================
+// 🔑 CONNEXION (VERSION CORRIGÉE & COMPLÈTE)
+// ==========================================
 async function loginUser(event) {
   event.preventDefault();
   
@@ -391,22 +394,50 @@ async function loginUser(event) {
     };
 
     // 4. SAUVEGARDE EXPLICITE DANS LOCALSTORAGE
-    const userString = JSON.stringify(userToSave);
-    localStorage.setItem('currentUser', userString);
+    localStorage.setItem('currentUser', JSON.stringify(userToSave));
     window.currentUser = userToSave;
+    if (typeof currentUser !== 'undefined') currentUser = userToSave;
 
-    console.log("💾 [LOGIN] DONNÉES SAUVEGARDÉES DANS LOCALSTORAGE :");
-    console.log(localStorage.getItem('currentUser'));
+    console.log("💾 [LOGIN] Utilisateur sauvegardé :", userToSave.name, userToSave.role);
 
-    // 5. Fermeture et message
+    // 5. Fermeture de la modale
     closeModal('login-modal');
-    showToast('✅ Connexion réussie ! Redirection...');
+    showToast('✅ Connexion réussie !');
 
-    // 6. Rechargement forcé après un court délai
+    // 6. ✅ REDIRECTION SÉQUENCÉE (après que le DOM est prêt)
+    console.log("🎯 [LOGIN] Début de la redirection...");
+    
+    // Étape 1 : Mettre à jour l'interface (header, menu)
     setTimeout(() => {
-      console.log("🔄 [LOGIN] Rechargement de la page...");
-      window.location.reload();
-    }, 800);
+      console.log("📱 [LOGIN] Étape 1/3 : updateAuthUI()");
+      if (typeof updateAuthUI === 'function') {
+        updateAuthUI(userToSave);
+      } else {
+        console.warn("⚠️ [LOGIN] updateAuthUI() non disponible");
+      }
+    }, 200);
+
+    // Étape 2 : Rediriger vers le dashboard du rôle
+    setTimeout(() => {
+      console.log("🎯 [LOGIN] Étape 2/3 : redirectToRoleDashboard()");
+      if (typeof redirectToRoleDashboard === 'function') {
+        redirectToRoleDashboard(userToSave);
+      } else {
+        console.warn("⚠️ [LOGIN] redirectToRoleDashboard() non disponible");
+      }
+    }, 400);
+
+    // Étape 3 : Initialiser les notifications
+    setTimeout(() => {
+      console.log("🔔 [LOGIN] Étape 3/3 : initNotifications()");
+      if (typeof initNotifications === 'function') {
+        initNotifications();
+      } else {
+        console.warn("⚠️ [LOGIN] initNotifications() non disponible");
+      }
+    }, 600);
+
+    console.log("✅ [LOGIN] Processus de connexion terminé pour", userToSave.role);
 
   } catch (error) {
     console.error("❌ [LOGIN] Erreur fatale :", error);
@@ -441,7 +472,7 @@ async function logout() {
 }
 
 // ==========================================
-// 👤 INTERFACE UTILISATEUR
+// 👤 INTERFACE UTILISATEUR (STANDARDISÉE)
 // ==========================================
 function showUserInterface() {
   // 🛡️ BOUCLIER : protège la page de remerciement
@@ -450,125 +481,31 @@ function showUserInterface() {
     return;
   }
 
-  if (!currentUser || !currentUser.id) {
+  // ✅ Utiliser window.currentUser pour la cohérence
+  const user = window.currentUser || currentUser;
+  if (!user || !user.id) {
     console.warn("⚠️ showUserInterface : personne de connecté");
     return;
   }
 
-  // 1. Afficher la section utilisateur
-  document.getElementById('auth-section').style.display = 'none';
-  document.getElementById('user-section').style.display = 'flex';
-  document.getElementById('header-wallet').style.display = 'block';
-  document.getElementById('notif-bell-container').style.display = 'block';
+  console.log("👤 [AUTH] showUserInterface appelé pour", user.role);
 
-  // 2. Avatar (initiales)
-  const ini = currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-  document.getElementById('user-avatar').textContent = ini;
-
-  // 3. 🔥 NOM : commerce = nom du commerce / autres = prénom
-  if (currentUser.role === 'store') {
-    // On cherche le nom du commerce en priorité dans la session, sinon dans la liste 'stores', sinon on prend le nom du propriétaire
-    const displayName = currentUser.storeName || 
-                        (Array.isArray(stores) ? (stores.find(s => String(s.owner_id) === String(currentUser.id))?.name) : null) || 
-                        currentUser.name;
-    
-    document.getElementById('user-name').textContent = displayName;
-  } else {
-    document.getElementById('user-name').textContent = currentUser.name.split(' ')[0];
+  // ✅ Utiliser updateAuthUI si disponible (nouveau système)
+  if (typeof updateAuthUI === 'function') {
+    updateAuthUI(user);
   }
 
-  // 4. 🔥 CACHER LE BOUTON "MODIFIER" POUR LES COMMERCES ET ADMIN
-  const editProfileBtn = document.querySelector('#user-section button[onclick="openEditProfileModal()"]');
-  if (editProfileBtn) {
-    if (currentUser.role === 'store' || currentUser.role === 'admin') {
-      editProfileBtn.style.display = 'none';
-    } else {
-      editProfileBtn.style.display = 'flex';
-    }
-  }
-
-  // 5. Rôle
-  const labels = {
-    client: '👤 Client',
-    driver: '🚗 Livreur',
-    livreur: '🚗 Livreur',
-    admin: '⚙️ Admin',
-    store: '🏪 Commerce'
-  };
-  document.getElementById('user-role').textContent = labels[currentUser.role] || currentUser.role;
-
-  // 6. Wallet : clients seulement
-  if (currentUser.role !== 'client') {
-    document.querySelectorAll('[id*="wallet"], [id*="balance"], [id*="recharge"], [id*="transaction"]')
-      .forEach(el => { el.style.display = 'none'; });
-  } else {
-    const walletBalance = document.getElementById('wallet-balance');
-    if (walletBalance) walletBalance.style.display = 'inline';
+  // ✅ Utiliser redirectToRoleDashboard si disponible
+  if (typeof redirectToRoleDashboard === 'function') {
     setTimeout(() => {
-      if (typeof updateWalletDisplay === 'function') updateWalletDisplay();
-    }, 500);
+      redirectToRoleDashboard(user);
+    }, 100);
   }
 
-  // 7. Reset des menus
-  document.getElementById('nav-client').style.display = 'none';
-  document.getElementById('nav-driver').style.display = 'none';
-  document.getElementById('nav-admin').style.display = 'none';
-  const navStore = document.getElementById('nav-store');
-  if (navStore) navStore.style.display = 'none';
-
-  // 8. Afficher la bonne interface (LOGIQUE CORRIGÉE POUR LE COMMERCE)
-  if (currentUser.role === 'client') {
-    document.getElementById('nav-client').style.display = 'block';
-    document.getElementById('client-firstname').textContent = currentUser.name.split(' ')[0];
-    if (typeof updateDeliveryAddress === 'function') updateDeliveryAddress();
-    switchView('view-client');
-    if (typeof showClientStores === 'function') showClientStores();
-
-  } else if (currentUser.role === 'driver' || currentUser.role === 'livreur') {
-    document.getElementById('nav-driver').style.display = 'block';
-    document.getElementById('driver-firstname').textContent = currentUser.name.split(' ')[0];
-    switchView('view-driver');
-    if (typeof showDriverDashboard === 'function') showDriverDashboard();
-
-  } else if (currentUser.role === 'admin') {
-    document.getElementById('nav-admin').style.display = 'block';
-    switchView('view-admin');
-    if (typeof renderAllAdmin === 'function') renderAllAdmin();
-
-  } else if (currentUser.role === 'store') {
-    if (navStore) navStore.style.display = 'block';
-    
-    // 🔥 ÉTAPE 1 : VÉRIFIER LE PAIEMENT D'ABORD
-   // On vérifie soit l'ancien status, soit la nouvelle case "Payé" cochée par l'admin
-   const monCommerce = (typeof stores !== 'undefined') ? stores.find(s => String(s.owner_id) === String(currentUser.id)) : null;
-   const estPaye = (currentUser.payment_status === 'paid') || (monCommerce && monCommerce.paid === true);
-
-   if (!estPaye) {
-     switchView('view-payment');
-     showToast('💳 Veuillez effectuer le paiement de votre abonnement pour continuer.');
-     return; // 🔥 STOPPER TOUT ICI, on n'affiche pas le reste
-   }
-    
-    // 🔥 ÉTAPE 2 : ENSUITE VÉRIFIER LE STATUT D'APPROBATION
-    if (currentUser.status === 'pending') {
-      switchView('view-landing');
-      showToast('⏳ Votre commerce est en attente d\'approbation par l\'admin.');
-    } else if (currentUser.status === 'rejected') {
-      switchView('view-landing');
-      showToast('❌ Votre demande a été refusée. Contactez le support.');
-    } else if (currentUser.status === 'approved') {
-      // 🎯 C'EST ICI : Si approuvé ET payé, on va DIRECTEMENT au tableau de bord
-      switchView('view-store');
-      if (typeof showStoreDashboard === 'function') showStoreDashboard();
-    } else {
-      // Sécurité au cas où le statut est vide ou inconnu
-      switchView('view-store');
-      if (typeof showStoreDashboard === 'function') showStoreDashboard();
-    }
+  // ✅ Initialiser les notifications
+  if (typeof initNotifications === 'function') {
+    initNotifications();
   }
-
-  // 9. Badge de notifications
-  if (typeof updateNotifBadge === 'function') updateNotifBadge();
 }
 
 // ==========================================

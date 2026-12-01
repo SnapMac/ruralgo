@@ -17,26 +17,12 @@ function goToMyStore() {
   console.log("🧭 [NAV] goToMyStore() appelé");
 
   // 1. Cacher TOUTES les autres vues possibles
-  const allViews = [
-    'view-client',
-    'view-cart',
-    'view-store',
-    'stores-section',
-    'cart-section'
-  ];
-
-  allViews.forEach(viewId => {
-    const el = document.getElementById(viewId);
-    if (el) el.style.display = 'none';
-  });
-
-  // 2. Afficher UNIQUEMENT la vue "Mon Commerce"
-  const myStoreView = document.getElementById('view-store');
-  if (myStoreView) {
-    myStoreView.style.display = 'block';
-    console.log("✅ [NAV] view-store affiché");
-  }
-
+  hideAllViews();
+  showView('view-store');
+showSection(
+  ['store-dashboard-section', 'store-categories-section', 'store-products-section', 'store-orders-section'],
+  'store-categories-section'
+);
   // 3. Charger le tableau de bord
   if (typeof showStoreDashboard === 'function') {
     showStoreDashboard();
@@ -50,27 +36,12 @@ function retourAuCommerce() {
   console.log("🔙 [NAV] retourAuCommerce() appelé");
 
   // 1. Cacher toutes les vues possibles (surtout la Vue Client)
-  const allViews = [
-    'view-client',
-    'view-cart',
-    'view-store',
-    'stores-section',
-    'cart-section',
-    'one-store-view'  // Vue détaillée d'un commerce
-  ];
-
-  allViews.forEach(viewId => {
-    const el = document.getElementById(viewId);
-    if (el) el.style.display = 'none';
-  });
-
-  // 2. Afficher UNIQUEMENT la vue "Mon Commerce"
-  const myStoreView = document.getElementById('view-store');
-  if (myStoreView) {
-    myStoreView.style.display = 'block';
-    console.log("✅ [NAV] Retour au tableau de bord");
-  }
-
+  hideAllViews();
+  showView('view-store');
+showSection(
+  ['store-dashboard-section', 'store-categories-section', 'store-products-section', 'store-orders-section'],
+  'store-categories-section'
+);
   // 3. Recharger le tableau de bord avec les données à jour
   if (typeof showStoreDashboard === 'function') {
     showStoreDashboard();
@@ -585,14 +556,14 @@ function showStoreCategories() {
 
 async function renderStoreCategories() {
   console.log("🔍 [DEBUG] renderStoreCategories démarré");
-     const container = document.getElementById('inventory-categories-container');
+  const container = document.getElementById('inventory-categories-container');
   if (!container || !currentUser || !currentUser.id) return;
 
   container.innerHTML = '<p style="text-align:center;padding:2rem;">⏳ Chargement...</p>';
 
   // 1. Trouver le commerce (Local ou fallback Supabase)
   let myStore = stores.find(s => String(s.owner_id) === String(currentUser.id));
-  
+
   if (!myStore) {
     console.log("⚠️ Commerce non trouvé localement, requête Supabase...");
     const { data: dbStore, error } = await supabaseClient
@@ -600,7 +571,7 @@ async function renderStoreCategories() {
       .select('*')
       .eq('owner_id', currentUser.id)
       .maybeSingle();
-      
+
     if (dbStore) {
       myStore = dbStore;
       const idx = stores.findIndex(s => String(s.id) === String(myStore.id));
@@ -653,7 +624,7 @@ function openStoreCategoryModal() {
   document.getElementById('cat-id').value = '';
   document.getElementById('cat-name').value = '';
   selectedCatIcon = '';
-  
+
   // 🔥 NOUVEAU : Forcer le formulaire à utiliser la fonction du commerce
   const form = document.querySelector('#category-modal form');
   if (form) {
@@ -685,7 +656,7 @@ async function saveStoreCategory(event) {
 
   // Trouver le commerce actuel
   let myStore = stores.find(s => String(s.owner_id) === String(currentUser.id));
-  
+
   if (!myStore) {
     showToast('❌ Commerce introuvable.');
     return;
@@ -715,9 +686,9 @@ async function saveStoreCategory(event) {
     // 3. Fermer la modale et rafraîchir l'interface
     closeModal('category-modal');
     showToast('✅ Catégorie ajoutée avec succès !');
-    
+
     // 🔥 C'est cette ligne qui fait apparaître la catégorie immédiatement
-    renderStoreCategories(); 
+    renderStoreCategories();
 
   } catch (error) {
     console.error('❌ Erreur ajout catégorie:', error);
@@ -806,7 +777,7 @@ function showStoreProducts() {
 
 async function renderStoreProducts() {
   console.log("🔍 [DEBUG] renderStoreProducts démarré");
-     const container = document.getElementById('inventory-products-container');
+  const container = document.getElementById('inventory-products-container');
   if (!container || !currentUser || !currentUser.id) return;
 
   container.innerHTML = '<p style="text-align:center;padding:2rem;">⏳ Chargement de l\'inventaire...</p>';
@@ -1031,13 +1002,13 @@ console.log("✅ [07-store.js] Dashboard commerce chargé !");
 function openEditStoreInfoModal() {
   let modal = document.getElementById('edit-store-info-modal');
   if (modal) modal.remove();
-  
+
   // Récupérer les infos actuelles du commerce
   const myStore = stores.find(s => String(s.owner_id) === String(currentUser.id));
   const currentOpenTime = myStore?.opening_time || '08:00';
   const currentCloseTime = myStore?.closing_time || '18:00';
   const currentOpenDays = myStore?.open_days || 'Lun,Mar,Mer,Je,Ven,Sam';
-  
+
   modal = document.createElement('div');
   modal.id = 'edit-store-info-modal';
   modal.className = 'modal-bg show';
@@ -1100,20 +1071,20 @@ function openEditStoreInfoModal() {
 // ==========================================
 async function saveStoreInfo(e) {
   e.preventDefault();
-  
+
   const newName = document.getElementById('esi-name').value.trim();
   const newAddress = document.getElementById('esi-address').value.trim();
   const newPhone = document.getElementById('esi-phone').value.trim();
-  
+
   // 🆕 Récupérer les nouveaux horaires
   const newOpenTime = document.getElementById('esi-open-time').value;
   const newCloseTime = document.getElementById('esi-close-time').value;
   const newOpenDays = document.getElementById('esi-open-days').value.trim();
-  
+
   const addressInput = document.getElementById('esi-address');
   let newLat = addressInput?._lat || null;
   let newLng = addressInput?._lng || null;
-  
+
   // 🔥 SI PAS DE GPS, ON DEMANDE À MAPBOX
   if ((!newLat || !newLng) && newAddress && newAddress.length > 5) {
     showToast('🔍 Localisation précise du commerce...');
@@ -1125,7 +1096,7 @@ async function saveStoreInfo(e) {
       showToast('✅ Commerce localisé avec précision !');
     }
   }
-  
+
   const updateData = {
     name: newName,
     address: newAddress,
@@ -1135,20 +1106,20 @@ async function saveStoreInfo(e) {
     closing_time: newCloseTime,
     open_days: newOpenDays
   };
-  
+
   if (newLat && newLng && !isNaN(newLat) && !isNaN(newLng)) {
     updateData.lat = parseFloat(newLat);
     updateData.lng = parseFloat(newLng);
   }
-  
+
   try {
     const { error } = await supabaseClient
       .from('stores')
       .update(updateData)
       .eq('owner_id', currentUser.id);
-    
+
     if (error) throw error;
-    
+
     // Mettre à jour en mémoire
     if (currentUser) {
       currentUser.storeName = newName;
@@ -1161,20 +1132,20 @@ async function saveStoreInfo(e) {
       if (updateData.lng) currentUser.storeLng = parseFloat(updateData.lng);
       localStorage.setItem('currentUser', JSON.stringify(currentUser));
     }
-    
+
     // Mettre à jour le tableau local
     const storeIndex = stores.findIndex(s => String(s.owner_id) === String(currentUser.id));
     if (storeIndex !== -1) {
       stores[storeIndex] = { ...stores[storeIndex], ...updateData };
     }
-    
+
     const modal = document.getElementById('edit-store-info-modal');
     if (modal) modal.remove();
-    
+
     showToast('✅ Commerce mis à jour avec les nouveaux horaires !');
-    
+
     if (typeof showStoreDashboard === 'function') showStoreDashboard();
-    
+
   } catch (err) {
     console.error("❌ Erreur sauvegarde commerce:", err);
     showToast('❌ Erreur : ' + err.message);
@@ -1382,7 +1353,7 @@ function showStoreOrders() {
   }
 
   switchView('view-store');
-  
+
   // 🔥 Vérification sécurisée de l'existence des éléments avant de modifier .style
   const dashboard = document.getElementById('store-dashboard-section');
   const inventory = document.getElementById('store-inventory-section');
@@ -1393,7 +1364,7 @@ function showStoreOrders() {
   if (orders) orders.style.display = 'block';
 
   renderStoreOrders();
-  
+
   // Mettre en surbrillance l'onglet actif (Index 2 = Commandes)
   if (typeof highlightActiveNav === 'function') {
     highlightActiveNav('nav-store', 2);
@@ -1617,7 +1588,7 @@ function showStoreInventory() {
     openLoginModal();
     return;
   }
-  
+
   switchView('view-store');
   document.getElementById('store-dashboard-section').style.display = 'none';
   document.getElementById('store-inventory-section').style.display = 'block';
@@ -1625,7 +1596,7 @@ function showStoreInventory() {
 
   // Default to the Products tab
   switchInventoryTab('products');
-  
+
   // Highlight the active nav item (Inventaire is index 1)
   if (typeof highlightActiveNav === 'function') {
     highlightActiveNav('nav-store', 1);
@@ -1642,25 +1613,25 @@ function switchInventoryTab(tabName) {
     // Show Products, Hide Categories
     prodContent.style.display = 'block';
     catContent.style.display = 'none';
-    
+
     // Style Active Tab
     prodBtn.style.borderBottom = '2px solid #f5a623';
     prodBtn.style.color = '#f5a623';
     catBtn.style.borderBottom = '2px solid transparent';
     catBtn.style.color = '#374151';
-    
+
     renderStoreProducts();
   } else {
     // Show Categories, Hide Products
     prodContent.style.display = 'none';
     catContent.style.display = 'block';
-    
+
     // Style Active Tab
     catBtn.style.borderBottom = '2px solid #f5a623';
     catBtn.style.color = '#f5a623';
     prodBtn.style.borderBottom = '2px solid transparent';
     prodBtn.style.color = '#374151';
-    
+
     renderStoreCategories();
   }
 }
