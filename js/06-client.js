@@ -10,26 +10,41 @@ console.log("🔄 [06-client.js] Chargement des fonctions client...");
 // 🏪 AFFICHAGE DE LA LISTE DES COMMERCES (CLIENT)
 // ==========================================
 async function showClientStores() {
-  // 🛡️ Bouclier : si on vient de payer, on ne touche à rien
+  // 🛡️ Bouclier page de remerciement
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.has('session_id') || urlParams.get('payment_success') === 'true') {
-    console.log("🛡️ [BLOQUÉ] showClientStores annulé pour protéger la page de remerciement");
+    console.log("🛡️ [BLOQUÉ] showClientStores annulé");
     return;
   }
 
   console.log("🏪 [CLIENT] Affichage de la page commerces...");
 
   // 1. Gestion des vues
-hideAllViews();
-showView('view-client');
-showSection(
-  ['stores-section', 'store-detail-section', 'cart-section', 'client-orders-section', 'client-profile-section'],
-  'cart-section'
-);
+  document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+  const clientView = document.getElementById('view-client');
+  if (clientView) {
+    clientView.style.display = 'block';
+    clientView.classList.add('active');
+  }
+
+  // Cacher les autres sections
+  ['store-detail-section', 'client-orders-section', 'cart-section', 'client-profile-section', 'client-order-detail-section'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  // Afficher la section stores
+  const storesSection = document.getElementById('stores-section');
+  if (storesSection) storesSection.style.display = 'block';
 
   saveViewToHistory('view-client');
 
-  // 2. Afficher les commerces avec le nouveau système de statut
+  // 2. ✅ CHARGER LES COMMERCES DEPUIS LA DB
+  await loadStoresFromDB(true); // forceRefresh = true
+  await loadProductsFromDB(true);
+  await loadCategoriesFromDB(true);
+
+  // 3. Afficher les commerces
   await afficherCommerces('stores-grid', 'openStoreDetail');
 }
 
@@ -43,74 +58,57 @@ async function afficherCommerces(containerId, clickAction) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
-  container.innerHTML = '<p style="text-align:center; padding:2rem; color:#6b7280;">⏳ Chargement des commerces depuis la base de données...</p>';
+  container.innerHTML = '<p style="text-align:center; padding:2rem; color:#6b7280;">⏳ Chargement des commerces...</p>';
 
   try {
-    console.log("📊 [DEBUG] Fetching stores from Supabase Dev...");
+    // ✅ Utiliser les données du cache DB
+    const stores = window.appData.stores;
     
-    const { data: dbStores, error } = await supabaseClient
-      .from('stores')
-      .select('*'); 
-    
-    if (error) {
-      console.error("💥 [DEBUG] Supabase Error:", error);
-      throw error;
-    }
-    
-    // 🔥 STRICT ASSIGNMENT: Only use what comes from the DB
-    window.stores = dbStores || [];
-    stores = window.stores; // 🔥 Sync the local variable too
-    console.log("✅ [DEBUG] Real stores loaded:", window.stores.length);
-
-    if (window.stores.length === 0) {
+    if (!stores || stores.length === 0) {
       container.innerHTML = `
         <div class="empty-state" style="grid-column: 1/-1; text-align:center; padding:3rem;">
           <div style="font-size:3rem; margin-bottom:1rem;">🏪</div>
-          <h3>Aucun commerce trouvé dans la base de données</h3>
-          <p style="color:#ef4444;">Vérifiez que la table 'stores' contient des données et que les politiques RLS autorisent la lecture.</p>
+          <h3>Aucun commerce trouvé</h3>
+          <p style="color:#ef4444;">Vérifiez que la table 'stores' contient des données actives.</p>
+          <button class="btn btn-primary" onclick="showClientStores()" style="margin-top:1rem;">
+            🔄 Réessayer
+          </button>
         </div>
       `;
       return;
     }
 
-    // Construction du HTML avec le statut d'ouverture
-    let html = '<div style="display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:1.5rem; width:100%; max-width:1400px; margin:0 auto;">';
-    window.stores.forEach(store => {
-      // Appel de la fonction utilitaire (si elle existe dans 03-utils.js)
-      const status = typeof getStoreStatus === 'function' ? getStoreStatus(store) : { isOpen: true, color: '#10b981', badge: '🟢 Ouvert' };
+    // Construction du HTML
+    let html = '<div class="content-grid">';
+    stores.forEach(store => {
+      const status = typeof getStoreStatus === 'function' 
+        ? getStoreStatus(store) 
+        : { isOpen: true, color: '#10b981', badge: '🟢 Ouvert' };
 
       html += `
         <div class="store-card" onclick="${clickAction}('${store.id}')" 
-             style="background:white; border-radius:12px; padding:1.5rem; box-shadow:0 2px 8px rgba(0,0,0,0.05); cursor:pointer; transition:transform 0.2s, box-shadow 0.2s; border:1px solid #e5e7eb;" 
+             style="cursor:pointer; transition:transform 0.2s, box-shadow 0.2s;"
              onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 12px 24px rgba(0,0,0,0.1)'" 
-             onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(0,0,0,0.05)'">
+             onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
           
           <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem;">
             <div style="font-size:2.5rem; background:#f3f4f6; width:60px; height:60px; display:flex; align-items:center; justify-content:center; border-radius:12px;">
               ${store.icon || '🏪'}
             </div>
-            
-            <!-- BADGE OUVERT / FERMÉ -->
-            <span style="background:${status.color}; color:white; padding:6px 12px; border-radius:20px; font-size:0.8rem; font-weight:bold; display:flex; align-items:center; gap:4px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
+            <span style="background:${status.color}; color:white; padding:6px 12px; border-radius:20px; font-size:0.8rem; font-weight:bold;">
               ${status.badge}
             </span>
           </div>
           
           <h3 style="margin:0 0 0.5rem 0; color:#0a1929; font-size:1.25rem; font-weight:700;">${store.name}</h3>
-          <p style="margin:0 0 0.5rem 0; color:#4b5563; font-size:0.9rem; display:flex; align-items:center; gap:6px;">
-            📍 ${store.address || 'Adresse non spécifiée'}
-          </p>
-          <p style="margin:0; color:#4b5563; font-size:0.9rem; display:flex; align-items:center; gap:6px;">
-            📞 ${store.phone || 'Non spécifié'}
-          </p>
+          <p style="margin:0 0 0.5rem 0; color:#4b5563; font-size:0.9rem;">📍 ${store.address || 'Adresse non spécifiée'}</p>
+          <p style="margin:0; color:#4b5563; font-size:0.9rem;">📞 ${store.phone || 'Non spécifié'}</p>
 
-          <!-- LIGNE DES HORAIRES -->
-          <div style="margin-top:1.25rem; padding-top:1rem; border-top:1px solid #f3f4f6; display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; color:#6b7280; background:#f9fafb; padding:8px 12px; border-radius:8px;">
+          <div style="margin-top:1.25rem; padding:8px 12px; border-radius:8px; font-size:0.85rem; color:#6b7280; background:#f9fafb;">
             <span>🕒</span>
             <span style="font-weight:600; color:#374151;">${store.opening_time || '08:00'} - ${store.closing_time || '18:00'}</span>
             <span style="color:#9ca3af;">(${store.open_days || 'Lun-Sam'})</span>
           </div>
-          
         </div>
       `;
     });
@@ -123,7 +121,9 @@ async function afficherCommerces(containerId, clickAction) {
     container.innerHTML = `
       <div class="empty-state" style="grid-column: 1/-1; text-align:center; padding:2rem; color:#ef4444;">
         <p>❌ Erreur lors du chargement : ${error.message}</p>
-        <button onclick="showClientStores()" class="btn" style="margin-top:1rem;">🔄 Réessayer</button>
+        <button class="btn btn-primary" onclick="showClientStores()" style="margin-top:1rem;">
+          🔄 Réessayer
+        </button>
       </div>
     `;
   }
@@ -134,25 +134,32 @@ async function afficherCommerces(containerId, clickAction) {
 // 🏪 DÉTAIL D'UN COMMERCE
 // ==========================================
 async function openStoreDetail(store_id) {
-console.log("🚀 [DEBUG] openStoreDetail called with ID:", store_id);
-  console.log("📊 [DEBUG] window.stores length:", window.stores?.length || 0);
+  console.log("🚀 [DEBUG] openStoreDetail called with ID:", store_id);
   
-  // 🔥 FIX: Use window.stores instead of local stores variable
-  const store = window.stores.find(s => String(s.id) === String(store_id));
+  // ✅ Récupérer le store depuis le cache DB
+  const store = window.appData.stores.find(s => String(s.id) === String(store_id));
   
   if (!store) {
-    console.error("💥 [DEBUG] Store not found. Available IDs:", window.stores.map(s => s.id));
+    console.error("💥 [DEBUG] Store not found. Available IDs:", window.appData.stores.map(s => s.id));
     showToast('❌ Commerce introuvable');
     return;
   }
 
   console.log("✅ [DEBUG] Store found:", store.name);
 
+  // Afficher la vue client
+  document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+  const clientView = document.getElementById('view-client');
+  if (clientView) {
+    clientView.style.display = 'block';
+    clientView.classList.add('active');
+  }
 
-  switchView('view-client');
   document.getElementById('stores-section').style.display = 'none';
-  document.getElementById('store-detail-section').style.display = 'block';
+  const detailSection = document.getElementById('store-detail-section');
+  if (detailSection) detailSection.style.display = 'block';
 
+  // ✅ Charger les produits du commerce depuis la DB
   const { data: storeProducts, error } = await supabaseClient
     .from('products')
     .select('*')
@@ -163,8 +170,9 @@ console.log("🚀 [DEBUG] openStoreDetail called with ID:", store_id);
   if (error) console.error("❌ Erreur chargement produits:", error);
   const validProducts = storeProducts || [];
 
+  // Charger les catégories
   const storeCats = [...new Set(validProducts.map(p => p.category_id))]
-    .map(cid => categories.find(c => String(c.id) === String(cid)))
+    .map(cid => window.appData.categories.find(c => String(c.id) === String(cid)))
     .filter(Boolean);
 
   let html = `<button class="back-btn" onclick="showClientStores()">← Retour aux commerces</button>`;
@@ -179,10 +187,14 @@ console.log("🚀 [DEBUG] openStoreDetail called with ID:", store_id);
 
   if (storeCats.length > 0) {
     html += `<div class="categories-bar" style="display:flex; gap:0.5rem; overflow-x:auto; padding-bottom:0.5rem; margin-bottom:1rem;">
-      <button class="cat-btn active" onclick="filterClientProducts('${store.id}','all',this, window.currentStoreProducts)" style="padding:8px 16px; background:#0a1929; color:white; border:none; border-radius:20px; cursor:pointer;">🏷️ Tout (${validProducts.length})</button>`;
+      <button class="cat-btn active" onclick="filterClientProducts('${store.id}','all',this, window.currentStoreProducts)" style="padding:8px 16px; background:#0a1929; color:white; border:none; border-radius:20px; cursor:pointer;">
+        🏷️ Tout (${validProducts.length})
+      </button>`;
     storeCats.forEach(c => {
       const catCount = validProducts.filter(p => String(p.category_id) === String(c.id)).length;
-      html += `<button class="cat-btn" onclick="filterClientProducts('${store.id}','${c.id}',this, window.currentStoreProducts)" style="padding:8px 16px; background:#f3f4f6; color:#374151; border:none; border-radius:20px; cursor:pointer;">${c.icon || '📂'} ${c.name} (${catCount})</button>`;
+      html += `<button class="cat-btn" onclick="filterClientProducts('${store.id}','${c.id}',this, window.currentStoreProducts)" style="padding:8px 16px; background:#f3f4f6; color:#374151; border:none; border-radius:20px; cursor:pointer;">
+        ${c.icon || '📂'} ${c.name} (${catCount})
+      </button>`;
     });
     html += `</div>`;
   }
@@ -201,27 +213,94 @@ console.log("🚀 [DEBUG] openStoreDetail called with ID:", store_id);
   if (typeof updateInlineCartCount === 'function') updateInlineCartCount();
 }
 
-function renderClientProductsGrid(store_id, categoryId, allProducts) {
+
+
+
+// ==========================================
+// 🛒 RENDU DES PRODUITS (VERSION CORRIGÉE)
+// ==========================================
+function renderClientProductsGrid(storeId, categoryId, products) {
   const grid = document.getElementById('products-grid-detail');
   if (!grid) return;
 
-  const filteredProducts = categoryId === 'all' ? allProducts : allProducts.filter(p => String(p.category_id) === String(categoryId));
+  // Filtrer les produits
+  let filtered = products || [];
+  if (categoryId && categoryId !== 'all') {
+    filtered = filtered.filter(p => String(p.category_id) === String(categoryId));
+  }
 
-  if (filteredProducts.length === 0) {
-    grid.innerHTML = '<p style="grid-column:1/-1; text-align:center; color:#666; padding:2rem; background:white; border-radius:8px;">Aucun produit.</p>';
+  if (filtered.length === 0) {
+    grid.innerHTML = '<p style="text-align:center; padding:2rem; color:#6b7280;">Aucun produit disponible.</p>';
     return;
   }
 
-  grid.innerHTML = filteredProducts.map(p => `
-   <div style="background:white; padding:1rem; border-radius:12px; text-align:center; border:2px solid transparent; cursor:pointer; transition:all 0.3s ease;" onmouseover="this.style.background='linear-gradient(135deg, #fff4e0, #ffffff)'; this.style.transform='translateY(-10px) scale(1.05)'; this.style.boxShadow='0 15px 30px rgba(245,166,35,0.4)'; this.style.borderColor='#f5a623';" onmouseout="this.style.background='white'; this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='none'; this.style.borderColor='transparent';">
-    <div style="font-size:3rem; margin-bottom:0.5rem;">${p.icon || '📦'}</div>
-      <h4 style="margin:0 0 0.5rem 0; font-size:1rem; color:#0a1929;">${p.name}</h4>
-      <p style="margin:0; color:#10b981; font-weight:bold; font-size:1.2rem;">${parseFloat(p.price).toFixed(2)} $</p>
-      <button onclick="addToCart(${p.id})" style="background:#0a1929; color:white; border:none; padding:10px; border-radius:8px; cursor:pointer; font-size:0.9rem; font-weight:bold; margin-top:1rem; width:100%;">
-        🛒 Ajouter
-      </button>
-    </div>
-  `).join('');
+  grid.innerHTML = filtered.map(product => {
+    // ✅ CORRECTION : Entourer l'ID de guillemets simples
+    const productId = product.id;
+    
+    return `
+      <div class="product-card" style="
+        background:white;
+        border-radius:10px;
+        overflow:hidden;
+        box-shadow:0 2px 8px rgba(0,0,0,0.1);
+        transition:transform 0.2s;
+      ">
+        <div style="
+          height:120px;
+          background:#f3f4f6;
+          display:flex;
+          align-items:center;
+          justify-content:center;
+          font-size:3rem;
+        ">
+          ${product.icon || '📦'}
+        </div>
+        <div style="padding:1rem;">
+          <h4 style="margin:0 0 0.5rem 0; color:#0a1929;">${product.name || 'Produit'}</h4>
+          <p style="margin:0 0 0.5rem 0; color:#6b7280; font-size:0.85rem;">
+            ${product.description || 'Aucune description'}
+          </p>
+          <div style="
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-top:1rem;
+          ">
+            <strong style="color:#f5a623; font-size:1.2rem;">
+              ${(product.price || 0).toFixed(2)} $
+            </strong>
+            <button 
+              class="btn-add-to-cart"
+              data-product-id="${productId}"
+              style="
+                padding:8px 16px;
+                background:#10b981;
+                color:white;
+                border:none;
+                border-radius:6px;
+                cursor:pointer;
+                font-weight:bold;
+                font-size:0.85rem;
+              "
+            >
+              🛒 Ajouter
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // ✅ ATTACHER LES EVENT LISTENERS APRÈS LE RENDU
+  grid.querySelectorAll('.btn-add-to-cart').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const productId = btn.getAttribute('data-product-id');
+      console.log('🛒 Ajout au panier:', productId);
+      addToCart(productId);
+    });
+  });
 }
 
 function filterClientProducts(store_id, categoryId, btnElement, allProducts) {
@@ -234,32 +313,75 @@ function filterClientProducts(store_id, categoryId, btnElement, allProducts) {
   renderClientProductsGrid(store_id, categoryId, allProducts);
 }
 
-// ==========================================
-// 🛒 PANIER
-// ==========================================
-function addToCart(prodId) {
-  const p = products.find(x => String(x.id) === String(prodId));
-  if (!p) return;
 
-  const ex = cart.find(c => String(c.productId) === String(prodId));
-  if (ex) {
-    ex.qty++;
-  } else {
-    // 🆕 On ajoute "remarque: ''" ici pour préparer l'espace de texte
-    cart.push({
-      productId: prodId,
-      name: p.name,
-      icon: p.icon,
-      price: p.price,
-      qty: 1,
-      remarque: ''
-    });
+// ✅ Déclarer cart globalement avec une valeur par défaut
+if (typeof window.cart === 'undefined') {
+  window.cart = [];
+}
+
+// Charger le panier depuis localStorage au démarrage
+(function loadCartFromStorage() {
+  try {
+    const savedCart = localStorage.getItem('ruralgo_cart');
+    if (savedCart) {
+      window.cart = JSON.parse(savedCart);
+      console.log(`🛒 [PANIER] ${window.cart.length} articles chargés depuis localStorage`);
+    }
+  } catch (error) {
+    console.error('❌ [PANIER] Erreur chargement localStorage:', error);
+    window.cart = [];
+  }
+})();
+
+// Sauvegarder le panier dans localStorage
+function saveCartToStorage() {
+  try {
+    localStorage.setItem('ruralgo_cart', JSON.stringify(window.cart));
+  } catch (error) {
+    console.error('❌ [PANIER] Erreur sauvegarde localStorage:', error);
+  }
+}
+
+
+
+
+// ==========================================
+// 🛒 AJOUTER AU PANIER
+// ==========================================
+function addToCart(productId) {
+  console.log('🛒 [PANIER] Ajout produit:', productId);
+  
+  // Trouver le produit dans les données
+  const product = (window.appData.products || []).find(p => String(p.id) === String(productId));
+  
+  if (!product) {
+    console.error('❌ [PANIER] Produit introuvable:', productId);
+    showToast('❌ Produit introuvable');
+    return;
   }
 
+  // Vérifier si le produit est déjà dans le panier
+  const existingItem = window.cart.find(item => String(item.id) === String(productId));
+  
+  if (existingItem) {
+    existingItem.qty = (existingItem.qty || 1) + 1;
+    showToast(`✅ ${product.name} ajouté (quantité: ${existingItem.qty})`);
+  } else {
+    window.cart.push({
+      id: product.id,
+      name: product.name,
+      price: parseFloat(product.price || 0),
+      qty: 1,
+      icon: product.icon || '📦',
+      store_id: product.store_id,
+      store_name: product.store_name || 'Commerce'
+    });
+    showToast(`✅ ${product.name} ajouté au panier`);
+  }
+
+  // Sauvegarder et mettre à jour l'affichage
+  saveCartToStorage();
   updateCart();
-  showToast('✅ ' + p.name + ' ajouté !');
-  updateInlineCartCount();
-  localStorage.setItem('cart', JSON.stringify(cart));
 }
 
 function updateInlineCartCount() {
@@ -270,106 +392,180 @@ function updateInlineCartCount() {
   }
 }
 
+// ==========================================
+// 🛒 METTRE À JOUR L'AFFICHAGE DU PANIER
+// ==========================================
 function updateCart() {
-  const savedUser = localStorage.getItem('currentUser');
-  if (savedUser) {
-    try { currentUser = JSON.parse(savedUser); } catch (e) { }
+  console.log('🔄 [PANIER] Mise à jour de l\'affichage...');
+  
+  // ✅ SÉCURITÉ : Vérifier que cart existe
+  if (!window.cart || !Array.isArray(window.cart)) {
+    window.cart = [];
   }
 
-  const hasValidGPS = currentUser && currentUser.lat && currentUser.lng &&
-    !isNaN(parseFloat(currentUser.lat)) && !isNaN(parseFloat(currentUser.lng));
+  const cartCount = window.cart.reduce((sum, item) => sum + (item.qty || 1), 0);
+  const cartTotal = window.cart.reduce((sum, item) => sum + ((item.price || 0) * (item.qty || 1)), 0);
 
-  document.getElementById('cart-count').textContent = cart.reduce((s, c) => s + c.qty, 0);
-  const el = document.getElementById('cart-items');
-  const feeDetails = document.getElementById('delivery-fee-details');
-  const settings = platformSettings || {};
-  const baseFee = settings.deliveryBaseFee || 7.00;
-  const perKm = settings.deliveryPerKm || 1.00;
-  const taxRate = settings.taxRate || 0.14975;
+  // Mettre à jour le compteur dans le header
+  const countEl = document.getElementById('cart-count');
+  if (countEl) {
+    countEl.textContent = cartCount;
+  }
 
-  if (!cart.length) {
-    el.innerHTML = '<p style="text-align:center;color:#666;padding:2rem">Votre panier est vide</p>';
-    feeDetails.innerHTML = '';
-    document.getElementById('subtotal').textContent = '0.00 $';
-    document.getElementById('fee-base').textContent = baseFee.toFixed(2) + ' $';
-    document.getElementById('fee-distance-label').textContent = '↳ Distance (0 km × ' + perKm.toFixed(2) + '$)';
-    document.getElementById('fee-distance').textContent = '0.00 $';
-    document.getElementById('delivery-fee').textContent = baseFee.toFixed(2) + ' $';
-    document.getElementById('taxes').textContent = '0.00 $';
-    document.getElementById('total').textContent = baseFee.toFixed(2) + ' $';
+  // Mettre à jour le total dans la barre de panier (si visible)
+  const totalEl = document.getElementById('cart-total');
+  if (totalEl) {
+    totalEl.textContent = cartTotal.toFixed(2) + ' $';
+  }
+
+  // Mettre à jour la liste des articles (si la section panier est visible)
+  const cartItemsEl = document.getElementById('cart-items');
+  if (cartItemsEl) {
+    renderCartItems(cartItemsEl);
+  }
+
+  console.log(`✅ [PANIER] ${cartCount} articles, Total: ${cartTotal.toFixed(2)} $`);
+}
+
+
+
+// ==========================================
+// 🛒 RENDU DES ARTICLES DU PANIER
+// ==========================================
+function renderCartItems(container) {
+  if (!container) return;
+
+  if (window.cart.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">🛒</div>
+        <div class="empty-state-title">Votre panier est vide</div>
+        <p>Ajoutez des produits pour commencer.</p>
+        <button class="btn btn-primary" onclick="showClientStores()" style="margin-top:1rem;">
+          🛍️ Voir les commerces
+        </button>
+      </div>
+    `;
     return;
   }
 
-  el.innerHTML = `
-    <div style="display:flex; justify-content:flex-end; margin-bottom:1rem;">
-      <button onclick="clearCart()" style="background:#ef4444; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-size:0.85rem; font-weight:bold; display:flex; align-items:center; gap:6px;">
-        🗑️ Vider le panier
-      </button>
-    </div>
-  ` + cart.map((c, i) => `
-    <div class="cart-item" style="flex-direction:column; align-items:stretch;">
-      <div style="display:flex; align-items:center; gap:1rem; width:100%;">
-        <div style="font-size:2rem">${c.icon}</div>
-        <div class="cart-item-info" style="flex:1;">
-          <h4>${c.name}</h4>
-          <p style="color:#666">${c.price.toFixed(2)} $</p>
-        </div>
-        <div class="qty-controls">
-          <button class="qty-btn" onclick="changeQty(${i},-1)">−</button>
-          <span><strong>${c.qty}</strong></span>
-          <button class="qty-btn" onclick="changeQty(${i},1)">+</button>
-        </div>
-        <strong style="min-width:70px;text-align:right">${(c.price * c.qty).toFixed(2)} $</strong>
+  container.innerHTML = window.cart.map(item => `
+    <div class="cart-item" style="
+      display:flex;
+      align-items:center;
+      gap:1rem;
+      padding:1rem;
+      border-bottom:1px solid #e5e7eb;
+    ">
+      <div style="font-size:2.5rem;">${item.icon || '📦'}</div>
+      <div style="flex:1;">
+        <strong style="color:#0a1929;">${item.name}</strong>
+        <br><span style="color:#6b7280; font-size:0.85rem;">${(item.price || 0).toFixed(2)} $ × ${item.qty || 1}</span>
       </div>
-      
-      <!-- 🆕 CHAMP DE REMARQUE -->
-      <div style="margin-top:0.75rem; width:100%;">
-        <textarea 
-          placeholder="💬 Remarque (ex: sans oignons, bien cuit...)"
-          style="width:100%; padding:0.5rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.85rem; resize:vertical; min-height:50px; font-family:inherit;"
-          onchange="updateRemarque(${i}, this.value)"
-        >${c.remarque || ''}</textarea>
+      <div style="display:flex; align-items:center; gap:0.5rem;">
+        <button class="qty-btn" data-action="decrease" data-item-id="${item.id}" style="
+          width:30px; height:30px;
+          border-radius:50%;
+          border:1px solid #0a1929;
+          background:white;
+          cursor:pointer;
+          font-weight:bold;
+        ">−</button>
+        <span style="font-weight:bold; min-width:30px; text-align:center;">${item.qty || 1}</span>
+        <button class="qty-btn" data-action="increase" data-item-id="${item.id}" style="
+          width:30px; height:30px;
+          border-radius:50%;
+          border:1px solid #0a1929;
+          background:white;
+          cursor:pointer;
+          font-weight:bold;
+        ">+</button>
       </div>
+      <strong style="color:#0a1929; min-width:80px; text-align:right;">
+        ${((item.price || 0) * (item.qty || 1)).toFixed(2)} $
+      </strong>
+      <button class="btn-remove-item" data-item-id="${item.id}" style="
+        background:none;
+        border:none;
+        color:#ef4444;
+        cursor:pointer;
+        font-size:1.2rem;
+        padding:0.5rem;
+      ">🗑️</button>
     </div>
   `).join('');
 
-  const sub = cart.reduce((s, c) => s + c.price * c.qty, 0);
-  const store = getCurrentStore();
-  let deliveryInfo;
-
-  if (store && hasValidGPS && store.lat && store.lng) {
-    deliveryInfo = calculateDeliveryFee(store.lat, store.lng, parseFloat(currentUser.lat), parseFloat(currentUser.lng));
-  } else {
-    deliveryInfo = { baseFee: baseFee, distanceKm: 0, perKmFee: 0, totalFee: baseFee };
-  }
-
-  if (store && hasValidGPS) {
-    feeDetails.innerHTML = `
-      <div class="delivery-fee-breakdown">
-        <h4>🚗 Détail des frais de livraison</h4>
-        <div class="delivery-fee-line"><span>🏪 Commerce :</span><strong>${store.name}</strong></div>
-        <div class="delivery-fee-line"><span>📍 Distance :</span><strong>${deliveryInfo.distanceKm.toFixed(1)} km</strong></div>
-        <div class="delivery-fee-line"><span>💰 Frais de base :</span><span>${deliveryInfo.baseFee.toFixed(2)} $</span></div>
-        <div class="delivery-fee-line"><span>📏 ${deliveryInfo.distanceKm.toFixed(1)} km × ${perKm.toFixed(2)} $/km :</span><span>${deliveryInfo.perKmFee.toFixed(2)} $</span></div>
-        <div class="delivery-fee-total"><span>TOTAL LIVRAISON :</span><span>${deliveryInfo.totalFee.toFixed(2)} $</span></div>
-      </div>`;
-  } else {
-    feeDetails.innerHTML = `<div class="delivery-fee-breakdown" style="background:#fee2e2;border-color:#dc2626">
-      <h4 style="color:#991b1b">⚠️ Adresse de livraison incomplète</h4>
-      <p style="font-size:0.85rem;color:#991b1b">Frais de base appliqués : <strong>${baseFee.toFixed(2)} $</strong></p>
-    </div>`;
-  }
-
-  const tax = sub * taxRate;
-  const tot = sub + deliveryInfo.totalFee + tax;
-  document.getElementById('subtotal').textContent = sub.toFixed(2) + ' $';
-  document.getElementById('fee-base').textContent = deliveryInfo.baseFee.toFixed(2) + ' $';
-  document.getElementById('fee-distance-label').textContent = `↳ Distance (${deliveryInfo.distanceKm.toFixed(1)} km × ${perKm.toFixed(2)}$)`;
-  document.getElementById('fee-distance').textContent = deliveryInfo.perKmFee.toFixed(2) + ' $';
-  document.getElementById('delivery-fee').textContent = deliveryInfo.totalFee.toFixed(2) + ' $';
-  document.getElementById('taxes').textContent = tax.toFixed(2) + ' $';
-  document.getElementById('total').textContent = tot.toFixed(2) + ' $';
+  // Attacher les event listeners
+  attachCartItemListeners();
 }
+
+
+
+// ==========================================
+// 🎯 EVENT LISTENERS POUR LE PANIER
+// ==========================================
+function attachCartItemListeners() {
+  const container = document.getElementById('cart-items');
+  if (!container) return;
+
+  // Boutons + et -
+  container.querySelectorAll('.qty-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const action = btn.getAttribute('data-action');
+      const itemId = btn.getAttribute('data-item-id');
+      
+      if (action === 'increase') {
+        increaseCartItemQty(itemId);
+      } else if (action === 'decrease') {
+        decreaseCartItemQty(itemId);
+      }
+    });
+  });
+
+  // Boutons supprimer
+  container.querySelectorAll('.btn-remove-item').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const itemId = btn.getAttribute('data-item-id');
+      removeFromCart(itemId);
+    });
+  });
+}
+
+function increaseCartItemQty(itemId) {
+  const item = window.cart.find(i => String(i.id) === String(itemId));
+  if (item) {
+    item.qty = (item.qty || 1) + 1;
+    saveCartToStorage();
+    updateCart();
+  }
+}
+
+function decreaseCartItemQty(itemId) {
+  const item = window.cart.find(i => String(i.id) === String(itemId));
+  if (item) {
+    item.qty = (item.qty || 1) - 1;
+    if (item.qty <= 0) {
+      removeFromCart(itemId);
+    } else {
+      saveCartToStorage();
+      updateCart();
+    }
+  }
+}
+
+function removeFromCart(itemId) {
+  window.cart = window.cart.filter(i => String(i.id) !== String(itemId));
+  saveCartToStorage();
+  updateCart();
+  showToast('🗑️ Article retiré du panier');
+}
+
+
+
+
+
 // 🆕 Fonction pour sauvegarder la remarque d'un produit
 function updateRemarque(index, value) {
   if (cart[index]) {
@@ -417,38 +613,192 @@ function scrollToCart() {
   }, 100);
 }
 
+// ==========================================
+// 🛒 AFFICHER LE PANIER
+// ==========================================
 function showMyCartProperly() {
-  console.log("🛒 [PANIER] Activation du mode panier...");
-  document.querySelectorAll('.modal-bg').forEach(modal => modal.remove());
+  console.log('🛒 [PANIER] Affichage du panier...');
 
-  const sectionsToHide = ['home-section', 'stores-section', 'store-detail-section', 'store-dashboard-section', 'store-products-section', 'store-categories-section', 'checkout-section', 'client-section'];
-  sectionsToHide.forEach(id => {
+  // Cacher toutes les vues
+  document.querySelectorAll('.view').forEach(v => {
+    v.style.display = 'none';
+    v.classList.remove('active');
+  });
+
+  const clientView = document.getElementById('view-client');
+  if (!clientView) {
+    console.error('❌ [PANIER] Vue client introuvable');
+    return;
+  }
+  clientView.style.display = 'block';
+  clientView.classList.add('active');
+
+  // Cacher toutes les sections
+  ['stores-section', 'store-detail-section', 'client-orders-section', 
+   'client-profile-section', 'client-order-detail-section'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
 
+  // Afficher la section panier
   const cartSection = document.getElementById('cart-section');
-  if (cartSection) {
-    cartSection.style.display = 'block';
-    if (typeof updateCart === 'function') updateCart();
+  if (!cartSection) {
+    console.error('❌ [PANIER] Section cart-section introuvable');
+    showToast('❌ Section panier introuvable');
+    return;
   }
+  cartSection.style.display = 'block';
 
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  // Mettre à jour l'affichage
+  updateCart();
 }
 
 // ==========================================
-// 📦 COMMANDES CLIENT
+// 📦 COMMANDES CLIENT - VERSION FINALE
 // ==========================================
+
 function showClientOrders() {
-  switchView('view-client');
-  document.getElementById('stores-section').style.display = 'none';
-  document.getElementById('store-detail-section').style.display = 'none';
-  document.getElementById('cart-section').style.display = 'block';
-  document.getElementById('client-order-detail-section').style.display = 'none';
-  document.getElementById('client-profile-section').style.display = 'none';
-  document.getElementById('client-orders-section').style.display = 'block';
+  console.log("📦 [CLIENT] Affichage des commandes...");
+
+  // Cacher toutes les vues
+  document.querySelectorAll('.view').forEach(v => {
+    v.style.display = 'none';
+    v.classList.remove('active');
+  });
+
+  const clientView = document.getElementById('view-client');
+  if (!clientView) {
+    console.error("❌ [CLIENT] Vue client introuvable !");
+    return;
+  }
+  clientView.style.display = 'block';
+  clientView.classList.add('active');
+
+  // Cacher toutes les sections
+  ['stores-section', 'store-detail-section', 'cart-section', 
+   'client-profile-section', 'client-order-detail-section'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  const ordersSection = document.getElementById('client-orders-section');
+  if (!ordersSection) {
+    console.error("❌ [CLIENT] Section 'client-orders-section' introuvable !");
+    return;
+  }
+  ordersSection.style.display = 'block';
+
   renderClientOrders();
 }
+
+async function renderClientOrders() {
+  const list = document.getElementById('client-orders-list');
+  
+  if (!list) {
+    console.error("❌ [CLIENT] Conteneur 'client-orders-list' introuvable !");
+    return;
+  }
+
+  list.innerHTML = '<div style="text-align:center; padding:2rem;">⏳ Chargement...</div>';
+
+  try {
+    if (!window.currentUser || !window.currentUser.id) {
+      list.innerHTML = '<div style="text-align:center; padding:2rem;">🔑 Veuillez vous connecter</div>';
+      return;
+    }
+
+    await loadOrdersFromDB(window.currentUser.id, 'client', true);
+    const orders = window.appData.orders || [];
+
+    if (orders.length === 0) {
+      list.innerHTML = `
+        <div style="text-align:center; padding:3rem;">
+          <div style="font-size:3rem; margin-bottom:1rem;">📦</div>
+          <h3>Aucune commande</h3>
+          <p>Vous n'avez pas encore passé de commande.</p>
+          <button class="btn btn-primary" onclick="showClientStores()" style="margin-top:1rem;">
+            🛍️ Commencer mes achats
+          </button>
+        </div>
+      `;
+      return;
+    }
+
+    // ✅ GÉNÉRER LE HTML SANS ONCLICK INLINE
+    list.innerHTML = orders.map(order => {
+      const statusMeta = getStatusMeta(order.status);
+      const date = new Date(order.created_at || order.createdAt);
+      const dateStr = date.toLocaleString('fr-CA');
+      const orderNum = order.order_number || order.orderNumber || String(order.id).slice(0, 8);
+      const canCancel = ['pending', 'confirmed'].includes(order.status);
+
+      return `
+        <div class="order-card" data-order-id="${order.id}" style="
+          background:white;
+          padding:1.25rem;
+          border-radius:10px;
+          border:1px solid #e5e7eb;
+          border-left:5px solid ${statusMeta.color};
+          box-shadow:0 2px 4px rgba(0,0,0,0.05);
+          margin-bottom:1rem;
+          cursor:pointer;
+        ">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+            <div>
+              <strong style="font-size:1.1rem; color:#0a1929;">Commande #${orderNum}</strong>
+              <span style="display:block; font-size:0.8rem; color:#6b7280; margin-top:2px;">${dateStr}</span>
+            </div>
+            <span style="background:${statusMeta.color}; color:white; padding:4px 12px; border-radius:20px; font-size:0.8rem; font-weight:bold;">
+              ${statusMeta.label}
+            </span>
+          </div>
+
+          <div style="font-size:0.9rem; color:#4b5563; margin-bottom:0.75rem; padding:0.75rem; background:#f9fafb; border-radius:6px;">
+            <strong>🏪 Commerce :</strong> ${order.store_name || order.storeName || 'N/A'}<br>
+            <strong>📍 Livraison :</strong> ${order.client_address || order.clientAddress || 'N/A'}<br>
+            <strong>🚗 Livraison :</strong> ${(order.delivery_fee || order.deliveryFee || 0).toFixed(2)} $
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e5e7eb; padding-top:0.75rem;">
+            <span style="font-size:1.1rem; font-weight:bold; color:#0a1929;">
+              💰 Total : ${(order.total || 0).toFixed(2)} $
+            </span>
+            <div style="display:flex; gap:0.5rem;">
+              <button class="btn-view-detail" data-order-id="${order.id}" style="
+                padding:6px 12px;
+                background:#3b82f6;
+                color:white;
+                border:none;
+                border-radius:6px;
+                cursor:pointer;
+                font-size:0.85rem;
+              ">🔎 Détails</button>
+              ${canCancel ? `
+                <button class="btn-cancel-order" data-order-id="${order.id}" style="
+                  padding:6px 12px;
+                  background:#ef4444;
+                  color:white;
+                  border:none;
+                  border-radius:6px;
+                  cursor:pointer;
+                  font-size:0.85rem;
+                ">❌ Annuler</button>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // ✅ ATTACHER LES EVENT LISTENERS APRÈS LE RENDU
+    attachOrderCardListeners();
+
+  } catch (error) {
+    console.error("❌ [CLIENT] Erreur renderClientOrders:", error);
+    list.innerHTML = `<div style="color:red; text-align:center; padding:2rem;">❌ Erreur : ${error.message}</div>`;
+  }
+}
+
 
 // ==========================================
 // 📦 COMMANDES CLIENT — STYLE UNIFIÉ COMMERCE
@@ -486,158 +836,147 @@ function getClientOrderStatusMeta(status) {
   };
 }
 
+// ==========================================
+// 📦 CARTE DE COMMANDE CLIENT (SANS ONCLICK)
+// ==========================================
 function renderClientOrderCard(order) {
-  const st = getClientOrderStatusMeta(order.status);
+  const statusMeta = getClientOrderStatusMeta(order.status);
+  
+  const date = new Date(order.created_at || order.createdAt);
+  const dateStr = date.toLocaleString('fr-CA', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
 
-  let remarquesHTML = "";
-
-  if (Array.isArray(order.items)) {
-    order.items.forEach(item => {
-      if (item.remarque && item.remarque.trim() !== "") {
-        remarquesHTML += `
-          <div style="background:#fef3c7; padding:0.6rem 0.8rem; border-radius:6px; margin-top:0.5rem; border-left:4px solid #f59e0b; font-size:0.9rem;">
-            <strong>💬 ${item.name || "Produit"} :</strong>
-            <span style="color:#92400e;">${item.remarque}</span>
-          </div>
-        `;
-      }
-    });
-  }
-
-  let actionsHTML = `
-    <button class="btn-sm btn-gray" onclick="showClientOrderDetail(${order.id})">
-      🔎 Détails
-    </button>
-  `;
-
-  if (order.status === "pending" || order.status === "confirmed") {
-    actionsHTML += `
-      <button class="btn-sm btn-red" onclick="cancelOrder(${order.id})">
-        ❌ Annuler
-      </button>
+  const items = order.items || [];
+  const itemsHtml = items.map(item => {
+    const qty = parseInt(item.qty || 1);
+    const price = parseFloat(item.price || 0);
+    const lineTotal = qty * price;
+    return `
+      <li style="margin-bottom:0.25rem;">
+        ${qty} × ${item.name || 'Produit'}
+        <span style="color:#10b981; font-weight:bold;">(${lineTotal.toFixed(2)} $)</span>
+        ${item.remarque ? `<br><em style="color:#92400e; font-size:0.85rem;">💬 ${item.remarque}</em>` : ''}
+      </li>
     `;
-  }
+  }).join('');
 
-  const itemsHTML = (order.items || [])
-    .map(item => {
-      const qty = parseInt(item.qty || 1);
-      const price = parseFloat(item.price || 0);
-      const lineTotal = qty * price;
-
-      return `
-        <li>
-          ${qty} × ${item.name}
-          <span style="color:#10b981; font-weight:bold;">
-            (${lineTotal.toFixed(2)} $)
-          </span>
-        </li>
-      `;
-    })
-    .join("");
+  const orderNumber = order.order_number || order.orderNumber || String(order.id).slice(0, 8);
+  const canCancel = ['pending', 'confirmed'].includes(order.status);
 
   return `
-    <div
-      class="order-card"
-      data-status="${st.key}"
-      style="
-        background:white;
-        padding:1.25rem;
-        border-radius:10px;
-        border:1px solid #e5e7eb;
-        border-left:5px solid ${st.color};
-        box-shadow:0 2px 4px rgba(0,0,0,0.05);
-      "
-    >
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+    <div class="order-card" 
+         data-order-id="${order.id}"
+         style="
+           background:white;
+           padding:1.25rem;
+           border-radius:10px;
+           border:1px solid #e5e7eb;
+           border-left:5px solid ${statusMeta.color};
+           box-shadow:0 2px 4px rgba(0,0,0,0.05);
+           margin-bottom:1rem;
+           cursor:pointer;
+           transition:all 0.2s;
+         "
+         onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'"
+         onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.05)'">
+      
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem; flex-wrap:wrap; gap:0.5rem;">
         <div>
           <strong style="font-size:1.1rem; color:#0a1929;">
-            Commande #${order.orderNumber || order.id}
+            Commande #${orderNumber}
           </strong>
           <span style="display:block; font-size:0.8rem; color:#6b7280; margin-top:2px;">
-            ${new Date(order.createdAt).toLocaleString("fr-CA")}
+            ${dateStr}
           </span>
         </div>
-
-        <span style="background:${st.color}; color:white; padding:4px 12px; border-radius:20px; font-size:0.8rem; font-weight:bold;">
-          ${st.label}
+        <span style="background:${statusMeta.color}; color:white; padding:4px 12px; border-radius:20px; font-size:0.8rem; font-weight:bold;">
+          ${statusMeta.label}
         </span>
       </div>
 
       <div style="font-size:0.9rem; color:#4b5563; margin-bottom:0.75rem; padding:0.75rem; background:#f9fafb; border-radius:6px;">
-        <strong style="color:#0a1929;">🏪 Commerce :</strong> ${order.storeName || "Commerce"}<br>
-        <strong style="color:#0a1929;">📍 Livraison :</strong> ${order.clientAddress || "Adresse non spécifiée"}<br>
-        <strong style="color:#0a1929;">🚗 Frais de livraison :</strong> ${(order.deliveryFee || 0).toFixed(2)} $
+        <strong style="color:#0a1929;">🏪 Commerce :</strong> ${order.store_name || order.storeName || 'Commerce'}<br>
+        <strong style="color:#0a1929;">📍 Livraison :</strong> ${order.client_address || order.clientAddress || 'Adresse non spécifiée'}<br>
+        <strong style="color:#0a1929;">🚗 Frais de livraison :</strong> ${(order.delivery_fee || order.deliveryFee || 0).toFixed(2)} $
       </div>
 
-      <div style="margin-bottom:0.75rem;">
-        <strong style="font-size:0.9rem; color:#0a1929;">
-          🛒 Articles (${(order.items || []).length}) :
-        </strong>
-
-        <ul style="margin:0.5rem 0 0 1.2rem; padding:0; font-size:0.85rem; color:#4b5563;">
-          ${itemsHTML}
-        </ul>
-      </div>
-
-      ${remarquesHTML}
+      ${items.length > 0 ? `
+        <div style="margin-bottom:0.75rem;">
+          <strong style="font-size:0.9rem; color:#0a1929;">🛒 Articles (${items.length}) :</strong>
+          <ul style="margin:0.5rem 0 0 1.2rem; padding:0; font-size:0.85rem; color:#4b5563;">
+            ${itemsHtml}
+          </ul>
+        </div>
+      ` : ''}
 
       <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e5e7eb; padding-top:0.75rem; margin-top:0.75rem; flex-wrap:wrap; gap:0.5rem;">
         <span style="font-size:1.1rem; font-weight:bold; color:#0a1929;">
           💰 Total : ${(order.total || 0).toFixed(2)} $
         </span>
-
         <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-          ${actionsHTML}
+          <button class="btn btn-sm btn-outline" data-action="view-order" data-order-id="${order.id}">
+            🔎 Détails
+          </button>
+          ${canCancel ? `
+            <button class="btn btn-sm btn-danger" data-action="cancel-order" data-order-id="${order.id}">
+              ❌ Annuler
+            </button>
+          ` : ''}
         </div>
       </div>
     </div>
   `;
 }
 
+// ==========================================
+// 📦 RENDU DES COMMANDES CLIENT (DB)
+// ==========================================
 async function renderClientOrders() {
-  const list = document.getElementById("client-orders-list");
+  const list = document.getElementById('client-orders-list');
+  
+  if (!list) {
+    console.error("❌ [CLIENT] Conteneur 'client-orders-list' introuvable !");
+    return;
+  }
+
+  list.innerHTML = `
+    <div class="empty-state">
+      <div class="empty-state-icon">⏳</div>
+      <div class="empty-state-title">Chargement de vos commandes...</div>
+    </div>
+  `;
 
   try {
-    const { data: ordersData, error } = await supabaseClient
-      .from("orders")
-      .select("*")
-      .eq("client_id", currentUser.id)
-      .order("created_at", { ascending: false });
+    if (!window.currentUser || !window.currentUser.id) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">🔑</div>
+          <div class="empty-state-title">Connexion requise</div>
+          <p>Veuillez vous connecter pour voir vos commandes.</p>
+          <button class="btn btn-primary" onclick="openLoginModal()" style="margin-top:1rem;">
+            Se connecter
+          </button>
+        </div>
+      `;
+      return;
+    }
 
-    if (error) throw error;
+    await loadOrdersFromDB(window.currentUser.id, 'client', true);
 
-    orders = ordersData.map(o => ({
-      id: o.id,
-      orderNumber: o.order_number,
-      clientId: o.client_id,
-      clientName: o.client_name,
-      clientPhone: o.client_phone,
-      clientAddress: o.client_address,
-      clientLat: o.client_lat,
-      clientLng: o.client_lng,
-      items: o.items || [],
-      subtotal: o.subtotal || 0,
-      deliveryBaseFee: o.delivery_base_fee || 7,
-      deliveryDistanceKm: o.delivery_distance_km || 0,
-      deliveryPerKmFee: o.delivery_per_km_fee || 0,
-      deliveryFee: o.delivery_fee || 0,
-      tax: o.tax || 0,
-      total: o.total || 0,
-      status: o.status,
-      driverId: o.driver_id,
-      driverName: o.driver_name,
-      store_id: o.store_id,
-      storeName: o.store_name,
-      createdAt: o.created_at,
-      statusHistory: o.status_history || []
-    }));
+    const orders = window.appData.orders || [];
 
     if (orders.length === 0) {
       list.innerHTML = `
         <div class="empty-state">
           <div class="empty-state-icon">📦</div>
-          <p>Aucune commande</p>
-          <button class="btn" style="margin-top:1rem" onclick="showClientStores()">
+          <div class="empty-state-title">Aucune commande</div>
+          <p>Vous n'avez pas encore passé de commande.</p>
+          <button class="btn btn-primary" onclick="showClientStores()" style="margin-top:1rem;">
             🛍️ Commencer mes achats
           </button>
         </div>
@@ -645,217 +984,284 @@ async function renderClientOrders() {
       return;
     }
 
-    list.innerHTML = orders.map(renderClientOrderCard).join("");
-  } catch (e) {
-    console.error("Erreur:", e);
+    list.innerHTML = orders.map(order => renderClientOrderCard(order)).join('');
+
+    // ✅ ATTACHER LES EVENT LISTENERS APRÈS LE RENDU
+    attachOrderCardListeners();
+
+  } catch (error) {
+    console.error("❌ [CLIENT] Erreur renderClientOrders:", error);
     list.innerHTML = `
       <div class="empty-state">
-        <p>Erreur lors du chargement des commandes</p>
+        <div class="empty-state-icon">❌</div>
+        <div class="empty-state-title">Erreur de chargement</div>
+        <p>${error.message}</p>
+        <button class="btn btn-primary" onclick="renderClientOrders()" style="margin-top:1rem;">
+          🔄 Réessayer
+        </button>
       </div>
     `;
   }
 }
 
-function showClientOrderDetail(orderId) {
-  const order = orders.find(o => o.id === orderId);
-  if (!order) return;
+// ==========================================
+// 🎯 EVENT DELEGATION POUR LES CARTES COMMANDE
+// ==========================================
+function attachOrderCardListeners() {
+  const list = document.getElementById('client-orders-list');
+  if (!list) return;
 
-  switchView('view-client');
-  document.getElementById('stores-section').style.display = 'none';
-  document.getElementById('store-detail-section').style.display = 'none';
-  document.getElementById('cart-section').style.display = 'none';
-  document.getElementById('client-orders-section').style.display = 'none';
-  document.getElementById('client-profile-section').style.display = 'none';
-  document.getElementById('client-order-detail-section').style.display = 'block';
-
-  const st = STATUS_LABELS[order.status] || STATUS_LABELS.pending;
-  let html = `<button class="back-btn" onclick="showClientOrders()">← Retour</button>`;
-  html += `<div class="store-detail-header">
-    <div class="store-detail-icon">📦</div>
-    <div class="store-detail-info">
-      <h2>Commande #${order.orderNumber}</h2>
-      <p>${new Date(order.createdAt).toLocaleString('fr-CA')}</p>
-      <p><span class="status-badge ${st.class}">${st.label}</span></p>
-    </div>
-  </div>`;
-
-  html += `<div class="profile-section">
-    <h3 style="color:#0a1929;margin-bottom:1rem">💰 Facturation</h3>
-    <div class="delivery-fee-breakdown">
-      <div class="delivery-fee-line"><span>Sous-total</span><span>${order.subtotal.toFixed(2)} $</span></div>
-      <div class="delivery-fee-line"><span>Livraison</span><span>${order.deliveryFee.toFixed(2)} $</span></div>
-      <div class="delivery-fee-line"><span>Taxes</span><span>${order.tax.toFixed(2)} $</span></div>
-      <div class="delivery-fee-total"><span>Total</span><span>${order.total.toFixed(2)} $</span></div>
-    </div>
-  </div>`;
-
-  html += `<div class="profile-section">
-    <h3 style="color:#0a1929;margin-bottom:1rem">🛒 Articles</h3>`;
-  order.items.forEach(item => {
-    html += `<div style="display:flex;align-items:center;gap:1rem;padding:0.8rem;border-bottom:1px solid #eee">
-      <div style="font-size:2rem">${item.icon}</div>
-      <div style="flex:1"><strong>${item.name}</strong><br><span style="color:#666;font-size:0.85rem">Qté: ${item.qty} × ${item.price.toFixed(2)}$</span></div>
-      <strong style="color:#0a1929">${(item.qty * item.price).toFixed(2)} $</strong>
-    </div>`;
+  // Boutons "Détails"
+  list.querySelectorAll('.btn-view-detail').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const orderId = btn.getAttribute('data-order-id');
+      console.log('🔎 Clic sur Détails pour:', orderId);
+      showClientOrderDetail(orderId);
+    });
   });
-  html += `</div>`;
 
-  if (order.status === 'pending' || order.status === 'confirmed') {
-    html += `<button class="btn" style="background:#dc2626;width:100%;margin-top:1rem" onclick="cancelOrder(${order.id})">❌ Annuler la commande</button>`;
+  // Boutons "Annuler"
+  list.querySelectorAll('.btn-cancel-order').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const orderId = btn.getAttribute('data-order-id');
+      console.log('❌ Clic sur Annuler pour:', orderId);
+      cancelOrder(orderId);
+    });
+  });
+
+  // Clic sur la carte entière
+  list.querySelectorAll('.order-card').forEach(card => {
+    card.addEventListener('click', (e) => {
+      // Ignorer si on clique sur un bouton
+      if (e.target.closest('button')) return;
+      const orderId = card.getAttribute('data-order-id');
+      showClientOrderDetail(orderId);
+    });
+  });
+}
+
+
+
+
+// ==========================================
+// 📦 DÉTAIL D'UNE COMMANDE
+// ==========================================
+function showClientOrderDetail(orderId) {
+  console.log('📋 Affichage détail commande:', orderId);
+  
+  const order = (window.appData.orders || []).find(o => String(o.id) === String(orderId));
+  if (!order) {
+    showToast('❌ Commande introuvable');
+    return;
   }
 
-  document.getElementById('client-order-detail-content').innerHTML = html;
+  // Cacher les sections
+  ['stores-section', 'store-detail-section', 'cart-section', 
+   'client-orders-section', 'client-profile-section'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  const detailSection = document.getElementById('client-order-detail-section');
+  if (!detailSection) {
+    console.error("❌ Section 'client-order-detail-section' introuvable");
+    return;
+  }
+  detailSection.style.display = 'block';
+
+  const statusMeta = getStatusMeta(order.status);
+  const date = new Date(order.created_at || order.createdAt);
+  const dateStr = date.toLocaleString('fr-CA');
+  const orderNum = order.order_number || order.orderNumber || String(order.id).slice(0, 8);
+
+  const items = order.items || [];
+  const itemsHtml = items.map(item => {
+    const qty = parseInt(item.qty || 1);
+    const price = parseFloat(item.price || 0);
+    const lineTotal = qty * price;
+    return `
+      <div style="display:flex; align-items:center; gap:1rem; padding:0.8rem; border-bottom:1px solid #eee;">
+        <div style="font-size:2rem;">${item.icon || '📦'}</div>
+        <div style="flex:1;">
+          <strong>${item.name || 'Produit'}</strong>
+          <br><span style="color:#666; font-size:0.85rem;">Qté: ${qty} × ${price.toFixed(2)}$</span>
+        </div>
+        <strong style="color:#0a1929;">${lineTotal.toFixed(2)} $</strong>
+      </div>
+    `;
+  }).join('');
+
+  const content = document.getElementById('client-order-detail-content');
+  if (content) {
+    content.innerHTML = `
+      <button class="btn-back-orders" style="margin-bottom:1rem; padding:8px 16px; background:#6b7280; color:white; border:none; border-radius:6px; cursor:pointer;">
+        ← Retour aux commandes
+      </button>
+      
+      <div style="background:white; padding:1.5rem; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); margin-bottom:1.5rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+          <div>
+            <h2 style="color:#0a1929; margin:0;">Commande #${orderNum}</h2>
+            <p style="color:#6b7280; margin:0.5rem 0 0 0;">${dateStr}</p>
+          </div>
+          <span style="background:${statusMeta.color}; color:white; padding:6px 14px; border-radius:20px; font-weight:bold;">
+            ${statusMeta.label}
+          </span>
+        </div>
+      </div>
+
+      <div style="background:white; padding:1.5rem; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); margin-bottom:1.5rem;">
+        <h3 style="color:#0a1929; margin-bottom:1rem;">🛒 Articles</h3>
+        ${itemsHtml || '<p style="color:#6b7280;">Aucun article</p>'}
+      </div>
+
+      <div style="background:white; padding:1.5rem; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); margin-bottom:1.5rem;">
+        <h3 style="color:#0a1929; margin-bottom:1rem;">💰 Facturation</h3>
+        <div style="display:grid; gap:0.5rem;">
+          <div style="display:flex; justify-content:space-between; padding:0.5rem 0; border-bottom:1px solid #eee;">
+            <span>Sous-total</span>
+            <strong>${(order.subtotal || 0).toFixed(2)} $</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:0.5rem 0; border-bottom:1px solid #eee;">
+            <span>Livraison</span>
+            <strong>${(order.delivery_fee || order.deliveryFee || 0).toFixed(2)} $</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:0.5rem 0; border-bottom:1px solid #eee;">
+            <span>Taxes</span>
+            <strong>${(order.tax || 0).toFixed(2)} $</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:0.75rem 0; font-size:1.2rem; font-weight:bold; color:#0a1929;">
+            <span>TOTAL</span>
+            <span>${(order.total || 0).toFixed(2)} $</span>
+          </div>
+        </div>
+      </div>
+
+      ${['pending', 'confirmed'].includes(order.status) ? `
+        <button class="btn-cancel-detail" data-order-id="${order.id}" style="
+          width:100%;
+          padding:12px;
+          background:#ef4444;
+          color:white;
+          border:none;
+          border-radius:8px;
+          cursor:pointer;
+          font-size:1rem;
+          font-weight:bold;
+        ">❌ Annuler la commande</button>
+      ` : ''}
+    `;
+
+    // Attacher les listeners
+    const backBtn = content.querySelector('.btn-back-orders');
+    if (backBtn) {
+      backBtn.addEventListener('click', showClientOrders);
+    }
+
+    const cancelBtn = content.querySelector('.btn-cancel-detail');
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', () => {
+        const id = cancelBtn.getAttribute('data-order-id');
+        cancelOrder(id);
+      });
+    }
+  }
 }
 
 // ==========================================
-// 💳 PASSER UNE COMMANDE (BUG CORRIGÉ !)
+// 🛒 PASSER LA COMMANDE
 // ==========================================
 async function placeOrder() {
-  console.log("💳 [COMMANDE] Début du processus...");
+  console.log('💳 [PANIER] Passage de la commande...');
 
   if (!window.currentUser || !window.currentUser.id) {
-    showToast('🔑 Veuillez vous connecter');
+    showToast('🔑 Veuillez vous connecter pour commander');
     openLoginModal();
     return;
   }
-  if (!cart || cart.length === 0) {
+
+  if (!window.cart || window.cart.length === 0) {
     showToast('🛒 Votre panier est vide');
     return;
   }
 
-  const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-  const deliveryFee = parseFloat(document.getElementById('delivery-fee')?.textContent) || 7.00;
-  const taxes = parseFloat(document.getElementById('taxes')?.textContent) || 0;
-  const total = subtotal + deliveryFee + taxes;
-
-  // Récupérer l'ID du commerce
-  let storeId = null;
-  if (cart[0] && cart[0].productId) {
-    const firstProduct = products.find(p => String(p.id) === String(cart[0].productId));
-    if (firstProduct) storeId = firstProduct.store_id;
-  }
-  const store = stores.find(s => String(s.id) === String(storeId));
-  const storeName = store ? store.name : 'Commerce';
-
-  // Calculer les frais détaillés
-  const deliveryBaseFee = platformSettings.deliveryBaseFee || 7.00;
-  const deliveryPerKm = platformSettings.deliveryPerKm || 1.00;
-  let deliveryDistanceKm = 0;
-  if (store && store.lat && store.lng && currentUser.lat && currentUser.lng) {
-    deliveryDistanceKm = calculateDistance(store.lat, store.lng, parseFloat(currentUser.lat), parseFloat(currentUser.lng)) || 0;
-  }
-  const deliveryPerKmFee = deliveryDistanceKm * deliveryPerKm;
-
-  console.log(`💰 Total: ${total.toFixed(2)}$ | Commerce ID: ${storeId}`);
-
   try {
-    // Vérification du wallet
-    let currentBalance = 0;
-    let walletExists = false;
-    try {
-      const { data: profile, error } = await supabaseClient
-        .from('profiles').select('wallet_balance')
-        .eq('id', currentUser.id).single();
-      if (!error && profile && profile.wallet_balance !== undefined) {
-        walletExists = true;
-        currentBalance = parseFloat(profile.wallet_balance) || 0;
-        if (currentBalance < total) {
-          showToast(`❌ Solde insuffisant ! (${currentBalance.toFixed(2)}$ < ${total.toFixed(2)}$)`);
-          if (typeof openDepositModal === 'function') openDepositModal();
-          return;
-        }
-      }
-    } catch (walletCheckErr) {
-      console.warn("⚠️ Vérification wallet ignorée:", walletCheckErr.message);
-    }
+    showToast('⏳ Création de la commande...');
 
-    if (!confirm(`Confirmer la commande de ${total.toFixed(2)}$ ?`)) return;
+    // Calculer les totaux
+    const subtotal = window.cart.reduce((sum, item) => sum + ((item.price || 0) * (item.qty || 1)), 0);
+    const deliveryFee = 7.00; // Frais de livraison fixes (à ajuster selon votre logique)
+    const taxRate = 0.14975;
+    const tax = subtotal * taxRate;
+    const total = subtotal + deliveryFee + tax;
 
-    // 🔥 CORRECTION DU BUG : Création de orderData AVANT l'insert
-    // On force la récupération de l'adresse du client
-    const finalAddress = currentUser.address || "Adresse non spécifiée";
-    const finalLat = currentUser.lat ? parseFloat(currentUser.lat) : null;
-    const finalLng = currentUser.lng ? parseFloat(currentUser.lng) : null;
-    const orderData = {
-      order_number: 'RG-' + Date.now().toString().slice(-8),
-      client_id: currentUser.id,
-      client_name: currentUser.name,
-      client_phone: currentUser.phone || '',
-      client_address: finalAddress,
-      client_lat: finalLat,
-      client_lng: finalLng,
-      store_id: storeId,
-      store_name: storeName,
-      items: cart,
-      subtotal: subtotal,
-      delivery_base_fee: deliveryBaseFee,
-      delivery_distance_km: deliveryDistanceKm,
-      delivery_per_km_fee: deliveryPerKmFee,
-      delivery_fee: deliveryFee,
-      tax: taxes,
-      total: total,
-      status: 'pending',
-      status_history: [{ status: 'pending', time: new Date().toISOString(), note: 'Commande créée' }]
-    };
+    // Créer la commande
+    const { data: order, error } = await supabaseClient
+      .from('orders')
+      .insert({
+        client_id: window.currentUser.id,
+        store_id: window.cart[0].store_id, // Simplifié : prendre le premier store
+        items: window.cart,
+        subtotal: subtotal,
+        delivery_fee: deliveryFee,
+        tax: tax,
+        total: total,
+        status: 'pending',
+        client_address: window.currentUser.address || 'Adresse non spécifiée',
+        client_name: window.currentUser.name || 'Client',
+        created_at: new Date().toISOString()
+      })
+      .select()
+      .single();
 
-    const { data: newOrder, error: orderError } = await supabaseClient
-      .from('orders').insert([orderData]).select().single();
+    if (error) throw error;
 
-    if (orderError) {
-      console.error("❌ Erreur création commande:", orderError);
-      showToast('❌ Erreur : ' + orderError.message);
-      return;
-    }
+    // Vider le panier
+    window.cart = [];
+    saveCartToStorage();
+    updateCart();
 
-    console.log("✅ Commande créée avec succès :", newOrder.id);
+    showToast('✅ Commande passée avec succès !');
+    
+    // Rediriger vers les commandes
+    showClientOrders();
 
-    // Déduire le wallet
-    if (walletExists) {
-      const newBalance = currentBalance - total;
-      const { error: updateError } = await supabaseClient
-        .from('profiles').update({ wallet_balance: newBalance })
-        .eq('id', currentUser.id);
-      if (!updateError) {
-        currentUser.wallet_balance = newBalance;
-        localStorage.setItem('currentUser', JSON.stringify(currentUser));
-        const walletEl = document.getElementById('wallet-balance');
-        if (walletEl) walletEl.textContent = newBalance.toFixed(2);
-      }
-    }
-
-    cart = [];
-    localStorage.removeItem('cart');
-    if (typeof updateCart === 'function') updateCart();
-
-    showToast(`✅ Commande #${String(newOrder.id).substring(0, 8)} confirmée !`);
-
-    if (typeof showNotification === 'function' && storeId) {
-      showNotification('Nouvelle commande', `Nouvelle commande de ${total.toFixed(2)}$`, 'info', storeId);
-    }
-
-    setTimeout(() => {
-      if (typeof showClientOrders === 'function') showClientOrders();
-    }, 1500);
-  } catch (err) {
-    console.error("❌ Erreur globale placeOrder:", err);
-    showToast('❌ Une erreur est survenue : ' + err.message);
+  } catch (error) {
+    console.error('❌ [PANIER] Erreur placeOrder:', error);
+    showToast('❌ Erreur : ' + error.message);
   }
 }
 
+// ==========================================
+// ❌ ANNULER UNE COMMANDE
+// ==========================================
 async function cancelOrder(orderId) {
   if (!confirm('Voulez-vous vraiment annuler cette commande ?')) return;
-  const order = orders.find(o => o.id === orderId);
-  if (!order) return;
+  
+  const order = (window.appData.orders || []).find(o => String(o.id) === String(orderId));
+  if (!order) {
+    showToast('❌ Commande introuvable');
+    return;
+  }
+
   try {
+    showToast('⏳ Annulation en cours...');
+    
+    const { error } = await supabaseClient
+      .from('orders')
+      .update({ status: 'cancelled' })
+      .eq('id', orderId);
+
+    if (error) throw error;
+
     order.status = 'cancelled';
-    order.statusHistory.push({ status: 'cancelled', time: new Date().toISOString(), note: 'Annulée par le client' });
-    await supabaseClient.from('orders').update({
-      status: 'cancelled', status_history: order.statusHistory
-    }).eq('id', orderId);
-    showToast('❌ Commande annulée');
-    showClientOrders();
-  } catch (err) {
-    showToast('❌ Erreur');
+    showToast('✅ Commande annulée');
+    renderClientOrders();
+  } catch (error) {
+    console.error('❌ Erreur annulation:', error);
+    showToast('❌ Erreur : ' + error.message);
   }
 }
 
@@ -865,7 +1271,7 @@ async function cancelOrder(orderId) {
 // ==========================================
 // ✏️ MODIFIER LE PROFIL (TOUS LES RÔLES)
 // ==========================================
-window.openEditProfileModal = function() {
+window.openEditProfileModal = function () {
   if (!window.currentUser || !window.currentUser.id) {
     showToast('🔑 Veuillez vous connecter');
     return;
@@ -927,9 +1333,9 @@ window.openEditProfileModal = function() {
 // ==========================================
 // 💾 SAUVEGARDE DU PROFIL (TOUS LES RÔLES)
 // ==========================================
-window.saveProfile = async function(e) {
+window.saveProfile = async function (e) {
   if (e) e.preventDefault();
-  
+
   if (!window.currentUser || !window.currentUser.id) {
     showToast('❌ Vous devez être connecté');
     return;
@@ -1145,3 +1551,30 @@ function openStoreFromLanding(store_id) {
   openStoreDetail(store_id);
 }
 console.log("✅ [06-client.js] Fonctions client chargées !");
+
+
+
+
+// ==========================================
+// 📦 MÉTA STATUT COMMANDE
+// ==========================================
+function getClientOrderStatusMeta(status) {
+  const statuses = {
+    'pending':          { label: '⏳ En attente',       color: '#f59e0b' },
+    'confirmed':        { label: '✅ Confirmée',        color: '#3b82f6' },
+    'in_progress':      { label: '🚚 En préparation',   color: '#3b82f6' },
+    'searching_driver': { label: '🔍 Recherche livreur', color: '#8b5cf6' },
+    'driver_assigned':  { label: '🚗 Livreur assigné',  color: '#8b5cf6' },
+    'driver_to_store':  { label: '🛣️ En route commerce', color: '#8b5cf6' },
+    'at_store':         { label: '🏪 Au commerce',      color: '#8b5cf6' },
+    'picked_up':        { label: '📦 Récupérée',        color: '#3b82f6' },
+    'driver_to_client': { label: '🚗 En route client',  color: '#3b82f6' },
+    'delivered':        { label: '✅ Livrée',           color: '#10b981' },
+    'completed':        { label: '✅ Terminée',         color: '#10b981' },
+    'cancelled':        { label: '❌ Annulée',          color: '#ef4444' }
+  };
+  return statuses[status] || { label: '❓ Inconnu', color: '#6b7280' };
+}
+
+
+

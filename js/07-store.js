@@ -49,97 +49,67 @@ showSection(
 }
 
 
+// ==========================================
+// 🏪 DASHBOARD COMMERCE (DB)
+// ==========================================
 async function showStoreDashboard() {
-  console.log("🚀 [DEBUG 1] showStoreDashboard démarré");
-  console.log("🚀 [DEBUG 2] currentUser actuel =", currentUser);
+  console.log("🚀 [STORE] showStoreDashboard démarré");
 
-  // 1. Cacher les autres sections
-  const storesSection = document.getElementById('stores-section');
-  if (storesSection) storesSection.style.display = 'none';
-  const cartSection = document.getElementById('cart-section');
-  if (cartSection) cartSection.style.display = 'none';
-
-  // 🧹 NETTOYAGE : Cacher les anciens compteurs statiques
-  const oldCounters = ['store-total-products', 'store-total-categories', 'store-total-orders'];
-  oldCounters.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.style.display = 'none';
-      if (el.parentElement) el.parentElement.style.display = 'none';
-    }
-  });
-
-  // 2. Vérification du rôle (CRUCIAL)
-  if (!currentUser) {
-    console.warn("⚠️ [DEBUG 3] currentUser indisponible pour l'instant, on attend la restauration.");
+  if (!window.currentUser) {
+    console.warn("⚠️ [STORE] currentUser indisponible");
     return;
   }
-  if (currentUser.role !== 'store') {
+  if (window.currentUser.role !== 'store') {
     showToast("⚠️ Cette page est réservée aux comptes Commerce.");
     return;
   }
 
   const container = document.getElementById('store-info-content');
   if (!container) {
-    console.error("❌ [DEBUG 4] Conteneur 'store-info-content' introuvable dans le HTML");
+    console.error("❌ [STORE] Conteneur 'store-info-content' introuvable");
     return;
   }
 
   try {
-    console.log("🔍 [DEBUG 5] Recherche dans Supabase du commerce où owner_id =", currentUser.id);
+    // ✅ Charger les données fraîches depuis la DB
+    await loadStoresFromDB(true);
+    await loadProductsFromDB(true);
+    await loadOrdersFromDB(window.currentUser.id, 'store', true);
 
-    // 3. Récupérer les données du commerce
-    const { data: store, error: storeError } = await supabaseClient
-      .from('stores')
-      .select('*')
-      .eq('owner_id', currentUser.id)
-      .maybeSingle();
+    // Trouver le commerce de l'utilisateur
+    const store = window.appData.stores.find(s => String(s.owner_id) === String(window.currentUser.id));
 
-    console.log("📦 [DEBUG 6] Résultat de la recherche Supabase :", store);
-    if (storeError) console.error("❌ [DEBUG 7] Erreur Supabase :", storeError);
-
-    // 4. Si aucun commerce n'est trouvé, on affiche un message d'erreur clair
     if (!store) {
-      console.warn("⚠️ [DEBUG 8] AUCUN commerce trouvé pour cet owner_id !");
       container.innerHTML = `
         <div style="padding:2rem; text-align:center; background:#fee2e2; border-radius:8px; border: 2px solid #ef4444;">
           <h3 style="color:#991b1b;">⚠️ Commerce introuvable</h3>
-          <p style="color:#7f1d1d;">Aucun commerce n'est lié à ton compte utilisateur dans la base de données.</p>
-          <hr style="margin: 1rem 0; border-color: #fca5a5;">
-          <p style="font-size:0.9rem; color:#991b1b;">
-            <strong>Ton ID utilisateur actuel :</strong> <code style="background:white; padding:2px 6px; border-radius:4px;">${currentUser.id}</code>
-          </p>
-          <p style="font-size:0.9rem; color:#991b1d; margin-top:1rem;">
-            👉 <strong>Solution :</strong> Va dans Supabase > Table <code>stores</code> et assure-toi que la colonne <code>owner_id</code> de ton commerce contient exactement cet ID.
+          <p style="color:#7f1d1d;">Aucun commerce actif n'est lié à votre compte.</p>
+          <p style="font-size:0.9rem; color:#991b1b; margin-top:1rem;">
+            <strong>Votre ID :</strong> <code>${window.currentUser.id}</code>
           </p>
         </div>`;
       return;
     }
 
-    console.log("✅ [DEBUG 9] SUCCÈS ! Commerce trouvé :", store.name, "| ID du commerce:", store.id);
+    console.log("✅ [STORE] Commerce trouvé :", store.name);
 
-    // 5. COMPTER LES ÉLÉMENTS EN BASE DE DONNÉES
-    const storeIdStr = String(store.id);
+    // Compter les éléments
+    const storeProducts = window.appData.products.filter(p => String(p.store_id) === String(store.id));
+    const storeCategories = window.appData.categories.filter(c => String(c.store_id) === String(store.id));
+    const storeOrders = window.appData.orders.filter(o => String(o.store_id) === String(store.id));
 
-    const { data: dbProducts } = await supabaseClient.from('products').select('id').eq('store_id', storeIdStr);
-    const nbProducts = dbProducts ? dbProducts.length : 0;
+    const nbProducts = storeProducts.length;
+    const nbCategories = storeCategories.length;
+    const nbOrders = storeOrders.length;
 
-    const { data: dbCategories } = await supabaseClient.from('categories').select('id').eq('store_id', storeIdStr);
-    const nbCategories = dbCategories ? dbCategories.length : 0;
-
-    const { data: dbOrders } = await supabaseClient.from('orders').select('id').eq('store_id', storeIdStr);
-    const nbOrders = dbOrders ? dbOrders.length : 0;
-
-    console.log(`📊 [DEBUG 10] Compteurs -> Produits: ${nbProducts}, Catégories: ${nbCategories}, Commandes: ${nbOrders}`);
-
-    // 6. Calculer la limite du forfait
+    // Calculer la limite du forfait
     const forfait = (store.forfait || 'essai').toString().toLowerCase().trim();
     let limiteMax = 10;
     if (forfait === 'base') limiteMax = 20;
     else if (forfait === 'croissance') limiteMax = 45;
     else if (forfait.includes('partenaire')) limiteMax = 95;
 
-    // 7. CONSTRUIRE LE HTML
+    // Construire le HTML
     container.innerHTML = `
       <div style="background:white; padding:1.5rem; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1);">
         
@@ -170,12 +140,12 @@ async function showStoreDashboard() {
           </div>
         </div>
 
-        <!-- SECTION 1 : INFOS DU COMMERCE -->
+        <!-- INFOS DU COMMERCE -->
         <div style="background:#f5f1e8; padding:1.25rem; border-radius:8px; margin-bottom:1.5rem; border-left: 4px solid #f5a623;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
             <h3 style="margin:0; color:#0a1929; font-size:1.1rem;">📋 Informations du commerce</h3>
-            <button onclick="openEditStoreInfoModal()" style="background:#0a1929; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:0.85rem; display:flex; align-items:center; gap:6px;">
-              <span>✏️</span> Modifier
+            <button onclick="openEditStoreInfoModal()" style="background:#0a1929; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:0.85rem;">
+              ✏️ Modifier
             </button>
           </div>
           <p style="margin:0.4rem 0;"><strong>📍 Adresse :</strong> ${store.address || 'Non spécifiée'}</p>
@@ -184,40 +154,24 @@ async function showStoreDashboard() {
           <p style="margin:0.4rem 0;"><strong>📊 Statut :</strong> <span style="color:#10b981; font-weight:bold;">✅ Actif</span> <span style="background:#f5a623; color:#0a1929; padding:2px 8px; border-radius:12px; font-size:0.8rem; font-weight:bold; margin-left:8px;">${forfait.toUpperCase()}</span></p>
         </div>
 
-        <!-- SECTION 2 : INFOS DU RESPONSABLE -->
-        <div style="background:#e6f7ff; padding:1.25rem; border-radius:8px; margin-bottom:1.5rem; border-left: 4px solid #2563eb;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
-            <h3 style="margin:0; color:#0a1929; font-size:1.1rem;">👤 Responsable</h3>
-            <button onclick="openEditOwnerInfoModal()" style="background:#2563eb; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:0.85rem; display:flex; align-items:center; gap:6px;">
-              <span>✏️</span> Modifier
-            </button>
-          </div>
-          <p style="margin:0.4rem 0;"><strong>Nom :</strong> ${currentUser.name || 'Non spécifié'}</p>
-          <p style="margin:0.4rem 0;"><strong>Email :</strong> ${currentUser.email || 'Non spécifié'}</p>
-          <p style="margin:0.4rem 0;"><strong>Téléphone :</strong> ${currentUser.phone || 'Non spécifié'}</p>
-        </div>
-
+        <!-- INVENTAIRE -->
         <hr style="margin:1.5rem 0; border:0; border-top:1px solid #eee;">
-        
-        <!-- SECTION 3 : INVENTAIRE -->
         <h3 style="color:#0a1929; margin-bottom:1rem;">📦 Mon Inventaire</h3>
         <button onclick="openAddProductModal('${store.id}')" style="padding:10px 20px; background:#10b981; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold; margin-bottom:1rem;">
           ➕ Ajouter un produit
         </button>
         <div id="store-products-list" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:1rem;">
-          <!-- Les produits seront chargés ici -->
         </div>
 
+        <!-- DERNIÈRES COMMANDES -->
         <hr style="margin:1.5rem 0; border:0; border-top:1px solid #eee;">
-
-
         <h3 style="color:#0a1929; margin-bottom:1rem;">🛒 Dernières commandes</h3>
         <div id="store-dashboard-orders-container" style="display:grid; gap:1rem;">
         </div>
       </div>
     `;
 
-    // 8. Charger la liste des produits
+    // Charger la liste des produits
     if (typeof loadStoreProducts === 'function') {
       loadStoreProducts(store.id);
     }
@@ -226,7 +180,7 @@ async function showStoreDashboard() {
     }
 
   } catch (err) {
-    console.error("❌ [DASHBOARD] Erreur critique:", err);
+    console.error("❌ [STORE] Erreur critique:", err);
     container.innerHTML = `<div style="padding:2rem; color:red; text-align:center;">❌ Erreur : ${err.message}</div>`;
   }
 }

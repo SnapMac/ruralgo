@@ -16,9 +16,15 @@ let products = window.products || [];
 let categories = window.categories || [];
 
 // ==========================================
-// 📊 RENDU GLOBAL ADMIN
+// 📊 RENDU GLOBAL ADMIN (DB)
 // ==========================================
-function renderAllAdmin() {
+async function renderAllAdmin() {
+  console.log("🔄 [ADMIN] Chargement des données admin...");
+  
+  // ✅ Charger toutes les données depuis la DB
+  await loadAllData(true);
+  await loadOrdersFromDB(null, 'admin', true);
+
   renderAdminDashboard();
   renderAdminOrders();
   renderAdminStores();
@@ -103,122 +109,63 @@ function adminTab(tabName, btnElement) {
 // 📊 DASHBOARD PRINCIPAL
 // ==========================================
 function renderAdminDashboard() {
-  // ==========================================
-  // 1️⃣ CALCULS SÉCURISÉS DES DONNÉES RÉELLES
-  // ==========================================
-  // On utilise parseFloat pour éviter les bugs si le total est une string
-  const totalRevenue = orders.reduce((s, o) => s + (parseFloat(o.total) || 0), 0);
-
+  const totalRevenue = window.appData.orders.reduce((s, o) => s + (parseFloat(o.total) || 0), 0);
   const pendingStatuses = ['pending', 'confirmed', 'searching_driver'];
-  const pendingCount = orders.filter(o => pendingStatuses.includes(o.status)).length;
+  const pendingCount = window.appData.orders.filter(o => pendingStatuses.includes(o.status)).length;
 
-  // ==========================================
-  // 2️⃣ MISE À JOUR DES COMPTEURS EXISTANTS
-  // ==========================================
-  // Cette fonction met à jour tes cartes blanches existantes sans casser le design
-  const el = (id, val) => {
-    const e = document.getElementById(id);
-    if (e) e.textContent = val;
+  const el = (id, val) => { 
+    const e = document.getElementById(id); 
+    if (e) e.textContent = val; 
   };
 
-  el('stat-profiles', clients.length);
-  el('stat-drivers', drivers.length);
-  el('stat-stores', stores.length);
-  el('stat-orders', orders.length);
+  el('stat-profiles', window.appData.profiles.length);
+  el('stat-drivers', window.appData.profiles.filter(p => p.role === 'driver').length);
+  el('stat-stores', window.appData.stores.length);
+  el('stat-orders', window.appData.orders.length);
   el('stat-revenue', totalRevenue.toFixed(2) + ' $');
   el('stat-pending', pendingCount);
 
-  // ==========================================
-  // 3️⃣ AFFICHAGE DES COMMANDES RÉCENTES
-  // ==========================================
+  // Commandes récentes
   const recentContainer = document.getElementById('admin-recent-orders');
-  if (!recentContainer) return; // Si le conteneur n'existe pas, on arrête ici sans planter
+  if (!recentContainer) return;
 
-  // Trier les commandes par date (gère à la fois created_at et createdAt selon Supabase)
-  const lastOrders = [...orders].sort((a, b) => {
-    const dateA = new Date(a.created_at || a.createdAt || 0);
-    const dateB = new Date(b.created_at || b.createdAt || 0);
-    return dateB - dateA;
-  }).slice(0, 5); // On garde les 5 plus récentes
+  const lastOrders = [...window.appData.orders]
+    .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
+    .slice(0, 5);
 
   if (lastOrders.length === 0) {
     recentContainer.innerHTML = `
-      <div style="text-align:center; padding:2rem; color:#6b7280; background:#f9fafb; border-radius:8px; border:1px dashed #d1d5db;">
+      <div style="text-align:center; padding:2rem; color:#6b7280; background:#f9fafb; border-radius:8px;">
         <div style="font-size:2rem; margin-bottom:0.5rem;">📭</div>
-        <p style="margin:0;">Aucune commande pour le moment.</p>
+        <p>Aucune commande pour le moment.</p>
       </div>`;
     return;
   }
 
-  // Génération des cartes de commandes
   recentContainer.innerHTML = lastOrders.map(o => {
-    // Sécurisation des données (gère les noms en snake_case ou camelCase)
-    const orderNum = o.orderNumber || o.id || 'N/A';
-    const dateStr = o.created_at || o.createdAt;
-    const clientName = o.client_name || o.clientName || 'Client inconnu';
-    const storeName = o.store_name || o.storeName || 'Commerce inconnu';
-    const total = parseFloat(o.total || 0).toFixed(2);
-    const status = o.status || 'pending';
-
-    // Gestion des statuts (avec fallback si STATUS_LABELS n'est pas chargé)
-    let stLabel = status;
-    let stClass = 'badge-yellow';
-
-    if (typeof STATUS_LABELS !== 'undefined' && STATUS_LABELS[status]) {
-      stLabel = STATUS_LABELS[status].label || status;
-      stClass = STATUS_LABELS[status].class || 'badge-yellow';
-    } else {
-      // Fallback intégré au cas où
-      const fallbackStatus = {
-        'pending': { label: 'En attente', class: 'badge-yellow' },
-        'confirmed': { label: 'Confirmée', class: 'badge-blue' },
-        'searching_driver': { label: 'Recherche livreur', class: 'badge-purple' },
-        'in_progress': { label: 'En cours', class: 'badge-blue' },
-        'delivered': { label: 'Livrée', class: 'badge-green' },
-        'completed': { label: 'Terminée', class: 'badge-green' },
-        'cancelled': { label: 'Annulée', class: 'badge-red' }
-      };
-      stLabel = fallbackStatus[status]?.label || status;
-      stClass = fallbackStatus[status]?.class || 'badge-yellow';
-    }
-
-    // Couleur de la bordure gauche selon le statut
-    let borderColor = '#f59e0b'; // Orange par défaut
-    if (stClass.includes('green')) borderColor = '#10b981';
-    else if (stClass.includes('red')) borderColor = '#ef4444';
-    else if (stClass.includes('blue')) borderColor = '#3b82f6';
-    else if (stClass.includes('purple')) borderColor = '#8b5cf6';
-
+    const st = STATUS_LABELS[o.status] || STATUS_LABELS.pending;
     return `
-      <div class="order-card" style="
-        margin-bottom:0.75rem; 
-        background:white; 
-        padding:1rem; 
-        border-radius:8px; 
-        border:1px solid #e5e7eb; 
-        border-left: 4px solid ${borderColor}; 
-        transition: all 0.2s ease;
-      " onmouseover="this.style.transform='translateX(5px)'; this.style.boxShadow='0 4px 6px rgba(0,0,0,0.05)';" onmouseout="this.style.transform='translateX(0)'; this.style.boxShadow='none';">
-        
-        <div class="order-card-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+      <div class="order-card" style="margin-bottom:0.75rem; background:white; padding:1rem; border-radius:8px; border:1px solid #e5e7eb; border-left: 4px solid ${st.color || '#f59e0b'};">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
           <div>
-            <h4 style="margin:0; color:#0a1929; font-size:1rem; font-weight:700;">Commande #${orderNum}</h4>
-            <p style="margin:0.2rem 0 0 0; color:#6b7280; font-size:0.8rem;">${new Date(dateStr).toLocaleString('fr-CA')}</p>
+            <h4 style="margin:0; color:#0a1929;">Commande #${o.order_number || o.id}</h4>
+            <p style="margin:0.2rem 0 0 0; color:#6b7280; font-size:0.8rem;">${new Date(o.created_at).toLocaleString('fr-CA')}</p>
           </div>
-          <span class="status-badge ${stClass}" style="padding:4px 10px; border-radius:12px; font-size:0.75rem; font-weight:600; background:#f3f4f6; color:#374151;">
-            ${stLabel}
+          <span class="badge" style="background:${st.color}; color:white; padding:4px 10px; border-radius:12px; font-size:0.75rem;">
+            ${st.label}
           </span>
         </div>
-        
-        <div class="order-card-details" style="display:flex; justify-content:space-between; align-items:center; font-size:0.85rem; color:#374151; border-top:1px solid #f3f4f6; padding-top:0.5rem;">
-          <div>👤 ${clientName}</div>
-          <div>🏪 ${storeName}</div>
-          <div style="font-weight:bold; color:#10b981; font-size:1.1rem;">${total} $</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.85rem; color:#374151; border-top:1px solid #f3f4f6; padding-top:0.5rem;">
+          <div>👤 ${o.client_name || 'Client inconnu'}</div>
+          <div>🏪 ${o.store_name || 'Commerce inconnu'}</div>
+          <div style="font-weight:bold; color:#10b981;">${parseFloat(o.total || 0).toFixed(2)} $</div>
         </div>
       </div>
     `;
   }).join('');
 }
+
+
 // ==========================================
 // 📦 COMMANDES ADMIN
 // ==========================================
@@ -328,29 +275,27 @@ async function adminCancelOrder(orderId) {
 function renderAdminStores() {
   const c = document.getElementById('stores-table-container');
   if (!c) return;
-
-  const activeStores = stores.filter(s => s.status === 'active');
+  
+  const activeStores = window.appData.stores.filter(s => s.status === 'active');
   if (!activeStores.length) {
     c.innerHTML = '<div class="empty-state"><p>Aucun commerce actif.</p></div>';
     return;
   }
-
+  
   c.innerHTML = `<table class="admin-table">
     <thead><tr><th>Icon</th><th>Nom</th><th>Type</th><th>Adresse</th><th>Statut</th><th>Actions</th></tr></thead>
     <tbody>${activeStores.map(s => `
       <tr onclick="viewStoreDetails('${s.id}')" style="cursor:pointer">
-        <td style="font-size:2rem;text-align:center">${s.icon}</td>
+        <td style="font-size:2rem;text-align:center">${s.icon || '🏪'}</td>
         <td><strong>${s.name}</strong></td>
-        <td>${s.type}</td>
-        <td style="font-size:0.9rem">${s.address}</td>
-        <td><span class="badge badge-green">✅ Actif</span></td>
+        <td>${s.type || '-'}</td>
+        <td style="font-size:0.9rem">${s.address || '-'}</td>
+        <td><span class="badge badge-success">✅ Actif</span></td>
         <td>
           <div class="action-btns">
-            <button class="action-btn btn-blue" onclick="event.stopPropagation(); editStore('${s.id}')" title="Modifier">✏️</button>
-            <button class="action-btn btn-green" onclick="event.stopPropagation(); promptRenameStore('${s.id}', '${s.name.replace(/'/g, "\\'")}')" title="Renommer">🏷️</button>
-            <button class="action-btn btn-red" onclick="event.stopPropagation(); confirmDelete('store','${s.id}')" title="Supprimer">🗑️</button>
-          <button class="action-btn btn-orange" onclick="openChangeForfaitModal(${s.id})" title="Modifier le forfait" style="background:#f5a623; color:#0a1929;">💳</button>
-            </div>
+            <button class="action-btn btn-blue" onclick="event.stopPropagation(); editStore('${s.id}')">✏️</button>
+            <button class="action-btn btn-red" onclick="event.stopPropagation(); confirmDelete('store','${s.id}')">🗑️</button>
+          </div>
         </td>
       </tr>`).join('')}
     </tbody></table>`;

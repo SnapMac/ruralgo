@@ -162,12 +162,14 @@
   cursor: pointer;
   box-shadow: var(--shadow-sm);
   transition: all var(--transition-slow);
+  padding:10px;
 }
 
 .store-card:hover,
 .store:hover {
   transform: translateY(-8px) scale(1.02);
   box-shadow: var(--shadow-xl);
+  padding:10px;
 }
 
 .store-img {

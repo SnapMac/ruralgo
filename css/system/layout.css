@@ -38,6 +38,7 @@
 .page-body,
 .page-footer {
   max-width: 1400px;
+  margin-top:20px;
   margin-left: auto;
   margin-right: auto;
   width: 100%;
@@ -355,7 +356,7 @@
   flex: 1;
   background: var(--color-white);
   padding: var(--space-xl);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
 }
 

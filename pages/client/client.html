@@ -5,33 +5,35 @@
 
   <!-- 1. LISTE DES COMMERCES -->
   <section id="stores-section" class="page-container">
-    
+
     <!-- Bannière visuelle optionnelle -->
-<!-- Bannière Client -->
-<div class="page-banner page-banner-hero page-banner-client">
-  <div class="hero-decoration">
-    <div class="floating-icon icon-1">🛒</div>
-    <div class="floating-icon icon-2">🚗</div>
-    <div class="floating-icon icon-3">🏪</div>
-  </div>
-  <div class="page-banner-content">
-    <span class="hero-badge">🌲 100% Local & Rural</span>
-    <h1>Bonjour <span id="client-firstname">!</span> 👋</h1>
-    <p class="hero-subtitle">Vos essentiels livrés directement chez vous.<br>Soutenez les commerces de votre région.</p>
-    <div class="hero-actions">
-      <button class="btn-primary-hero" onclick="showClientStores()">🛍️ Voir les commerces</button>
+    <!-- Bannière Client -->
+    <div class="page-banner page-banner-hero page-banner-client">
+      <div class="hero-decoration">
+        <div class="floating-icon icon-1">🛒</div>
+        <div class="floating-icon icon-2">🚗</div>
+        <div class="floating-icon icon-3">🏪</div>
+      </div>
+      <div class="page-banner-content">
+        <span class="hero-badge">🌲 100% Local & Rural</span>
+        <h1>Bonjour <span id="client-firstname">!</span> 👋</h1>
+        <p class="hero-subtitle">Vos essentiels livrés directement chez vous.<br>Soutenez les commerces de votre région.
+        </p>
+        <div class="hero-actions">
+          <button class="btn-primary-hero" onclick="showClientStores()">🛍️ Voir les commerces</button>
+        </div>
+      </div>
     </div>
-  </div>
-</div>
 
     <!-- Header contextuel -->
     <header class="page-header">
       <div class="page-header-info">
-        <h1 class="page-title">Commerces Disponibles</h1>
+        <h1 class="page-title">Commerces Partenaires</h1>
         <p class="page-subtitle">Découvrez les meilleurs produits de votre région</p>
       </div>
       <div class="page-header-actions">
-        <input type="text" id="global-search" placeholder="🔍 Rechercher..." style="padding: 0.5rem; border-radius: 6px; border: 1px solid var(--color-border);">
+        <input type="text" id="global-search" placeholder="🔍 Rechercher..."
+          style="padding: 0.5rem; border-radius: 6px; border: 1px solid var(--color-border);">
       </div>
     </header>
 
@@ -72,10 +74,12 @@
     </main>
     <footer class="page-footer">
       <div class="page-footer-info">
-        Sous-total: <strong id="subtotal">0.00 $</strong> | Livraison: <strong id="delivery-fee">0.00 $</strong> | Taxes: <strong id="taxes">0.00 $</strong>
+        Sous-total: <strong id="subtotal">0.00 $</strong> | Livraison: <strong id="delivery-fee">0.00 $</strong> |
+        Taxes: <strong id="taxes">0.00 $</strong>
       </div>
       <div class="page-footer-actions">
-        <span style="font-size: 1.2rem; font-weight: bold; color: var(--color-primary);">Total: <span id="total">0.00 $</span></span>
+        <span style="font-size: 1.2rem; font-weight: bold; color: var(--color-primary);">Total: <span id="total">0.00
+            $</span></span>
         <button class="btn btn-primary" onclick="placeOrder()">💳 Passer la commande</button>
       </div>
     </footer>
@@ -94,7 +98,19 @@
     </main>
   </section>
 
-  <!-- 5. PROFIL -->
+  <!-- 5. DÉTAIL COMMANDE -->
+  <section id="client-order-detail-section" class="page-container" style="display:none;">
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">Détail de la Commande</h1>
+      </div>
+    </header>
+    <main class="page-body">
+      <div id="client-order-detail-content"></div>
+    </main>
+  </section>
+
+  <!-- 6. Profil -->
   <section id="client-profile-section" class="page-container" style="display:none;">
     <header class="page-header">
       <div class="page-header-info">
