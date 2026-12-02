@@ -1,9 +1,9 @@
 /* ==========================================
-   🦶 FOOTER REDESIGNÉ
+   🦶 FOOTER
    ========================================== */
 
 .site-footer {
-  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+  background: var(--color-primary);
   color: var(--color-white);
   margin-top: auto;
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
@@ -18,18 +18,23 @@
   gap: var(--space-2xl);
 }
 
-/* Brand section */
 .footer-brand {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
 }
 
-.footer-logo {
+.footer-logos {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-md);
+}
+
+.footer-logo-ruralgo {
   display: flex;
   align-items: center;
   gap: var(--space-md);
-  margin-bottom: var(--space-md);
 }
 
 .footer-logo-text {
@@ -39,7 +44,7 @@
 
 .footer-logo-name {
   font-size: var(--font-size-2xl);
-  font-weight: 900;
+  font-weight: var(--font-weight-black);
   color: var(--color-white);
   letter-spacing: 1px;
 }
@@ -52,6 +57,13 @@
   font-size: var(--font-size-sm);
   color: rgba(255, 255, 255, 0.7);
   margin-top: 2px;
+}
+
+.footer-logo-skymac {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  opacity: 0.8;
 }
 
 .footer-description {
@@ -85,7 +97,6 @@
   transform: translateY(-3px);
 }
 
-/* Links sections */
 .footer-links {
   display: flex;
   flex-direction: column;
@@ -93,7 +104,7 @@
 
 .footer-title {
   font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-accent);
   margin-bottom: var(--space-md);
   text-transform: uppercase;
@@ -122,7 +133,6 @@
   color: var(--color-accent);
 }
 
-/* Bottom bar */
 .footer-bottom {
   background: rgba(0, 0, 0, 0.2);
   padding: var(--space-md) var(--space-xl);
@@ -143,7 +153,6 @@
   font-style: italic;
 }
 
-/* Responsive */
 @media (max-width: 1024px) {
   .footer-container {
     grid-template-columns: 1fr 1fr;
@@ -156,7 +165,7 @@
     grid-template-columns: 1fr;
     padding: var(--space-2xl) var(--space-md);
   }
-
+  
   .footer-bottom-content {
     flex-direction: column;
     gap: var(--space-sm);

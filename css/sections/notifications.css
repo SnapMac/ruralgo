@@ -30,7 +30,7 @@
   min-width: 22px;
   height: 22px;
   font-size: var(--font-size-xs);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -57,7 +57,7 @@
   box-shadow: var(--shadow-lg);
   z-index: var(--z-panel);
   overflow: hidden;
-  font-family: inherit;
+  font-family: var(--font-family);
 }
 
 .notif-panel-header {
@@ -67,12 +67,12 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   font-size: var(--font-size-base);
 }
 
 .notif-panel-header span:last-child {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--color-accent);
   cursor: pointer;
   font-size: var(--font-size-sm);
@@ -121,7 +121,7 @@
 }
 
 .notif-title {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text);
   font-size: var(--font-size-base);
   line-height: 1.4;
@@ -148,96 +148,4 @@
   background: var(--color-accent);
   flex-shrink: 0;
   margin-top: 8px;
-}
-
-/* Boutons du panneau */
-#notif-panel .ntf-btn,
-#notif-all-modal .ntf-btn {
-  padding: 5px 10px;
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  border-radius: var(--radius-sm);
-  border: 1px solid #d1d5db;
-  background: var(--color-white);
-  color: #374151;
-  cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
-  font-family: inherit;
-}
-
-#notif-panel .ntf-btn:hover,
-#notif-all-modal .ntf-btn:hover {
-  background: #f3f4f6;
-}
-
-#notif-panel .ntf-btn-accent,
-#notif-all-modal .ntf-btn-accent {
-  color: #b45309;
-  border-color: #fcd34d;
-}
-
-#notif-panel .ntf-btn-accent:hover,
-#notif-all-modal .ntf-btn-accent:hover {
-  background: #fffbeb;
-}
-
-#notif-panel .ntf-btn-danger,
-#notif-all-modal .ntf-btn-danger {
-  color: #b91c1c;
-  border-color: #fecaca;
-}
-
-#notif-panel .ntf-btn-danger:hover,
-#notif-all-modal .ntf-btn-danger:hover {
-  background: #fef2f2;
-}
-
-#notif-panel .ntf-footer-link {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--color-accent);
-  font-weight: 600;
-  font-size: var(--font-size-sm);
-  padding: 0;
-  font-family: inherit;
-}
-
-#notif-panel .ntf-footer-link:hover {
-  color: var(--color-accent-dark);
-  text-decoration: underline;
-}
-
-.ntf-icon-btn {
-  width: 26px;
-  height: 26px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  border: 1px solid #d1d5db;
-  background: var(--color-white);
-  cursor: pointer;
-  font-size: var(--font-size-sm);
-  transition: background var(--transition-fast), border-color var(--transition-fast);
-}
-
-.ntf-icon-btn:hover {
-  background: #f3f4f6;
-}
-
-.ntf-icon-btn.danger:hover {
-  background: #fef2f2;
-  border-color: #fecaca;
-}
-
-/* Modale "Voir tout" */
-#notif-all-modal {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: var(--z-modal);
-  align-items: center;
-  justify-content: center;
 }

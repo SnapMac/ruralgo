@@ -5,12 +5,29 @@
 
   <!-- 1. TABLEAU DE BORD -->
   <section id="driver-dashboard-section" class="page-container">
-    <header class="page-banner">
-      <div class="page-banner-info">
+<!-- Bannière Livreur -->
+<div class="page-banner page-banner-hero page-banner-driver">
+  <div class="hero-decoration">
+    <div class="floating-icon icon-1">🚗</div>
+    <div class="floating-icon icon-2">📍</div>
+    <div class="floating-icon icon-3">💵</div>
+  </div>
+  <div class="page-banner-content">
+    <span class="hero-badge">🚗 Espace Livreur</span>
+    <h1>Bonjour, <span id="driver-name">Livreur</span> 👋</h1>
+    <p class="hero-subtitle">Consultez vos livraisons disponibles, suivez vos gains et gérez votre historique.</p>
+    <div class="hero-actions">
+      <button class="btn-primary-hero" onclick="showDriverDashboard()">📦 Commandes disponibles</button>
+      <button class="btn-secondary-hero" onclick="showDriverHistory()">📜 Historique</button>
+    </div>
+  </div>
+</div>
+    <header class="page-header">
+      <div class="page-header-info">
         <h1 class="page-title">Tableau de Bord Livreur</h1>
         <p class="page-subtitle">Commandes disponibles et en cours</p>
       </div>
-      <div class="page-banner-actions">
+      <div class="page-header-actions">
         <button class="btn btn-outline" onclick="showDriverHistory()">📜 Historique</button>
       </div>
     </header>
@@ -31,11 +48,11 @@
 
   <!-- 2. HISTORIQUE -->
   <section id="driver-history-section" class="page-container" style="display:none;">
-    <header class="page-banner">
-      <div class="page-banner-info">
+    <header class="page-header">
+      <div class="page-header-info">
         <h1 class="page-title">Historique des Livraisons</h1>
       </div>
-      <div class="page-banner-actions">
+      <div class="page-header-actions">
         <button class="btn btn-outline" onclick="showDriverDashboard()">← Retour</button>
       </div>
     </header>
@@ -50,11 +67,11 @@
 
   <!-- 3. DÉTAIL COMMANDE -->
   <section id="driver-order-detail-section" class="page-container" style="display:none;">
-    <header class="page-banner">
-      <div class="page-banner-info">
+    <header class="page-header">
+      <div class="page-header-info">
         <h1 class="page-title">Détail de la Livraison</h1>
       </div>
-      <div class="page-banner-actions">
+      <div class="page-header-actions">
         <button class="btn btn-outline" onclick="showDriverDashboard()">← Retour</button>
       </div>
     </header>

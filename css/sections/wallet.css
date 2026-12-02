@@ -25,7 +25,7 @@
   border-radius: var(--radius-full);
   padding: 0.4rem 0.8rem;
   font-size: var(--font-size-base);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
   transition: all var(--transition-fast);
   display: flex;
@@ -83,7 +83,7 @@
 }
 
 .wallet-balance {
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-accent);
   font-size: var(--font-size-base);
   font-variant-numeric: tabular-nums;
@@ -91,7 +91,6 @@
   transition: color var(--transition-fast);
 }
 
-/* Wallet display hover */
 #wallet-display {
   transition: all var(--transition-bounce);
   cursor: pointer;
@@ -137,7 +136,7 @@
 
 .user-role-badge {
   font-size: 0.6rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   text-transform: uppercase;
   padding: 2px 8px;
   border-radius: 9999px;
@@ -156,8 +155,8 @@
   border-radius: var(--radius-lg);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
   border: 1px solid var(--color-border);
-  z-index: 9999;
-  overflow: hidden;
+  z-index: var(--z-dropdown-user) !important;
+  overflow: visible !important;
   padding: 8px 0;
 }
 
@@ -187,8 +186,8 @@
   cursor: pointer;
   font-size: 0.88rem;
   color: var(--color-text);
-  font-family: inherit;
-  font-weight: 500;
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-medium);
   text-decoration: none;
   box-sizing: border-box;
 }
@@ -203,7 +202,7 @@
 
 .dropdown-link-danger {
   color: var(--color-error);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .dropdown-link-danger:hover {
@@ -251,7 +250,7 @@
 #dropdown-wallet-balance {
   color: var(--color-success);
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: var(--font-weight-extrabold);
 }
 
 .dropdown-currency {
@@ -267,7 +266,7 @@
   padding: 8px;
   border-radius: var(--radius-sm);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -280,7 +279,7 @@
   display: block;
   font-size: 0.7rem;
   color: var(--color-text-secondary);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 6px;
@@ -303,7 +302,7 @@
 
 .dropdown-stat-value {
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: var(--font-weight-extrabold);
 }
 
 .stat-warning {
@@ -329,7 +328,7 @@
 
 .dropdown-driver-status {
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   padding: 2px 8px;
   border-radius: 9999px;
   background: var(--color-border-light);
@@ -340,92 +339,4 @@
   font-size: 0.85rem;
   color: var(--color-text);
   margin-top: 4px;
-}
-
-/* ==========================================
-   🚨 FORCAGE DE L'AFFICHAGE DES LIENS
-   ========================================== */
-
-/* Les liens communs DOIVENT s'afficher quand .visible est présent */
-#user-dropdown-menu .dropdown-link.visible {
-  display: flex !important;
-  align-items: center !important;
-  gap: 10px !important;
-  width: 100% !important;
-  text-align: left !important;
-  padding: 10px 16px !important;
-  background: transparent !important;
-  border: none !important;
-  cursor: pointer !important;
-  font-size: 0.88rem !important;
-  color: #374151 !important;
-  font-family: inherit !important;
-  font-weight: 500 !important;
-  text-decoration: none !important;
-  box-sizing: border-box !important;
-}
-
-#user-dropdown-menu .dropdown-link.visible:hover {
-  background: #f9fafb !important;
-}
-
-/* Séparateur visible */
-#user-dropdown-menu .dropdown-separator.visible {
-  display: block !important;
-  border-top: 1px solid #e5e7eb !important;
-  margin: 4px 0 !important;
-  height: 1px !important;
-}
-
-/* Bouton déconnexion visible */
-#user-dropdown-menu .dropdown-link.dropdown-link-danger.visible {
-  color: #ef4444 !important;
-  font-weight: 600 !important;
-}
-
-/* Icônes et texte des liens */
-#user-dropdown-menu .dropdown-link-icon {
-  font-size: 1rem !important;
-  width: 20px !important;
-  text-align: center !important;
-  flex-shrink: 0 !important;
-}
-
-#user-dropdown-menu .dropdown-link-text {
-  flex: 1 !important;
-}
-
-/* ==========================================
-   🚨 DROPDOWN Z-INDEX FIX
-   ========================================== */
-
-/* Ensure the header never clips the dropdown */
-header {
-  overflow: visible !important;
-  position: relative;
-  z-index: 1000; /* Base header z-index */
-}
-
-/* The Dropdown Menu - Highest Priority */
-.user-dropdown {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  margin-top: 8px;
-  width: 280px;
-  background: var(--color-white);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
-  border: 1px solid var(--color-border);
-  
-  /* 🔥 CRITICAL FIX: Higher than modals (1000000) */
-  z-index: 1000001 !important; 
-  overflow: visible !important; /* Ensure internal elements aren't clipped */
-}
-
-/* Ensure the parent container doesn't restrict it */
-#user-section {
-  position: relative;
-  z-index: 1001; /* Higher than header content */
-  overflow: visible !important;
 }

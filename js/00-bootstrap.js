@@ -219,3 +219,72 @@
     bootstrap().catch(showFatal);
   }
 })();
+
+// ==========================================
+// 📜 EFFET HEADER AU SCROLL
+// ==========================================
+window.addEventListener('scroll', () => {
+  const header = document.querySelector('header');
+  if (header) {
+    if (window.scrollY > 50) {
+      header.classList.add('scrolled');
+    } else {
+      header.classList.remove('scrolled');
+    }
+  }
+}, { passive: true });
+
+// ==========================================
+// 🔝 FORCER LE HEADER FIXED VIA JS
+// ==========================================
+function forceHeaderFixed() {
+  const header = document.querySelector('header');
+  if (!header) {
+    console.warn('⚠️ Header non trouvé, retry dans 500ms...');
+    setTimeout(forceHeaderFixed, 500);
+    return;
+  }
+
+  console.log('✅ [HEADER] Application des styles fixed...');
+
+  // Forcer les styles du header
+  header.style.cssText = `
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    z-index: 10000 !important;
+    overflow: visible !important;
+  `;
+
+  // Forcer le padding du body
+  document.body.style.paddingTop = '85px';
+
+  // Forcer les parents à ne pas bloquer
+  const appContent = document.getElementById('app-content');
+  if (appContent) {
+    appContent.style.height = 'auto';
+    appContent.style.overflow = 'visible';
+  }
+
+  // Effet scroll
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 50) {
+      header.style.background = 'linear-gradient(135deg, rgba(10, 25, 41, 0.95) 0%, rgba(30, 58, 95, 0.95) 100%)';
+      header.style.backdropFilter = 'blur(12px)';
+    } else {
+      header.style.background = 'linear-gradient(135deg, #0a1929 0%, #1e3a5f 100%)';
+      header.style.backdropFilter = 'none';
+    }
+  }, { passive: true });
+
+  console.log('✅ [HEADER] Styles fixed appliqués avec succès');
+}
+
+// Exécuter après que le DOM est prêt
+if (document.readyState === 'complete') {
+  forceHeaderFixed();
+} else {
+  window.addEventListener('load', forceHeaderFixed);
+}

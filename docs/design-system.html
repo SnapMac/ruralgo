@@ -1,0 +1,2509 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RuralGo — Design System</title>
+  <style>
+    /* ==========================================
+       RESET & BASE
+       ========================================== */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    html { scroll-behavior: smooth; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #ffffff;
+      color: #1a1a1a;
+      line-height: 1.6;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ==========================================
+       SIDEBAR NAVIGATION
+       ========================================== */
+    .sidebar {
+      width: 280px;
+      background: #0a1929;
+      color: white;
+      padding: 2rem 1.5rem;
+      position: fixed;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 100;
+      border-right: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .sidebar-header {
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .sidebar-header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #f5a623;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .sidebar-header p {
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.6);
+      margin: 0;
+    }
+
+    .sidebar-section {
+      margin-bottom: 1.5rem;
+    }
+
+    .sidebar-section-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: rgba(255,255,255,0.4);
+      margin-bottom: 0.75rem;
+      padding-left: 0.8rem;
+    }
+
+    .sidebar nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .sidebar nav a {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: rgba(255,255,255,0.75);
+      text-decoration: none;
+      padding: 0.6rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+      border-left: 3px solid transparent;
+    }
+
+    .sidebar nav a:hover {
+      background: rgba(255,255,255,0.1);
+      color: white;
+      border-left-color: rgba(245, 166, 35, 0.5);
+    }
+
+    .sidebar nav a.active {
+      background: rgba(245, 166, 35, 0.15);
+      color: #f5a623;
+      border-left-color: #f5a623;
+      font-weight: 600;
+    }
+
+    .sidebar nav a .icon {
+      font-size: 1rem;
+      width: 20px;
+      text-align: center;
+    }
+
+    /* ==========================================
+       MAIN CONTENT
+       ========================================== */
+    .main-content {
+      margin-left: 280px;
+      flex: 1;
+      padding: 3rem 4rem;
+      max-width: 1200px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    h2 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin: 3rem 0 1rem 0;
+      padding-bottom: 0.5rem;
+      border-bottom: 3px solid #f5a623;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      scroll-margin-top: 2rem;
+    }
+
+    h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin: 2rem 0 1rem 0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    h4 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 1.5rem 0 0.75rem 0;
+    }
+
+    p { margin-bottom: 1rem; color: #4a4a4a; }
+    strong { color: #1a1a1a; }
+
+    section {
+      scroll-margin-top: 2rem;
+      margin-bottom: 4rem;
+    }
+
+    /* ==========================================
+       CODE BLOCKS
+       ========================================== */
+    code {
+      font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, monospace;
+      background: #f1f5f9;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.85em;
+      color: #ef4444;
+    }
+
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 1.5rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: 'SF Mono', Monaco, monospace;
+      font-size: 0.875rem;
+      margin: 1.5rem 0;
+      line-height: 1.6;
+      position: relative;
+    }
+
+    pre code { background: none; color: inherit; padding: 0; }
+
+    .code-label {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: #f5a623;
+      color: #0a1929;
+      padding: 0.3rem 0.8rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border-radius: 0 8px 0 8px;
+      font-family: -apple-system, sans-serif;
+    }
+
+    .code-annotation {
+      color: #f5a623;
+      font-style: italic;
+    }
+
+    /* ==========================================
+       PROPS TABLE
+       ========================================== */
+    .props-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.5rem 0;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 0.9rem;
+    }
+
+    .props-table th {
+      background: #0a1929;
+      color: white;
+      padding: 0.75rem 1rem;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .props-table td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+
+    .props-table tr:last-child td { border-bottom: none; }
+    .props-table tr:hover td { background: #f8fafc; }
+
+    .prop-name {
+      font-family: 'SF Mono', monospace;
+      font-weight: 600;
+      color: #0a1929;
+      background: #f1f5f9;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.85em;
+    }
+
+    .prop-type {
+      font-family: 'SF Mono', monospace;
+      color: #6366f1;
+      font-size: 0.85em;
+    }
+
+    .prop-default {
+      font-family: 'SF Mono', monospace;
+      color: #10b981;
+      font-size: 0.85em;
+    }
+
+    /* ==========================================
+       DIAGRAMS
+       ========================================== */
+    .diagram-box {
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 2rem 0;
+      background: white;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .diagram-header {
+      background: #0a1929;
+      color: white;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .diagram-body { padding: 2rem; min-height: 200px; }
+
+    .diagram-footer {
+      background: #0a1929;
+      color: rgba(255,255,255,0.8);
+      padding: 1rem;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    /* ==========================================
+       NESTING DIAGRAM
+       ========================================== */
+    .nesting-container {
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 2rem;
+      margin: 2rem 0;
+      background: white;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .nesting-level {
+      border: 2px solid;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin: 1rem 0;
+      position: relative;
+    }
+
+    .nesting-label {
+      position: absolute;
+      top: -10px;
+      left: 16px;
+      background: white;
+      padding: 0 8px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-family: 'SF Mono', Monaco, monospace;
+    }
+
+    .nesting-content {
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+      color: #4a4a4a;
+    }
+
+    .nesting-content code { font-size: 0.8em; }
+
+    .level-app-content { border-color: #6366f1; background: #f5f3ff; }
+    .level-app-content .nesting-label { color: #6366f1; }
+    .level-view { border-color: #8b5cf6; background: #faf5ff; }
+    .level-view .nesting-label { color: #8b5cf6; }
+    .level-page-container { border-color: #f5a623; background: #fffbeb; }
+    .level-page-container .nesting-label { color: #b45309; }
+    .level-banner { border-color: #10b981; background: #ecfdf5; }
+    .level-banner .nesting-label { color: #047857; }
+    .level-header { border-color: #3b82f6; background: #eff6ff; }
+    .level-header .nesting-label { color: #1d4ed8; }
+    .level-body { border-color: #6366f1; background: #eef2ff; }
+    .level-body .nesting-label { color: #4338ca; }
+    .level-footer { border-color: #64748b; background: #f8fafc; }
+    .level-footer .nesting-label { color: #475569; }
+
+    /* ==========================================
+       PAGE LAYOUT VISUAL
+       ========================================== */
+    .page-layout-visual {
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 2rem 0;
+      background: white;
+    }
+
+    .visual-banner {
+      background: linear-gradient(135deg, #0a1929 0%, #3d638b 100%);
+      color: white;
+      padding: 3rem 2rem;
+      text-align: center;
+    }
+
+    .visual-banner h3 { color: white; margin-bottom: 0.5rem; font-size: 1.5rem; }
+    .visual-banner p { color: rgba(255,255,255,0.9); margin: 0; }
+
+    .visual-header {
+      border-left: 4px solid #f5a623;
+      padding: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: white;
+    }
+
+    .visual-header-info h4 { margin: 0 0 0.25rem 0; font-size: 1.1rem; }
+    .visual-header-info p { margin: 0; font-size: 0.85rem; color: #6b7280; }
+
+    .visual-body {
+      border: 2px dashed #e2e8f0;
+      padding: 3rem 2rem;
+      text-align: center;
+      color: #9ca3af;
+      background: #fafafa;
+      margin: 1rem;
+      border-radius: 6px;
+    }
+
+    .visual-footer {
+      border-top: 4px solid #e2e8f0;
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: white;
+      font-size: 0.85rem;
+    }
+
+    /* ==========================================
+       SPACING DEMO (NOUVEAU)
+       ========================================== */
+    .spacing-demo {
+      background: #f8fafc;
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 2rem;
+      margin: 1.5rem 0;
+    }
+
+    .spacing-demo-title {
+      font-weight: 700;
+      color: #0a1929;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .spacing-box {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .spacing-box:last-child {
+      margin-bottom: 0;
+    }
+
+    .spacing-label {
+      font-size: 0.75rem;
+      color: #6b7280;
+      font-family: monospace;
+      background: #f1f5f9;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      display: inline-block;
+      margin-bottom: 0.5rem;
+    }
+
+    .spacing-controls {
+      display: flex;
+      gap: 1rem;
+      margin: 1rem 0;
+      flex-wrap: wrap;
+    }
+
+    .spacing-control {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .spacing-control label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .spacing-control input[type="range"] {
+      width: 200px;
+    }
+
+    .spacing-control .value {
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #f5a623;
+      font-weight: 600;
+    }
+
+    /* ==========================================
+       TABLES
+       ========================================== */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.5rem 0;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 1rem;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: #1a1a1a;
+      font-size: 0.9rem;
+    }
+
+    td { font-size: 0.9rem; color: #4a4a4a; }
+
+    /* ==========================================
+       CALLOUTS & INFO BOXES
+       ========================================== */
+    .callout {
+      background: #fef3c7;
+      border-left: 4px solid #f5a623;
+      padding: 1rem 1.5rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0;
+    }
+
+    .callout-title {
+      font-weight: 700;
+      color: #92400e;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .callout-content { color: #78350f; font-size: 0.9rem; }
+
+    .info-box {
+      background: #eff6ff;
+      border-left: 4px solid #3b82f6;
+      padding: 1rem 1.5rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0;
+    }
+
+    .info-box-title {
+      font-weight: 700;
+      color: #1e40af;
+      margin-bottom: 0.5rem;
+    }
+
+    .info-box-content { color: #1e3a8a; font-size: 0.9rem; }
+
+    /* ==========================================
+       COMPONENTS SHOWCASE
+       ========================================== */
+    .component-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .component-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 1.5rem;
+      background: white;
+    }
+
+    .component-card h4 {
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 0.6rem 1.2rem;
+      border-radius: 50px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      margin-right: 0.5rem;
+      margin-bottom: 0.5rem;
+      transition: all 0.2s;
+    }
+
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary { background: #f5a623; color: #0a1929; }
+    .btn-secondary { background: #0a1929; color: white; }
+    .btn-outline { background: transparent; color: #0a1929; border: 2px solid #0a1929; }
+    .btn-danger { background: #ef4444; color: white; }
+    .btn-success { background: #10b981; color: white; }
+    .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.8rem; }
+
+    /* Badges */
+    .badge {
+      padding: 0.25rem 0.75rem;
+      border-radius: 50px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: inline-block;
+      margin-right: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .badge-success { background: #d1fae5; color: #065f46; }
+    .badge-warning { background: #fef3c7; color: #92400e; }
+    .badge-error { background: #fee2e2; color: #991b1b; }
+    .badge-info { background: #dbeafe; color: #1e40af; }
+    .badge-purple { background: #ede9fe; color: #5b21b6; }
+
+    /* Cards */
+    .card-demo {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .stat-card-demo {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 1rem;
+      border-left: 4px solid #f5a623;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: #6b7280;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #0a1929;
+    }
+
+    /* Forms */
+    .form-demo { margin-bottom: 1rem; }
+    .form-demo label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    .form-demo input, .form-demo select, .form-demo textarea {
+      width: 100%;
+      padding: 0.6rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    .form-demo input:focus, .form-demo select:focus, .form-demo textarea:focus {
+      outline: none;
+      border-color: #f5a623;
+    }
+
+    /* Color Swatches */
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+
+    .color-swatch {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .color-box { height: 80px; width: 100%; }
+
+    .color-info { padding: 0.75rem; background: white; }
+    .color-name { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.25rem; }
+    .color-var { font-family: monospace; font-size: 0.75rem; color: #6b7280; }
+
+    /* Dashboard Layout */
+    .dashboard-layout {
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 2rem 0;
+      background: white;
+    }
+
+    .dashboard-header {
+      background: #0a1929;
+      color: white;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+
+    .dashboard-body { display: flex; min-height: 400px; }
+    .dashboard-sidebar {
+      width: 200px;
+      background: #f1f5f9;
+      border-right: 1px solid #e2e8f0;
+      padding: 1rem;
+    }
+    .dashboard-main { flex: 1; padding: 1.5rem; background: #fafafa; }
+
+    /* Navigation */
+    .nav-demo { display: flex; gap: 0.5rem; margin: 1rem 0; }
+    .nav-item {
+      padding: 0.6rem 1.2rem;
+      background: #f1f5f9;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    .nav-item:hover { background: #e2e8f0; }
+    .nav-item.active { background: #0a1929; color: white; }
+
+    .tabs-demo {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 2px solid #e2e8f0;
+      margin-bottom: 1rem;
+    }
+
+    .tab-demo {
+      padding: 0.6rem 1.2rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      transition: all 0.2s;
+    }
+
+    .tab-demo:hover { border-bottom-color: #f5a623; }
+    .tab-demo.active {
+      border-bottom-color: #f5a623;
+      color: #f5a623;
+      font-weight: 600;
+    }
+
+    /* ==========================================
+       HEADER NAV DEMO
+       ========================================== */
+    .header-nav-demo {
+      background: #0a1929;
+      border-radius: 8px;
+      padding: 0;
+      overflow: hidden;
+      margin: 1rem 0;
+    }
+
+    .header-nav-inner {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 2rem;
+      padding: 1rem 1.5rem;
+    }
+
+    .header-nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: white;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .header-nav-logo-icon {
+      width: 36px;
+      height: 36px;
+      background: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    .header-nav-logo-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .header-nav-logo-text .name {
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .header-nav-logo-text .name span { color: #f5a623; }
+
+    .header-nav-logo-text .tagline {
+      font-size: 0.65rem;
+      color: rgba(255,255,255,0.7);
+      font-weight: 400;
+    }
+
+    .header-nav-menu {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .header-nav-menu a {
+      color: rgba(255,255,255,0.8);
+      text-decoration: none;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .header-nav-menu a:hover {
+      background: rgba(255,255,255,0.1);
+      color: white;
+    }
+
+    .header-nav-menu a.active {
+      color: #f5a623;
+      font-weight: 600;
+    }
+
+    .header-nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .header-nav-bell {
+      position: relative;
+      color: rgba(255,255,255,0.8);
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 0.4rem;
+    }
+
+    .header-nav-bell-badge {
+      position: absolute;
+      top: -2px;
+      right: -4px;
+      background: #ef4444;
+      color: white;
+      font-size: 0.6rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 10px;
+      min-width: 16px;
+      text-align: center;
+    }
+
+    .header-nav-user {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: rgba(255,255,255,0.1);
+      padding: 0.4rem 0.8rem 0.4rem 0.4rem;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .header-nav-user:hover { background: rgba(255,255,255,0.15); }
+
+    .header-nav-user-avatar {
+      width: 32px;
+      height: 32px;
+      background: #f5a623;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0a1929;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .header-nav-user-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .header-nav-user-name {
+      color: white;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .header-nav-user-role {
+      font-size: 0.6rem;
+      color: rgba(255,255,255,0.7);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ==========================================
+       RESPONSIVE
+       ========================================== */
+    @media (max-width: 900px) {
+      .sidebar { width: 100%; height: auto; position: relative; padding: 1.5rem; }
+      .main-content { margin-left: 0; padding: 2rem 1.5rem; }
+      body { flex-direction: column; }
+      .component-grid { grid-template-columns: 1fr; }
+      .color-grid { grid-template-columns: repeat(2, 1fr); }
+      .dashboard-body { flex-direction: column; }
+      .dashboard-sidebar { width: 100%; border-right: none; border-bottom: 1px solid #e2e8f0; }
+      .sidebar nav { flex-direction: row; flex-wrap: wrap; }
+      .header-nav-inner { grid-template-columns: 1fr; gap: 1rem; }
+      .header-nav-menu { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR NAVIGATION -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h1>🏗️ RuralGo</h1>
+      <p>Design System Complet</p>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Architecture</div>
+      <nav>
+        <a href="#global-shell"><span class="icon">🏗️</span> Global Shell</a>
+        <a href="#architecture"><span class="icon">🔗</span> Architecture</a>
+        <a href="#page-layout"><span class="icon">📄</span> Page Layout</a>
+        <a href="#spacing-system"><span class="icon">📏</span> Espacements</a>
+      </nav>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Design Tokens</div>
+      <nav>
+        <a href="#tokens"><span class="icon">🎨</span> Tokens</a>
+        <a href="#colors"><span class="icon">🌈</span> Couleurs</a>
+        <a href="#typography"><span class="icon">🔤</span> Typographie</a>
+        <a href="#spacing"><span class="icon">📐</span> Espacement</a>
+      </nav>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Composants UI</div>
+      <nav>
+        <a href="#components"><span class="icon">🧩</span> Composants UI</a>
+        <a href="#buttons"><span class="icon">🔘</span> Boutons</a>
+        <a href="#badges"><span class="icon">🏷️</span> Badges</a>
+        <a href="#cards"><span class="icon">🃏</span> Cartes</a>
+        <a href="#forms"><span class="icon">📝</span> Formulaires</a>
+        <a href="#tables"><span class="icon">📊</span> Tables</a>
+        <a href="#navigation"><span class="icon">🧭</span> Navigation</a>
+      </nav>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Dashboards</div>
+      <nav>
+        <a href="#dashboards"><span class="icon">📊</span> Dashboards</a>
+        <a href="#client-dashboard"><span class="icon">👤</span> Client</a>
+        <a href="#store-dashboard"><span class="icon">🏪</span> Commerce</a>
+        <a href="#driver-dashboard"><span class="icon">🚗</span> Livreur</a>
+        <a href="#admin-dashboard"><span class="icon">⚙️</span> Admin</a>
+      </nav>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- GLOBAL SHELL -->
+    <section id="global-shell">
+      <h2>🏗️ Global Shell (Structure Globale)</h2>
+      <p>Le "Shell" est le cadre fixe de l'application. Il ne se recharge jamais lors de la navigation interne.</p>
+
+      <div class="info-box">
+        <div class="info-box-title">📌 Position du Header</div>
+        <div class="info-box-content">
+          Le header utilise <code>position: fixed</code> (pas sticky) pour garantir qu'il reste toujours visible en haut de l'écran, indépendamment de la structure des parents.
+        </div>
+      </div>
+
+      <div class="diagram-box">
+        <div class="diagram-header" style="position: relative; z-index: 10000;">
+          <span>[ LOGO ]</span>
+          <span>[ Role-Specific Nav ]</span>
+          <span>[ 🔔 Bell ] [ 👤 User ▼ ]</span>
+        </div>
+        <div class="diagram-body">
+          <div style="border: 2px dashed #cbd5e1; padding: 3rem; border-radius: 8px; text-align: center;">
+            <strong style="color: #6366f1; font-size: 1.2rem;">#app-content</strong><br>
+            <span style="font-size: 0.9rem; color: #6b7280;">(Dynamic Views are injected here)</span>
+          </div>
+        </div>
+        <div class="diagram-footer">
+          [ RuralGo Logo ] [ Links ] [ Contact ] [ Skymac Logo ]
+        </div>
+      </div>
+
+      <h3>Composants du Shell</h3>
+      <table>
+        <thead><tr><th>Élément</th><th>ID / Classe</th><th>Rôle</th></tr></thead>
+        <tbody>
+          <tr><td>Header</td><td><code>header</code></td><td>Navigation globale, Auth, Notifications. <code>position: fixed; z-index: 10000</code></td></tr>
+          <tr><td>User Dropdown</td><td><code>.user-dropdown</code></td><td>Menu utilisateur. <code>z-index: 1000001</code> (Priorité absolue)</td></tr>
+          <tr><td>App Content</td><td><code>#app-content</code></td><td>Conteneur racine pour toutes les vues. <code>padding-top: 85px</code></td></tr>
+          <tr><td>Footer</td><td><code>.site-footer</code></td><td>Informations légales et liens secondaires. <strong>En dehors des vues.</strong></td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout">
+        <div class="callout-title">⚠️ Règle Importante : Footer</div>
+        <div class="callout-content">
+          Le footer global (<code>.site-footer</code>) doit TOUJOURS être en dehors des <code>.view</code>. Il est injecté directement dans <code>#app-content</code> par le bootstrap, pas à l'intérieur d'une vue.
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE -->
+    <section id="architecture">
+      <h2>🔗 Architecture & Imbrication</h2>
+      <p>Cette section explique <strong>explicitement</strong> comment <code>#app-content</code> se connecte au Standard Page Layout.</p>
+
+      <h3>📐 Diagramme d'Imbrication (Nesting)</h3>
+
+      <div class="nesting-container">
+        <div class="nesting-level level-app-content">
+          <div class="nesting-label">Niveau 1 : #app-content</div>
+          <div class="nesting-content">
+            <strong>Conteneur racine</strong> — Injecté par <code>index.html</code>.
+            <div style="margin-top: 0.5rem; font-size: 0.8rem; color: #6366f1;">
+              📍 Fichier : <code>index.html</code> → <code>&lt;div id="app-content"&gt;&lt;/div&gt;</code>
+            </div>
+          </div>
+
+          <div class="nesting-level level-view">
+            <div class="nesting-label">Niveau 2 : .view (Par rôle)</div>
+            <div class="nesting-content">
+              <strong>Vues spécifiques au rôle</strong> — Une seule visible à la fois.
+              <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <code style="background: #faf5ff; color: #8b5cf6;">#view-client</code>
+                <code style="background: #faf5ff; color: #8b5cf6;">#view-store</code>
+                <code style="background: #faf5ff; color: #8b5cf6;">#view-driver</code>
+                <code style="background: #faf5ff; color: #8b5cf6;">#view-admin</code>
+              </div>
+            </div>
+
+            <div class="nesting-level level-page-container">
+              <div class="nesting-label">Niveau 3 : .page-container (Par écran)</div>
+              <div class="nesting-content">
+                <strong>Conteneur de page standardisé</strong> — Chaque "écran" est un <code>.page-container</code>.
+              </div>
+
+              <div class="nesting-level level-banner">
+                <div class="nesting-label">Niveau 4a : .page-banner (Visuel - Optionnel)</div>
+                <div class="nesting-content"><strong>Bannière marketing</strong> — Image, promo, hero visuel.</div>
+              </div>
+
+              <div class="nesting-level level-header">
+                <div class="nesting-label">Niveau 4b : .page-header (Contexte)</div>
+                <div class="nesting-content"><strong>En-tête contextuel</strong> — Titre, sous-titre, boutons d'action.</div>
+              </div>
+
+              <div class="nesting-level level-body">
+                <div class="nesting-label">Niveau 4c : .page-body (Contenu)</div>
+                <div class="nesting-content"><strong>Corps de page</strong> — Données, cartes, tableaux, formulaires.</div>
+              </div>
+
+              <div class="nesting-level level-footer">
+                <div class="nesting-label">Niveau 4d : .page-footer (Navigation - Optionnel)</div>
+                <div class="nesting-content"><strong>Pied de page</strong> — Pagination, totaux, boutons secondaires.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE LAYOUT -->
+    <section id="page-layout">
+      <h2>📄 Standard Page Layout</h2>
+      <p>Chaque "écran" suit cette structure en 4 parties : <strong>Banner</strong> (optionnel), <strong>Header</strong>, <strong>Body</strong>, <strong>Footer</strong> (optionnel).</p>
+
+      <div class="page-layout-visual">
+        <div class="visual-banner">
+          <h3>🖼️ Page Banner (Optionnel)</h3>
+          <p>Image marketing, promo, hero visuel</p>
+        </div>
+        <div class="visual-header">
+          <div class="visual-header-info">
+            <h4>Page Header</h4>
+            <p>Context, title, actions</p>
+          </div>
+          <button class="btn btn-primary">Action Btn</button>
+        </div>
+        <div class="visual-body">Page Body (Data, Cards, Tables, Forms)</div>
+        <div class="visual-footer">
+          <span>Summary info</span>
+          <div style="display:flex; gap:0.5rem;">
+            <button class="btn btn-outline btn-sm">Cancel</button>
+            <button class="btn btn-secondary btn-sm">Save</button>
+          </div>
+        </div>
+      </div>
+
+      <h3>🖼️ Banner vs Header : Quand utiliser quoi ?</h3>
+      <table>
+        <thead>
+          <tr><th>Composant</th><th>Classe</th><th>Usage</th><th>Exemple</th><th>Obligatoire ?</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Page Banner</strong></td><td><code>.page-banner</code></td><td>Élément visuel/marketing</td><td>Image promo, hero, annonce spéciale</td><td>❌ Optionnel</td></tr>
+          <tr><td><strong>Page Header</strong></td><td><code>.page-header</code></td><td>Contexte et actions</td><td>Titre de page, filtres, bouton "Ajouter"</td><td>✅ Recommandé</td></tr>
+          <tr><td><strong>Page Body</strong></td><td><code>.page-body</code></td><td>Contenu principal</td><td>Données, cartes, tableaux</td><td>✅ Obligatoire</td></tr>
+          <tr><td><strong>Page Footer</strong></td><td><code>.page-footer</code></td><td>Navigation et résumé</td><td>Pagination, totaux, boutons "Sauvegarder"</td><td>❌ Optionnel</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Exemple de Structure Complète</h3>
+<pre><code>&lt;section class="page-container"&gt;
+  
+  &lt;!-- 1. BANNIÈRE VISUELLE (Optionnel) --&gt;
+  &lt;div class="page-banner page-banner-image" 
+       style="background-image: url('promo.jpg');"&gt;
+    &lt;div class="page-banner-content"&gt;
+      &lt;h2 class="page-banner-title"&gt;Promotion Spéciale&lt;/h2&gt;
+      &lt;p class="page-banner-subtitle"&gt;-20% sur tout le magasin&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;!-- 2. HEADER CONTEXTUEL (Recommandé) --&gt;
+  &lt;header class="page-header"&gt;
+    &lt;div class="page-header-info"&gt;
+      &lt;h1 class="page-title"&gt;Titre de la Page&lt;/h1&gt;
+      &lt;p class="page-subtitle"&gt;Description contextuelle&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div class="page-header-actions"&gt;
+      &lt;button class="btn btn-primary"&gt;Action&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;!-- 3. BODY (Obligatoire) --&gt;
+  &lt;main class="page-body"&gt;
+    &lt;!-- Contenu --&gt;
+  &lt;/main&gt;
+
+  &lt;!-- 4. FOOTER (Optionnel) --&gt;
+  &lt;footer class="page-footer"&gt;
+    &lt;div class="page-footer-info"&gt;Info&lt;/div&gt;
+    &lt;div class="page-footer-actions"&gt;Boutons&lt;/div&gt;
+  &lt;/footer&gt;
+
+&lt;/section&gt;</code></pre>
+    </section>
+
+    <!-- NOUVELLE SECTION : ESPACEMENTS AJUSTABLES -->
+    <section id="spacing-system">
+      <h2>📏 Système d'Espacement Ajustable</h2>
+      <p>RuralGo utilise un système d'espacement cohérent et ajustable pour contrôler les marges et paddings entre les sections de page.</p>
+
+      <div class="info-box">
+        <div class="info-box-title">📁 Fichier CSS</div>
+        <div class="info-box-content"><code>css/system/layout.css</code> (variables) + <code>css/system/tokens.css</code> (valeurs)</div>
+      </div>
+
+      <h3>🎚️ Variables CSS d'Espacement</h3>
+      <p>Ces variables contrôlent tous les espacements de l'application. Modifiez-les dans <code>tokens.css</code> pour ajuster globalement.</p>
+
+      <table class="props-table">
+        <thead>
+          <tr><th>Variable</th><th>Valeur</th><th>Usage</th><th>Ajustable via</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="prop-name">--space-xs</span></td><td><span class="prop-default">0.3rem</span> (4.8px)</td><td>Espaces très serrés</td><td>Tokens CSS</td></tr>
+          <tr><td><span class="prop-name">--space-sm</span></td><td><span class="prop-default">0.5rem</span> (8px)</td><td>Espaces entre éléments liés</td><td>Tokens CSS</td></tr>
+          <tr><td><span class="prop-name">--space-md</span></td><td><span class="prop-default">1rem</span> (16px)</td><td>Espaces standard</td><td>Tokens CSS</td></tr>
+          <tr><td><span class="prop-name">--space-lg</span></td><td><span class="prop-default">1.5rem</span> (24px)</td><td>Espaces entre sections</td><td>Tokens CSS</td></tr>
+          <tr><td><span class="prop-name">--space-xl</span></td><td><span class="prop-default">2rem</span> (32px)</td><td>Espaces larges</td><td>Tokens CSS</td></tr>
+          <tr><td><span class="prop-name">--space-2xl</span></td><td><span class="prop-default">3rem</span> (48px)</td><td>Espaces très larges</td><td>Tokens CSS</td></tr>
+          <tr><td><span class="prop-name">--space-3xl</span></td><td><span class="prop-default">5rem</span> (80px)</td><td>Espaces héro</td><td>Tokens CSS</td></tr>
+        </tbody>
+      </table>
+
+      <h3>🎮 Démonstration Interactive</h3>
+      <p>Ajustez les valeurs pour voir l'impact en temps réel :</p>
+
+      <div class="spacing-controls">
+        <div class="spacing-control">
+          <label>Gap entre sections (--space-lg)</label>
+          <input type="range" id="gap-control" min="0" max="4" step="0.5" value="1.5">
+          <span class="value" id="gap-value">1.5rem (24px)</span>
+        </div>
+        <div class="spacing-control">
+          <label>Padding interne (--space-xl)</label>
+          <input type="range" id="padding-control" min="0" max="4" step="0.5" value="2">
+          <span class="value" id="padding-value">2rem (32px)</span>
+        </div>
+      </div>
+
+      <div class="spacing-demo" id="spacing-demo">
+        <div class="spacing-demo-title">Aperçu en temps réel</div>
+        
+        <div class="spacing-box">
+          <span class="spacing-label">Section 1 : Page Banner</span>
+          <p style="margin: 0; color: #6b7280; font-size: 0.9rem;">Bannière marketing avec image de fond</p>
+        </div>
+
+        <div class="spacing-box">
+          <span class="spacing-label">Section 2 : Page Header</span>
+          <p style="margin: 0; color: #6b7280; font-size: 0.9rem;">Titre et boutons d'action</p>
+        </div>
+
+        <div class="spacing-box">
+          <span class="spacing-label">Section 3 : Page Body</span>
+          <p style="margin: 0; color: #6b7280; font-size: 0.9rem;">Contenu principal (cartes, tableaux, etc.)</p>
+        </div>
+
+        <div class="spacing-box">
+          <span class="spacing-label">Section 4 : Page Footer</span>
+          <p style="margin: 0; color: #6b7280; font-size: 0.9rem;">Pagination et actions secondaires</p>
+        </div>
+      </div>
+
+      <h3>💻 Comment Ajuster les Espacements</h3>
+      
+      <h4>Méthode 1 : Globalement (recommandé)</h4>
+      <p>Modifiez les variables dans <code>css/system/tokens.css</code> :</p>
+<pre><span class="code-label">CSS: tokens.css</span><code>:root {
+  <span class="code-annotation">--space-lg: 1.5rem;</span>  /* Gap entre sections */
+  <span class="code-annotation">--space-xl: 2rem;</span>    /* Padding interne */
+  <span class="code-annotation">--space-2xl: 3rem;</span>   /* Espaces larges */
+}</code></pre>
+
+      <h4>Méthode 2 : Par composant</h4>
+      <p>Surchargez les variables localement :</p>
+<pre><span class="code-label">CSS: Surcharge locale</span><code>.page-container {
+  <span class="code-annotation">gap: var(--space-lg);</span>  /* Utilise la variable globale */
+}
+
+/* Surcharge pour une page spécifique */
+#cart-section .page-container {
+  <span class="code-annotation">gap: 1rem;</span>  /* Valeur personnalisée */
+}</code></pre>
+
+      <h4>Méthode 3 : Via classes utilitaires</h4>
+<pre><span class="code-label">HTML: Classes utilitaires</span><code>&lt;!-- Espacement serré --&gt;
+&lt;section class="page-container <span class="code-annotation">gap-sm</span>"&gt;...&lt;/section&gt;
+
+&lt;!-- Espacement large --&gt;
+&lt;section class="page-container <span class="code-annotation">gap-xl</span>"&gt;...&lt;/section&gt;
+
+&lt;!-- Padding réduit --&gt;
+&lt;main class="page-body <span class="code-annotation">padding-sm</span>"&gt;...&lt;/main&gt;</code></pre>
+
+      <div class="callout">
+        <div class="callout-title">💡 Bonnes Pratiques</div>
+        <div class="callout-content">
+          <strong>1.</strong> Utilisez toujours les variables <code>--space-*</code> au lieu de valeurs en dur.<br>
+          <strong>2.</strong> Ajustez globalement via <code>tokens.css</code> pour la cohérence.<br>
+          <strong>3.</strong> Surchargez localement uniquement pour des cas spéciaux.<br>
+          <strong>4.</strong> Testez sur mobile après chaque ajustement d'espacement.
+        </div>
+      </div>
+    </section>
+
+    <!-- DESIGN TOKENS -->
+    <section id="tokens">
+      <h2>🎨 Design Tokens</h2>
+      <p>Les Design Tokens sont des variables CSS définies dans <code>css/system/tokens.css</code>. Ils garantissent la cohérence visuelle.</p>
+
+      <h3>Catégories de Tokens</h3>
+      <table>
+        <thead><tr><th>Catégorie</th><th>Variables</th><th>Usage</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Couleurs</strong></td><td><code>--color-primary</code>, <code>--color-accent</code>, <code>--color-success</code></td><td>Thème, statuts, états interactifs</td></tr>
+          <tr><td><strong>Typographie</strong></td><td><code>--font-size-xs</code> à <code>--font-size-6xl</code></td><td>Tailles de texte cohérentes</td></tr>
+          <tr><td><strong>Espacement</strong></td><td><code>--space-xs</code> (0.3rem) à <code>--space-3xl</code> (5rem)</td><td>Marges, paddings, gaps</td></tr>
+          <tr><td><strong>Rayons</strong></td><td><code>--radius-sm</code> (6px) à <code>--radius-full</code> (50px)</td><td>Border-radius des éléments</td></tr>
+          <tr><td><strong>Ombres</strong></td><td><code>--shadow-sm</code> à <code>--shadow-xl</code></td><td>Profondeur et élévation</td></tr>
+          <tr><td><strong>Transitions</strong></td><td><code>--transition-fast</code>, <code>--transition-base</code></td><td>Animations et hover states</td></tr>
+          <tr><td><strong>Z-Index</strong></td><td><code>--z-dropdown</code>, <code>--z-modal</code>, <code>--z-panel</code></td><td>Superposition des éléments</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Utilisation</h3>
+<pre><span class="code-label">CSS Variables</span><code>/* ❌ À éviter - Valeurs en dur */
+.button {
+  background: #f5a623;
+  padding: 16px;
+  border-radius: 8px;
+}
+
+/* ✅ À faire - Utiliser les tokens */
+.button {
+  background: <span class="code-annotation">var(--color-accent)</span>;
+  padding: <span class="code-annotation">var(--space-md)</span>;
+  border-radius: <span class="code-annotation">var(--radius-md)</span>;
+}</code></pre>
+    </section>
+
+    <!-- COLORS -->
+    <section id="colors">
+      <h2>🌈 Palette de Couleurs</h2>
+      
+      <h3>Couleurs Principales</h3>
+      <div class="color-grid">
+        <div class="color-swatch">
+          <div class="color-box" style="background: #0a1929;"></div>
+          <div class="color-info"><div class="color-name">Primary</div><div class="color-var">--color-primary: #0a1929</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-box" style="background: #3d638b;"></div>
+          <div class="color-info"><div class="color-name">Primary Light</div><div class="color-var">--color-primary-light: #3d638b</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-box" style="background: #f5a623;"></div>
+          <div class="color-info"><div class="color-name">Accent</div><div class="color-var">--color-accent: #f5a623</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-box" style="background: #f5f1e8;"></div>
+          <div class="color-info"><div class="color-name">Background</div><div class="color-var">--color-bg: #f5f1e8</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-box" style="background: #ffffff; border-bottom: 1px solid #e2e8f0;"></div>
+          <div class="color-info"><div class="color-name">White</div><div class="color-var">--color-white: #ffffff</div></div>
+        </div>
+      </div>
+
+      <h3>Couleurs Sémantiques</h3>
+      <div class="color-grid">
+        <div class="color-swatch">
+          <div class="color-box" style="background: #10b981;"></div>
+          <div class="color-info"><div class="color-name">Success</div><div class="color-var">--color-success: #10b981</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-box" style="background: #f59e0b;"></div>
+          <div class="color-info"><div class="color-name">Warning</div><div class="color-var">--color-warning: #f59e0b</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-box" style="background: #ef4444;"></div>
+          <div class="color-info"><div class="color-name">Error</div><div class="color-var">--color-error: #ef4444</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-box" style="background: #3b82f6;"></div>
+          <div class="color-info"><div class="color-name">Info</div><div class="color-var">--color-info: #3b82f6</div></div>
+        </div>
+      </div>
+
+      <h3>Couleurs Neutres</h3>
+      <div class="color-grid">
+        <div class="color-swatch">
+          <div class="color-box" style="background: #111827;"></div>
+          <div class="color-info"><div class="color-name">Text</div><div class="color-var">--color-text: #111827</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-box" style="background: #6b7280;"></div>
+          <div class="color-info"><div class="color-name">Text Secondary</div><div class="color-var">--color-text-secondary: #6b7280</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-box" style="background: #9ca3af;"></div>
+          <div class="color-info"><div class="color-name">Text Muted</div><div class="color-var">--color-text-muted: #9ca3af</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-box" style="background: #e5e7eb;"></div>
+          <div class="color-info"><div class="color-name">Border</div><div class="color-var">--color-border: #e5e7eb</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TYPOGRAPHY -->
+    <section id="typography">
+      <h2>🔤 Typographie</h2>
+      <p>Police principale : <strong>Inter</strong>. L'échelle typographique assure une hiérarchie visuelle claire.</p>
+      
+      <table>
+        <thead><tr><th>Variable</th><th>Taille</th><th>Usage</th><th>Exemple</th></tr></thead>
+        <tbody>
+          <tr><td><code>--font-size-6xl</code></td><td>3.5rem (56px)</td><td>Titres héro</td><td style="font-size: 2.5rem; font-weight: 800;">Héro Title</td></tr>
+          <tr><td><code>--font-size-5xl</code></td><td>2.5rem (40px)</td><td>Titres de section</td><td style="font-size: 2rem; font-weight: 700;">Section Title</td></tr>
+          <tr><td><code>--font-size-4xl</code></td><td>2rem (32px)</td><td>Titres principaux</td><td style="font-size: 1.75rem; font-weight: 700;">Main Title</td></tr>
+          <tr><td><code>--font-size-3xl</code></td><td>1.6rem (25.6px)</td><td>Sous-titres</td><td style="font-size: 1.5rem; font-weight: 600;">Subtitle</td></tr>
+          <tr><td><code>--font-size-2xl</code></td><td>1.3rem (20.8px)</td><td>Titres de cartes</td><td style="font-size: 1.25rem; font-weight: 600;">Card Title</td></tr>
+          <tr><td><code>--font-size-xl</code></td><td>1.1rem (17.6px)</td><td>Texte important</td><td style="font-size: 1.1rem; font-weight: 500;">Important Text</td></tr>
+          <tr><td><code>--font-size-lg</code></td><td>1rem (16px)</td><td>Texte de base</td><td style="font-size: 1rem;">Base Text</td></tr>
+          <tr><td><code>--font-size-base</code></td><td>0.9rem (14.4px)</td><td>Texte standard</td><td style="font-size: 0.9rem;">Standard Text</td></tr>
+          <tr><td><code>--font-size-sm</code></td><td>0.8rem (12.8px)</td><td>Texte secondaire</td><td style="font-size: 0.8rem; color: #6b7280;">Secondary Text</td></tr>
+          <tr><td><code>--font-size-xs</code></td><td>0.7rem (11.2px)</td><td>Labels, badges</td><td style="font-size: 0.7rem; color: #9ca3af;">Label Text</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SPACING -->
+    <section id="spacing">
+      <h2>📐 Espacement (Tokens)</h2>
+      <p>L'échelle d'espacement suit un système cohérent basé sur des multiples de 0.3rem.</p>
+      
+      <table>
+        <thead><tr><th>Variable</th><th>Valeur</th><th>Pixels</th><th>Usage</th></tr></thead>
+        <tbody>
+          <tr><td><code>--space-xs</code></td><td>0.3rem</td><td>4.8px</td><td>Espaces très serrés</td></tr>
+          <tr><td><code>--space-sm</code></td><td>0.5rem</td><td>8px</td><td>Espaces entre éléments liés</td></tr>
+          <tr><td><code>--space-md</code></td><td>1rem</td><td>16px</td><td>Espaces standard</td></tr>
+          <tr><td><code>--space-lg</code></td><td>1.5rem</td><td>24px</td><td>Espaces entre sections</td></tr>
+          <tr><td><code>--space-xl</code></td><td>2rem</td><td>32px</td><td>Espaces larges</td></tr>
+          <tr><td><code>--space-2xl</code></td><td>3rem</td><td>48px</td><td>Espaces très larges</td></tr>
+          <tr><td><code>--space-3xl</code></td><td>5rem</td><td>80px</td><td>Espaces héro</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- COMPONENTS -->
+    <section id="components">
+      <h2>🧩 Composants UI</h2>
+      <p>Vue d'ensemble de tous les composants disponibles dans le système de design. Chaque composant est documenté en détail dans les sections suivantes avec ses props, variantes et exemples de code.</p>
+
+      <div class="component-grid">
+        <div class="component-card">
+          <h4>🔘 Boutons</h4>
+          <p style="font-size: 0.9rem;">Actions interactives avec variants (primary, secondary, outline, danger) et tailles (sm, md, lg).</p>
+          <button class="btn btn-primary">Primary</button>
+          <button class="btn btn-secondary">Secondary</button>
+          <button class="btn btn-outline">Outline</button>
+        </div>
+        <div class="component-card">
+          <h4>🏷️ Badges</h4>
+          <p style="font-size: 0.9rem;">Indicateurs visuels pour statuts, rôles et notifications.</p>
+          <span class="badge badge-success">Actif</span>
+          <span class="badge badge-warning">En attente</span>
+          <span class="badge badge-error">Refusé</span>
+        </div>
+        <div class="component-card">
+          <h4>🃏 Cartes</h4>
+          <p style="font-size: 0.9rem;">Conteneurs visuels pour produits, commerces, commandes et statistiques.</p>
+          <div class="stat-card-demo">
+            <div class="stat-label">Revenus</div>
+            <div class="stat-value">12,450 $</div>
+          </div>
+        </div>
+        <div class="component-card">
+          <h4>📝 Formulaires</h4>
+          <p style="font-size: 0.9rem;">Inputs, selects, textareas avec états focus et validation.</p>
+          <input type="text" placeholder="Exemple d'input..." style="width: 100%; padding: 0.5rem; border: 1px solid #e2e8f0; border-radius: 6px;">
+        </div>
+      </div>
+    </section>
+
+    <!-- BUTTONS -->
+    <section id="buttons">
+      <h2>🔘 Composant : Boutons</h2>
+      <p>Les boutons sont les éléments interactifs principaux de l'application. Ils déclenchent des actions et guident l'utilisateur.</p>
+
+      <div class="info-box">
+        <div class="info-box-title">📁 Fichier CSS</div>
+        <div class="info-box-content"><code>css/components/buttons.css</code></div>
+      </div>
+
+      <h3>📋 Props & Variantes</h3>
+      <table class="props-table">
+        <thead><tr><th>Prop / Classe</th><th>Type</th><th>Défaut</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="prop-name">variant</span></td><td><span class="prop-type">string</span></td><td><span class="prop-default">"primary"</span></td><td>Détermine la couleur et le style visuel du bouton</td></tr>
+          <tr><td><span class="prop-name">size</span></td><td><span class="prop-type">string</span></td><td><span class="prop-default">"md"</span></td><td>Taille du bouton : <code>sm</code>, <code>md</code>, <code>lg</code>, <code>xl</code></td></tr>
+          <tr><td><span class="prop-name">disabled</span></td><td><span class="prop-type">boolean</span></td><td><span class="prop-default">false</span></td><td>Désactive le bouton (opacity réduite, cursor not-allowed)</td></tr>
+          <tr><td><span class="prop-name">fullWidth</span></td><td><span class="prop-type">boolean</span></td><td><span class="prop-default">false</span></td><td>Le bouton prend 100% de la largeur disponible</td></tr>
+          <tr><td><span class="prop-name">icon</span></td><td><span class="prop-type">string</span></td><td><span class="prop-default">null</span></td><td>Emoji ou icône affichée à gauche du texte</td></tr>
+        </tbody>
+      </table>
+
+      <h3>🎨 Variantes Disponibles</h3>
+      <table class="props-table">
+        <thead><tr><th>Classe</th><th>Usage</th><th>Exemple</th></tr></thead>
+        <tbody>
+          <tr><td><span class="prop-name">.btn-primary</span></td><td>Action principale (CTA)</td><td><button class="btn btn-primary">Enregistrer</button></td></tr>
+          <tr><td><span class="prop-name">.btn-secondary</span></td><td>Action secondaire</td><td><button class="btn btn-secondary">Annuler</button></td></tr>
+          <tr><td><span class="prop-name">.btn-outline</span></td><td>Action tertiaire / contour</td><td><button class="btn btn-outline">Détails</button></td></tr>
+          <tr><td><span class="prop-name">.btn-danger</span></td><td>Actions destructives</td><td><button class="btn btn-danger">Supprimer</button></td></tr>
+          <tr><td><span class="prop-name">.btn-success</span></td><td>Actions de confirmation</td><td><button class="btn btn-success">Confirmer</button></td></tr>
+          <tr><td><span class="prop-name">.btn-sm</span></td><td>Taille réduite (tables, modals)</td><td><button class="btn btn-sm btn-primary">Petit</button></td></tr>
+        </tbody>
+      </table>
+
+      <h3>💻 Exemple de Code</h3>
+<pre><span class="code-label">Component: Button</span><code>&lt;!-- Bouton Primaire (Action principale) --&gt;
+&lt;button class="<span class="code-annotation">btn btn-primary</span>"&gt;
+  Enregistrer
+&lt;/button&gt;
+
+&lt;!-- Bouton Secondaire (Action alternative) --&gt;
+&lt;button class="<span class="code-annotation">btn btn-secondary</span>"&gt;
+  Annuler
+&lt;/button&gt;
+
+&lt;!-- Bouton Outline (Action tertiaire) --&gt;
+&lt;button class="<span class="code-annotation">btn btn-outline</span>"&gt;
+  Détails
+&lt;/button&gt;
+
+&lt;!-- Bouton Danger (Action destructive) --&gt;
+&lt;button class="<span class="code-annotation">btn btn-danger</span>"&gt;
+  🗑️ Supprimer
+&lt;/button&gt;
+
+&lt;!-- Bouton Small (Taille réduite) --&gt;
+&lt;button class="<span class="code-annotation">btn btn-sm btn-primary</span>"&gt;
+  Petit bouton
+&lt;/button&gt;
+
+&lt;!-- Bouton Disabled (Désactivé) --&gt;
+&lt;button class="<span class="code-annotation">btn btn-primary</span>" disabled&gt;
+  Indisponible
+&lt;/button&gt;</code></pre>
+
+      <div class="callout">
+        <div class="callout-title">💡 Bonnes Pratiques</div>
+        <div class="callout-content">
+          <strong>1.</strong> Utilisez <code>btn-primary</code> pour une seule action principale par écran.<br>
+          <strong>2.</strong> Réservez <code>btn-danger</code> aux actions irréversibles (suppression).<br>
+          <strong>3.</strong> Ajoutez toujours un <code>disabled</code> pendant les chargements async.<br>
+          <strong>4.</strong> Utilisez des icônes emoji pour renforcer le sens (🗑️, ✅, 💾).
+        </div>
+      </div>
+    </section>
+
+    <!-- BADGES -->
+    <section id="badges">
+      <h2>🏷️ Composant : Badges</h2>
+      <p>Les badges sont des indicateurs visuels compacts utilisés pour afficher des statuts, des rôles ou des compteurs.</p>
+
+      <div class="info-box">
+        <div class="info-box-title">📁 Fichier CSS</div>
+        <div class="info-box-content"><code>css/components/badges.css</code></div>
+      </div>
+
+      <h3>📋 Props & Variantes</h3>
+      <table class="props-table">
+        <thead><tr><th>Prop / Classe</th><th>Type</th><th>Défaut</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="prop-name">variant</span></td><td><span class="prop-type">string</span></td><td><span class="prop-default">"default"</span></td><td>Couleur du badge : <code>success</code>, <code>warning</code>, <code>error</code>, <code>info</code>, <code>purple</code></td></tr>
+          <tr><td><span class="prop-name">size</span></td><td><span class="prop-type">string</span></td><td><span class="prop-default">"md"</span></td><td>Taille : <code>sm</code> (notifications), <code>md</code> (statuts), <code>lg</code> (rôles)</td></tr>
+          <tr><td><span class="prop-name">icon</span></td><td><span class="prop-type">string</span></td><td><span class="prop-default">null</span></td><td>Emoji affiché à gauche du texte</td></tr>
+          <tr><td><span class="prop-name">count</span></td><td><span class="prop-type">number</span></td><td><span class="prop-default">null</span></td><td>Pour les badges de notification : affiche un nombre</td></tr>
+        </tbody>
+      </table>
+
+      <h3>🎨 Variantes Disponibles</h3>
+      <table class="props-table">
+        <thead><tr><th>Classe</th><th>Usage</th><th>Exemple</th></tr></thead>
+        <tbody>
+          <tr><td><span class="prop-name">.badge-success</span></td><td>Statut positif / complété</td><td><span class="badge badge-success">✅ Actif</span></td></tr>
+          <tr><td><span class="prop-name">.badge-warning</span></td><td>En attente / attention</td><td><span class="badge badge-warning">⏳ En attente</span></td></tr>
+          <tr><td><span class="prop-name">.badge-error</span></td><td>Erreur / refusé / critique</td><td><span class="badge badge-error">❌ Refusé</span></td></tr>
+          <tr><td><span class="prop-name">.badge-info</span></td><td>Information / en cours</td><td><span class="badge badge-info">📦 En cours</span></td></tr>
+          <tr><td><span class="prop-name">.badge-purple</span></td><td>Premium / spécial</td><td><span class="badge badge-purple">👑 Premium</span></td></tr>
+          <tr><td><span class="prop-name">.badge-role-*</span></td><td>Badges de rôle utilisateur</td><td><span class="badge" style="background:#dbeafe;color:#1e40af;">👤 Client</span></td></tr>
+        </tbody>
+      </table>
+
+      <h3>💻 Exemple de Code</h3>
+<pre><span class="code-label">Component: Badge</span><code>&lt;!-- Badge de statut --&gt;
+&lt;span class="<span class="code-annotation">badge badge-success</span>"&gt;✅ Actif&lt;/span&gt;
+&lt;span class="<span class="code-annotation">badge badge-warning</span>"&gt;⏳ En attente&lt;/span&gt;
+&lt;span class="<span class="code-annotation">badge badge-error</span>"&gt;❌ Refusé&lt;/span&gt;
+
+&lt;!-- Badge de rôle --&gt;
+&lt;span class="<span class="code-annotation">badge</span>" style="background:#dbeafe; color:#1e40af;"&gt;
+  👤 Client
+&lt;/span&gt;
+
+&lt;!-- Badge de notification (compteur) --&gt;
+&lt;span class="<span class="code-annotation">badge badge-error badge-notification</span>"&gt;
+  17
+&lt;/span&gt;</code></pre>
+
+      <div class="callout">
+        <div class="callout-title">💡 Bonnes Pratiques</div>
+        <div class="callout-content">
+          <strong>1.</strong> Utilisez toujours un emoji pour renforcer le sens visuel.<br>
+          <strong>2.</strong> Les badges de notification doivent être courts (max 3 caractères ou "99+").<br>
+          <strong>3.</strong> Respectez la sémantique des couleurs (rouge = erreur, vert = succès).<br>
+          <strong>4.</strong> Pour les rôles, utilisez les classes <code>badge-role-*</code> dédiées.
+        </div>
+      </div>
+    </section>
+
+    <!-- CARDS -->
+    <section id="cards">
+      <h2>🃏 Composant : Cartes</h2>
+      <p>Les cartes sont des conteneurs visuels qui regroupent des informations connexes. RuralGo utilise plusieurs types de cartes spécialisés.</p>
+
+      <div class="info-box">
+        <div class="info-box-title">📁 Fichier CSS</div>
+        <div class="info-box-content"><code>css/components/cards.css</code></div>
+      </div>
+
+      <h3>📋 Props & Variantes</h3>
+      <table class="props-table">
+        <thead><tr><th>Prop / Classe</th><th>Type</th><th>Défaut</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="prop-name">type</span></td><td><span class="prop-type">string</span></td><td><span class="prop-default">"default"</span></td><td>Type de carte : <code>stat</code>, <code>product</code>, <code>store</code>, <code>order</code>, <code>feature</code>, <code>profile</code></td></tr>
+          <tr><td><span class="prop-name">hoverable</span></td><td><span class="prop-type">boolean</span></td><td><span class="prop-default">true</span></td><td>Active l'effet de survol (translateY + shadow)</td></tr>
+          <tr><td><span class="prop-name">accentColor</span></td><td><span class="prop-type">string</span></td><td><span class="prop-default">"#f5a623"</span></td><td>Couleur de la bordure gauche (stat-cards)</td></tr>
+          <tr><td><span class="prop-name">clickable</span></td><td><span class="prop-type">boolean</span></td><td><span class="prop-default">false</span></td><td>Ajoute cursor:pointer pour les cartes cliquables</td></tr>
+        </tbody>
+      </table>
+
+      <h3>🎨 Types de Cartes Disponibles</h3>
+      <table class="props-table">
+        <thead><tr><th>Classe</th><th>Usage</th><th>Contexte</th></tr></thead>
+        <tbody>
+          <tr><td><span class="prop-name">.stat-card</span></td><td>Afficher une métrique/clé</td><td>Dashboards (revenus, commandes, etc.)</td></tr>
+          <tr><td><span class="prop-name">.product-card</span></td><td>Présenter un produit</td><td>Liste de produits d'un commerce</td></tr>
+          <tr><td><span class="prop-name">.store-card</span></td><td>Présenter un commerce</td><td>Page d'accueil, liste des commerces</td></tr>
+          <tr><td><span class="prop-name">.order-card</span></td><td>Afficher une commande</td><td>Historique client, dashboard commerce</td></tr>
+          <tr><td><span class="prop-name">.feature-card</span></td><td>Présenter une fonctionnalité</td><td>Landing page (section "Pourquoi")</td></tr>
+          <tr><td><span class="prop-name">.profile-section</span></td><td>Afficher un profil utilisateur</td><td>Page profil de tous les rôles</td></tr>
+        </tbody>
+      </table>
+
+      <h3>💻 Exemples de Code</h3>
+<pre><span class="code-label">Component: StatCard</span><code>&lt;!-- Carte de Statistique --&gt;
+&lt;div class="<span class="code-annotation">stat-card</span>"&gt;
+  &lt;div class="<span class="code-annotation">stat-card-label</span>"&gt;Revenus&lt;/div&gt;
+  &lt;div class="<span class="code-annotation">stat-card-value</span>"&gt;12,450 $&lt;/div&gt;
+  &lt;div class="<span class="code-annotation">stat-card-trend up</span>"&gt;↑ 12% vs mois dernier&lt;/div&gt;
+&lt;/div&gt;</code></pre>
+
+<pre><span class="code-label">Component: ProductCard</span><code>&lt;!-- Carte Produit --&gt;
+&lt;div class="<span class="code-annotation">product-card</span>"&gt;
+  &lt;div class="<span class="code-annotation">product-image-area</span>"&gt;🍎&lt;/div&gt;
+  &lt;div class="<span class="code-annotation">product-details</span>"&gt;
+    &lt;h4 class="<span class="code-annotation">product-name</span>"&gt;Pommes Bio&lt;/h4&gt;
+    &lt;p class="<span class="code-annotation">product-desc</span>"&gt;Pommes fraîches du verger&lt;/p&gt;
+    &lt;div class="<span class="code-annotation">product-footer</span>"&gt;
+      &lt;span class="<span class="code-annotation">product-price</span>"&gt;4.50 $&lt;/span&gt;
+      &lt;button class="<span class="code-annotation">btn btn-sm btn-primary</span>"&gt;Ajouter&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+
+<pre><span class="code-label">Component: OrderCard</span><code>&lt;!-- Carte Commande --&gt;
+&lt;div class="<span class="code-annotation">order-card</span>"&gt;
+  &lt;div class="<span class="code-annotation">order-card-header</span>"&gt;
+    &lt;h4&gt;Commande #1234&lt;/h4&gt;
+    &lt;span class="<span class="code-annotation">badge badge-warning</span>"&gt;En attente&lt;/span&gt;
+  &lt;/div&gt;
+  &lt;div class="<span class="code-annotation">order-card-details</span>"&gt;
+    &lt;div&gt;👤 Jean Dupont&lt;/div&gt;
+    &lt;div&gt;📦 3 articles&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+
+      <div class="callout">
+        <div class="callout-title">💡 Bonnes Pratiques</div>
+        <div class="callout-content">
+          <strong>1.</strong> Une carte = une unité d'information cohérente.<br>
+          <strong>2.</strong> Les <code>stat-card</code> doivent toujours avoir une bordure gauche colorée.<br>
+          <strong>3.</strong> Les <code>product-card</code> et <code>store-card</code> sont cliquables par défaut.<br>
+          <strong>4.</strong> Utilisez <code>order-card</code> pour uniformiser l'affichage des commandes.
+        </div>
+      </div>
+    </section>
+
+    <!-- FORMS -->
+    <section id="forms">
+      <h2>📝 Composant : Formulaires</h2>
+      <p>Les formulaires permettent la saisie de données. RuralGo utilise un système cohérent de groupes de champs avec labels et états de focus.</p>
+
+      <div class="info-box">
+        <div class="info-box-title">📁 Fichier CSS</div>
+        <div class="info-box-content"><code>css/components/forms.css</code></div>
+      </div>
+
+      <h3>📋 Props & Éléments</h3>
+      <table class="props-table">
+        <thead><tr><th>Élément / Classe</th><th>Type</th><th>Usage</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="prop-name">.form-group</span></td><td><span class="prop-type">container</span></td><td>Wrapper</td><td>Conteneur d'un champ avec son label (margin-bottom automatique)</td></tr>
+          <tr><td><span class="prop-name">&lt;label&gt;</span></td><td><span class="prop-type">label</span></td><td>Étiquette</td><td>Texte descriptif du champ (gras, couleur primary)</td></tr>
+          <tr><td><span class="prop-name">&lt;input&gt;</span></td><td><span class="prop-type">input</span></td><td>Saisie texte</td><td>Text, email, password, number, tel (border-radius: 6px)</td></tr>
+          <tr><td><span class="prop-name">&lt;select&gt;</span></td><td><span class="prop-type">select</span></td><td>Choix unique</td><td>Liste déroulante (même style que input)</td></tr>
+          <tr><td><span class="prop-name">&lt;textarea&gt;</span></td><td><span class="prop-type">textarea</span></td><td>Texte long</td><td>Multi-ligne, resizable vertical, min-height: 80px</td></tr>
+          <tr><td><span class="prop-name">.autocomplete-wrapper</span></td><td><span class="prop-type">container</span></td><td>Adresse GPS</td><td>Input avec suggestions d'adresse et bouton GPS</td></tr>
+        </tbody>
+      </table>
+
+      <h3>🎨 États des Champs</h3>
+      <table class="props-table">
+        <thead><tr><th>État</th><th>Style</th><th>Trigger</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Default</strong></td><td>Border: <code>#e2e8f0</code></td><td>Au repos</td></tr>
+          <tr><td><strong>Focus</strong></td><td>Border: <code>#f5a623</code> + shadow</td><td>Click / Tab</td></tr>
+          <tr><td><strong>Error</strong></td><td>Border: <code>#ef4444</code> + message</td><td>Validation échouée</td></tr>
+          <tr><td><strong>Disabled</strong></td><td>Background: <code>#f3f4f6</code>, cursor: not-allowed</td><td>Champ non éditable</td></tr>
+        </tbody>
+      </table>
+
+      <h3>💻 Exemple de Code</h3>
+<pre><span class="code-label">Component: Form</span><code>&lt;form onsubmit="handleSubmit(event)"&gt;
+  
+  &lt;!-- Champ Texte --&gt;
+  &lt;div class="<span class="code-annotation">form-group</span>"&gt;
+    &lt;label for="<span class="code-annotation">name</span>"&gt;Nom complet *&lt;/label&gt;
+    &lt;input 
+      type="text" 
+      id="<span class="code-annotation">name</span>" 
+      name="<span class="code-annotation">name</span>"
+      placeholder="Entrez votre nom..."
+      required
+    &gt;
+  &lt;/div&gt;
+
+  &lt;!-- Champ Email --&gt;
+  &lt;div class="<span class="code-annotation">form-group</span>"&gt;
+    &lt;label for="<span class="code-annotation">email</span>"&gt;Email *&lt;/label&gt;
+    &lt;input 
+      type="email" 
+      id="<span class="code-annotation">email</span>" 
+      name="<span class="code-annotation">email</span>"
+      placeholder="votre@email.com"
+      required
+    &gt;
+  &lt;/div&gt;
+
+  &lt;!-- Boutons d'action --&gt;
+  &lt;div style="display:flex; gap:0.5rem; justify-content:flex-end;"&gt;
+    &lt;button type="button" class="<span class="code-annotation">btn btn-outline</span>"&gt;Annuler&lt;/button&gt;
+    &lt;button type="submit" class="<span class="code-annotation">btn btn-primary</span>"&gt;💾 Enregistrer&lt;/button&gt;
+  &lt;/div&gt;
+
+&lt;/form&gt;</code></pre>
+
+      <div class="callout">
+        <div class="callout-title">💡 Bonnes Pratiques</div>
+        <div class="callout-content">
+          <strong>1.</strong> Toujours associer un <code>&lt;label&gt;</code> à chaque champ via l'attribut <code>for</code>.<br>
+          <strong>2.</strong> Utiliser <code>required</code> pour les champs obligatoires.<br>
+          <strong>3.</strong> Grouper les champs liés dans des <code>.form-group</code>.<br>
+          <strong>4.</strong> Pour les adresses, utiliser <code>.autocomplete-wrapper</code> avec géocodage Mapbox.
+        </div>
+      </div>
+    </section>
+
+    <!-- TABLES -->
+    <section id="tables">
+      <h2>📊 Composant : Tables</h2>
+      <p>Les tables affichent des données structurées en lignes et colonnes. Utilisées principalement dans les dashboards admin.</p>
+
+      <div class="info-box">
+        <div class="info-box-title">📁 Fichier CSS</div>
+        <div class="info-box-content"><code>css/components/tables.css</code></div>
+      </div>
+
+      <h3>📋 Props & Éléments</h3>
+      <table class="props-table">
+        <thead><tr><th>Élément / Classe</th><th>Type</th><th>Usage</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="prop-name">.admin-table</span></td><td><span class="prop-type">table</span></td><td>Conteneur</td><td>Table principale avec header gris et bordures subtiles</td></tr>
+          <tr><td><span class="prop-name">&lt;thead&gt;</span></td><td><span class="prop-type">header</span></td><td>En-têtes</td><td>Ligne d'en-têtes avec fond <code>#f8fafc</code> et texte bold</td></tr>
+          <tr><td><span class="prop-name">&lt;tbody&gt;</span></td><td><span class="prop-type">body</span></td><td>Données</td><td>Lignes de données avec hover effect</td></tr>
+          <tr><td><span class="prop-name">.action-btns</span></td><td><span class="prop-type">container</span></td><td>Actions</td><td>Conteneur de boutons d'action dans une cellule</td></tr>
+          <tr><td><span class="prop-name">.action-btn</span></td><td><span class="prop-type">button</span></td><td>Bouton d'action</td><td>Petit bouton carré avec icône (✏️, 🗑️, 👁️)</td></tr>
+        </tbody>
+      </table>
+
+      <h3>🎨 Variantes de Boutons d'Action</h3>
+      <table class="props-table">
+        <thead><tr><th>Classe</th><th>Couleur</th><th>Usage</th></tr></thead>
+        <tbody>
+          <tr><td><span class="prop-name">.action-btn.btn-blue</span></td><td><code>#3b82f6</code></td><td>Édition / Voir détails</td></tr>
+          <tr><td><span class="prop-name">.action-btn.btn-red</span></td><td><code>#ef4444</code></td><td>Suppression / Refus</td></tr>
+          <tr><td><span class="prop-name">.action-btn.btn-green</span></td><td><code>#10b981</code></td><td>Approbation / Confirmation</td></tr>
+          <tr><td><span class="prop-name">.action-btn.btn-orange</span></td><td><code>#f5a623</code></td><td>Modification spéciale (forfait)</td></tr>
+        </tbody>
+      </table>
+
+      <h3>💻 Exemple de Code</h3>
+<pre><span class="code-label">Component: AdminTable</span><code>&lt;table class="<span class="code-annotation">admin-table</span>"&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th&gt;ID&lt;/th&gt;
+      &lt;th&gt;Nom&lt;/th&gt;
+      &lt;th&gt;Statut&lt;/th&gt;
+      &lt;th&gt;Total&lt;/th&gt;
+      &lt;th&gt;Actions&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td&gt;#1234&lt;/td&gt;
+      &lt;td&gt;Jean Dupont&lt;/td&gt;
+      &lt;td&gt;
+        &lt;span class="<span class="code-annotation">badge badge-success</span>"&gt;Livré&lt;/span&gt;
+      &lt;/td&gt;
+      &lt;td&gt;45.50 $&lt;/td&gt;
+      &lt;td&gt;
+        &lt;div class="<span class="code-annotation">action-btns</span>"&gt;
+          &lt;button class="<span class="code-annotation">action-btn btn-blue</span>"&gt;👁️&lt;/button&gt;
+          &lt;button class="<span class="code-annotation">action-btn btn-red</span>"&gt;🗑️&lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;</code></pre>
+
+      <div class="callout">
+        <div class="callout-title">💡 Bonnes Pratiques</div>
+        <div class="callout-content">
+          <strong>1.</strong> Toujours inclure une colonne "Actions" avec les boutons appropriés.<br>
+          <strong>2.</strong> Utiliser des badges pour les statuts dans les tables.<br>
+          <strong>3.</strong> Les tables doivent être responsives (scroll horizontal sur mobile).<br>
+          <strong>4.</strong> Limiter à 5-7 colonnes maximum pour la lisibilité.
+        </div>
+      </div>
+    </section>
+
+    <!-- NAVIGATION -->
+    <section id="navigation">
+      <h2>🧭 Composant : Navigation</h2>
+      <p>RuralGo utilise trois systèmes de navigation distincts, chacun adapté à un contexte spécifique.</p>
+
+      <div class="info-box">
+        <div class="info-box-title">📁 Fichier CSS</div>
+        <div class="info-box-content"><code>css/components/navigation.css</code></div>
+      </div>
+
+      <h3>📋 Props & Variantes</h3>
+      <table class="props-table">
+        <thead><tr><th>Composant</th><th>Classe</th><th>Contexte d'Usage</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Sidebar</strong></td><td><span class="prop-name">.admin-side</span></td><td>Admin, Commerce</td><td>Navigation verticale persistante à gauche</td></tr>
+          <tr><td><strong>Tabs</strong></td><td><span class="prop-name">.tab-btn</span></td><td>Admin (horizontal), Commerce (inventaire)</td><td>Onglets pour basculer entre sous-sections</td></tr>
+          <tr><td><strong>Header Nav</strong></td><td><span class="prop-name">.nav-menus</span></td><td>Global (toutes pages)</td><td>Navigation horizontale dans le header</td></tr>
+          <tr><td><strong>Category Pills</strong></td><td><span class="prop-name">.category-pill</span></td><td>Client (filtrage produits)</td><td>Filtres horizontaux scrollables</td></tr>
+        </tbody>
+      </table>
+
+      <h3>🎨 1. Navigation Latérale (Sidebar)</h3>
+      <p>Utilisée dans les dashboards Admin et Commerce pour une navigation persistante entre sections principales.</p>
+
+      <div class="component-card">
+        <h4>Exemple Visuel</h4>
+        <div class="nav-demo" style="flex-direction: column; max-width: 250px;">
+          <div class="nav-item active">📊 Tableau de bord</div>
+          <div class="nav-item">📦 Commandes</div>
+          <div class="nav-item">🏪 Commerces</div>
+          <div class="nav-item">👥 Clients</div>
+          <div class="nav-item">🚗 Livreurs</div>
+          <div class="nav-item">⚙️ Paramètres</div>
+        </div>
+      </div>
+
+<pre><span class="code-label">Component: Sidebar Navigation</span><code>&lt;aside class="<span class="code-annotation">app-sidebar</span>"&gt;
+  &lt;nav class="<span class="code-annotation">admin-side</span>"&gt;
+    &lt;ul&gt;
+      &lt;li class="<span class="code-annotation">active</span>" onclick="adminTab('dashboard', this)"&gt;
+        📊 Tableau de bord
+      &lt;/li&gt;
+      &lt;li onclick="adminTab('orders', this)"&gt;
+        📦 Commandes
+      &lt;/li&gt;
+      &lt;li onclick="adminTab('stores', this)"&gt;
+        🏪 Commerces
+      &lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/nav&gt;
+&lt;/aside&gt;</code></pre>
+
+      <h3>🎨 2. Navigation par Onglets (Tabs)</h3>
+      <p>Utilisée pour basculer entre sous-sections d'une même page (ex: Produits/Catégories dans l'inventaire).</p>
+
+      <div class="component-card">
+        <h4>Exemple Visuel</h4>
+        <div class="tabs-demo">
+          <div class="tab-demo active">Dashboard</div>
+          <div class="tab-demo">Orders</div>
+          <div class="tab-demo">Settings</div>
+        </div>
+        <div style="padding: 1rem; background: #f8fafc; border-radius: 6px; font-size: 0.9rem; color: #6b7280;">
+          Contenu de l'onglet actif
+        </div>
+      </div>
+
+<pre><span class="code-label">Component: Tabs</span><code>&lt;!-- Tabs horizontaux (Admin) --&gt;
+&lt;div class="<span class="code-annotation">admin-tabs</span>"&gt;
+  &lt;button class="<span class="code-annotation">tab-btn active</span>" onclick="adminTab('dashboard', this)"&gt;
+    📊 Dashboard
+  &lt;/button&gt;
+  &lt;button class="<span class="code-annotation">tab-btn</span>" onclick="adminTab('orders', this)"&gt;
+    📦 Commandes
+  &lt;/button&gt;
+  &lt;button class="<span class="code-annotation">tab-btn</span>" onclick="adminTab('settings', this)"&gt;
+    ⚙️ Paramètres
+  &lt;/button&gt;
+&lt;/div&gt;</code></pre>
+
+      <h3>🎨 3. Navigation Horizontale (Header)</h3>
+      <p>Navigation principale présente sur toutes les pages, adaptée au rôle de l'utilisateur connecté.</p>
+
+      <div class="header-nav-demo">
+        <div class="header-nav-inner">
+          <div class="header-nav-logo">
+            <div class="header-nav-logo-icon">🚚</div>
+            <div class="header-nav-logo-text">
+              <div class="name">Rural<span>Go</span></div>
+              <div class="tagline">Livraison en milieu rural</div>
+            </div>
+          </div>
+          <div class="header-nav-menu">
+            <a href="#" class="active">Commerces</a>
+            <a href="#">Commandes</a>
+            <a href="#">Panier (0)</a>
+          </div>
+          <div class="header-nav-actions">
+            <div class="header-nav-bell">
+              🔔
+              <span class="header-nav-bell-badge">17</span>
+            </div>
+            <div class="header-nav-user">
+              <div class="header-nav-user-avatar">MA</div>
+              <div class="header-nav-user-info">
+                <div class="header-nav-user-name">marc andre clement</div>
+                <div class="header-nav-user-role">👤 CLIENT</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+<pre><span class="code-label">Component: Header Navigation</span><code>&lt;header style="<span class="code-annotation">position: fixed; top: 0; width: 100%; z-index: 10000</span>"&gt;
+  &lt;div class="<span class="code-annotation">nav-container</span>"&gt;
+    
+    &lt;!-- Logo (toujours visible) --&gt;
+    &lt;div class="<span class="code-annotation">logo</span>" onclick="goHome()"&gt;
+      &lt;div class="<span class="code-annotation">logo-icon</span>"&gt;🚚&lt;/div&gt;
+      &lt;div class="<span class="code-annotation">logo-text</span>"&gt;
+        &lt;div class="<span class="code-annotation">logo-name</span>"&gt;Rural&lt;span&gt;Go&lt;/span&gt;&lt;/div&gt;
+        &lt;div class="<span class="code-annotation">logo-tagline</span>"&gt;Livraison en milieu rural&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;!-- Navigation centrale (selon le rôle) --&gt;
+    &lt;nav id="<span class="code-annotation">nav-client</span>" style="display:none"&gt;
+      &lt;ul&gt;
+        &lt;li&gt;&lt;a onclick="showClientStores()"&gt;Commerces&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a onclick="showClientOrders()"&gt;Commandes&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a onclick="scrollToCart()"&gt;Panier (&lt;span id="<span class="code-annotation">cart-count</span>"&gt;0&lt;/span&gt;)&lt;/a&gt;&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/nav&gt;
+
+    &lt;!-- Actions (droite) --&gt;
+    &lt;div class="<span class="code-annotation">header-actions</span>"&gt;
+      &lt;div id="<span class="code-annotation">notif-bell-container</span>"&gt;🔔&lt;/div&gt;
+      &lt;div id="<span class="code-annotation">user-section</span>"&gt;
+        &lt;div id="<span class="code-annotation">user-menu-trigger</span>"&gt;
+          &lt;div class="<span class="code-annotation">user-avatar</span>"&gt;MA&lt;/div&gt;
+          &lt;div class="<span class="code-annotation">user-details</span>"&gt;
+            &lt;div class="<span class="code-annotation">user-name</span>"&gt;marc andre&lt;/div&gt;
+            &lt;span class="<span class="code-annotation">user-role</span>"&gt;👤 CLIENT&lt;/span&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+  &lt;/div&gt;
+&lt;/header&gt;</code></pre>
+
+      <div class="callout">
+        <div class="callout-title">💡 Bonnes Pratiques</div>
+        <div class="callout-content">
+          <strong>1.</strong> La <strong>Sidebar</strong> est réservée aux dashboards complexes (Admin, Commerce).<br>
+          <strong>2.</strong> Les <strong>Tabs</strong> sont pour les sous-sections d'une même page.<br>
+          <strong>3.</strong> La <strong>Header Nav</strong> change selon le rôle (client/store/driver/admin).<br>
+          <strong>4.</strong> Le header est <code>position: fixed</code> avec <code>z-index: 10000</code> pour rester toujours visible.
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARDS -->
+    <section id="dashboards">
+      <h2>📊 Dashboards par Utilisateur</h2>
+      <p>Chaque type d'utilisateur a un dashboard spécifique adapté à ses besoins. Les sections suivantes détaillent la structure et les composants de chaque dashboard.</p>
+
+      <div class="callout">
+        <div class="callout-title">💡 Architecture Commune</div>
+        <div class="callout-content">
+          Tous les dashboards suivent le même pattern : <strong>Page Banner</strong> (optionnel) → <strong>Page Header</strong> (titre + actions) → <strong>Page Body</strong> (contenu) → <strong>Page Footer</strong> (optionnel).
+        </div>
+      </div>
+    </section>
+
+    <!-- CLIENT DASHBOARD -->
+    <section id="client-dashboard">
+      <h2>👤 Client Dashboard</h2>
+      <p>Le dashboard client permet de parcourir les commerces, gérer le panier et suivre les commandes.</p>
+
+      <div class="dashboard-layout">
+        <div class="dashboard-header">
+          <span>[ LOGO ]</span>
+          <span>[ Commerces | Commandes | Panier ]</span>
+          <span>[ 🔔 ] [ 👤 Client ▼ ]</span>
+        </div>
+        <div class="dashboard-body">
+          <div class="dashboard-main">
+            <div class="visual-header" style="margin-bottom: 1rem;">
+              <div class="visual-header-info">
+                <h4>Commerces Partenaires</h4>
+                <p>Découvrez les meilleurs produits de votre région</p>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+              <div class="card-demo">
+                <div style="font-size: 2rem; text-align: center;">🏪</div>
+                <h4>Épicerie</h4>
+                <span class="badge badge-success">Ouvert</span>
+              </div>
+              <div class="card-demo">
+                <div style="font-size: 2rem; text-align: center;">🥖</div>
+                <h4>Boulangerie</h4>
+                <span class="badge badge-success">Ouvert</span>
+              </div>
+              <div class="card-demo">
+                <div style="font-size: 2rem; text-align: center;">🥩</div>
+                <h4>Boucherie</h4>
+                <span class="badge badge-warning">Ferme bientôt</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3>Sections du Dashboard Client</h3>
+      <table>
+        <thead><tr><th>Section</th><th>ID</th><th>Description</th><th>Composants Utilisés</th></tr></thead>
+        <tbody>
+          <tr><td>Liste des commerces</td><td><code>#stores-section</code></td><td>Grille de cartes de commerces avec filtres</td><td>Store Cards, Search Input, Category Filters</td></tr>
+          <tr><td>Détail commerce</td><td><code>#store-detail-section</code></td><td>Produits d'un commerce spécifique</td><td>Product Cards, Category Tabs, Add to Cart Button</td></tr>
+          <tr><td>Panier</td><td><code>#cart-section</code></td><td>Articles sélectionnés avec totaux</td><td>Cart Items, Quantity Controls, Delivery Fee Breakdown</td></tr>
+          <tr><td>Commandes</td><td><code>#client-orders-section</code></td><td>Historique et suivi des commandes</td><td>Order Cards, Status Badges, Tracking Timeline</td></tr>
+          <tr><td>Profil</td><td><code>#client-profile-section</code></td><td>Informations personnelles et solde</td><td>Profile Form, Wallet Display, Edit Button</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Composants Spécifiques au Client</h3>
+      <div class="component-grid">
+        <div class="component-card">
+          <h4>Cart Panier</h4>
+          <div class="card-demo">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+              <div style="font-size: 2rem;">🍎</div>
+              <div style="flex: 1;">
+                <strong>Pommes Bio</strong>
+                <div style="font-size: 0.85rem; color: #6b7280;">4.50 $ × 2</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <button class="btn btn-sm btn-outline">−</button>
+                <span>2</span>
+                <button class="btn btn-sm btn-outline">+</button>
+              </div>
+              <strong>9.00 $</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="component-card">
+          <h4>Order Tracking</h4>
+          <div class="card-demo">
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+              <div style="width: 40px; height: 40px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white;">✓</div>
+              <div>
+                <strong>Commande confirmée</strong>
+                <div style="font-size: 0.85rem; color: #6b7280;">Il y a 2 heures</div>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+              <div style="width: 40px; height: 40px; background: #f5a623; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white;">🚗</div>
+              <div>
+                <strong>En livraison</strong>
+                <div style="font-size: 0.85rem; color: #6b7280;">Livreur en route</div>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem; opacity: 0.5;">
+              <div style="width: 40px; height: 40px; background: #e5e7eb; border-radius: 50%; display: flex; align-items: center; justify-content: center;">📦</div>
+              <div>
+                <strong>Livré</strong>
+                <div style="font-size: 0.85rem; color: #6b7280;">En attente</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STORE DASHBOARD -->
+    <section id="store-dashboard">
+      <h2>🏪 Commerce Dashboard</h2>
+      <p>Le dashboard commerce permet de gérer l'inventaire, les commandes et les statistiques.</p>
+
+      <div class="dashboard-layout">
+        <div class="dashboard-header">
+          <span>[ LOGO ]</span>
+          <span>[ Mon Commerce | Inventaire | Commandes ]</span>
+          <span>[ 🔔 ] [ 🏪 Commerce ▼ ]</span>
+        </div>
+        <div class="dashboard-body">
+          <div class="dashboard-main">
+            <div class="visual-header" style="margin-bottom: 1rem;">
+              <div class="visual-header-info">
+                <h4>Tableau de Bord</h4>
+                <p>Vue d'ensemble de votre activité</p>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem;">
+              <div class="stat-card-demo"><div class="stat-label">Produits</div><div class="stat-value">45 / 50</div></div>
+              <div class="stat-card-demo"><div class="stat-label">Commandes</div><div class="stat-value">128</div></div>
+              <div class="stat-card-demo"><div class="stat-label">Revenus</div><div class="stat-value">3,450 $</div></div>
+            </div>
+            <h4 style="margin-bottom: 1rem;">Commandes Récentes</h4>
+            <div class="card-demo">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <strong>Commande #1234</strong>
+                <span class="badge badge-warning">À préparer</span>
+              </div>
+              <p style="font-size: 0.85rem; color: #6b7280;">👤 Jean Dupont • 3 articles</p>
+              <div style="margin-top: 0.5rem;">
+                <button class="btn btn-sm btn-success">✅ Confirmer</button>
+                <button class="btn btn-sm btn-outline">👁️ Détails</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3>Sections du Dashboard Commerce</h3>
+      <table>
+        <thead><tr><th>Section</th><th>ID</th><th>Description</th><th>Composants Utilisés</th></tr></thead>
+        <tbody>
+          <tr><td>Dashboard</td><td><code>#store-dashboard-section</code></td><td>Statistiques et commandes récentes</td><td>Stat Cards, Order Cards, Quick Actions</td></tr>
+          <tr><td>Inventaire</td><td><code>#store-inventory-section</code></td><td>Gestion des produits et catégories</td><td>Product Table, Category Tabs, Add/Edit Modals</td></tr>
+          <tr><td>Commandes</td><td><code>#store-orders-section</code></td><td>Liste des commandes reçues</td><td>Order Cards, Status Filters, Action Buttons</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Composants Spécifiques au Commerce</h3>
+      <div class="component-grid">
+        <div class="component-card">
+          <h4>Product Management Card</h4>
+          <div class="card-demo">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+              <div style="display: flex; gap: 1rem; align-items: center;">
+                <div style="font-size: 2rem;">🍎</div>
+                <div>
+                  <strong>Pommes Bio</strong>
+                  <div style="font-size: 0.85rem; color: #6b7280;">Catégorie: Fruits</div>
+                </div>
+              </div>
+              <span class="badge badge-success">Disponible</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem; border-top: 1px solid #e2e8f0;">
+              <strong style="color: #f5a623; font-size: 1.2rem;">4.50 $</strong>
+              <div>
+                <button class="btn btn-sm btn-outline">✏️ Modifier</button>
+                <button class="btn btn-sm btn-danger">🗑️</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="component-card">
+          <h4>Order Processing Card</h4>
+          <div class="card-demo">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+              <strong>Commande #1234</strong>
+              <span class="badge badge-warning">À préparer</span>
+            </div>
+            <div style="background: #f9fafb; padding: 0.75rem; border-radius: 6px; margin-bottom: 0.5rem;">
+              <div style="font-size: 0.85rem; margin-bottom: 0.25rem;">👤 <strong>Jean Dupont</strong></div>
+              <div style="font-size: 0.85rem; margin-bottom: 0.25rem;">📍 123 Rue Principale</div>
+              <div style="font-size: 0.85rem;">📞 (555) 123-4567</div>
+            </div>
+            <div style="margin-bottom: 0.5rem;">
+              <strong>Articles:</strong>
+              <ul style="margin: 0.5rem 0 0 1.5rem; font-size: 0.85rem;">
+                <li>2 × Pommes Bio (9.00 $)</li>
+                <li>1 × Pain Complet (3.50 $)</li>
+              </ul>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem; border-top: 1px solid #e2e8f0;">
+              <strong>Total: 12.50 $</strong>
+              <div>
+                <button class="btn btn-sm btn-success">✅ Confirmer</button>
+                <button class="btn btn-sm btn-outline">🖨️ Facture</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DRIVER DASHBOARD -->
+    <section id="driver-dashboard">
+      <h2>🚗 Livreur Dashboard</h2>
+      <p>Le dashboard livreur permet de gérer les livraisons, voir les gains et l'historique.</p>
+
+      <div class="dashboard-layout">
+        <div class="dashboard-header">
+          <span>[ LOGO ]</span>
+          <span>[ Tableau de bord | Historique ]</span>
+          <span>[ 🔔 ] [ 🚗 Livreur ▼ ]</span>
+        </div>
+        <div class="dashboard-body">
+          <div class="dashboard-main">
+            <div class="visual-header" style="margin-bottom: 1rem;">
+              <div class="visual-header-info">
+                <h4>Tableau de Bord Livreur</h4>
+                <p>Commandes disponibles et en cours</p>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem;">
+              <div class="stat-card-demo"><div class="stat-label">Livraisons aujourd'hui</div><div class="stat-value">8</div></div>
+              <div class="stat-card-demo"><div class="stat-label">Gains du jour</div><div class="stat-value">64.00 $</div></div>
+              <div class="stat-card-demo"><div class="stat-label">Total Livré</div><div class="stat-value">156</div></div>
+            </div>
+            <h4 style="margin-bottom: 1rem;">📦 Commandes Disponibles</h4>
+            <div class="card-demo">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <div>
+                  <strong>Commande #1234</strong>
+                  <div style="font-size: 0.85rem; color: #6b7280;">Épicerie du Coin</div>
+                </div>
+                <span class="badge" style="background: #fff7ed; color: #b45309;">+ 8.50 $</span>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.85rem; margin: 0.5rem 0;">
+                <div>📦 3 articles</div>
+                <div>💰 Total: 45.50 $</div>
+                <div>📍 5.2 km</div>
+                <div>🚗 Livraison: 8.50 $</div>
+              </div>
+              <div style="display: flex; gap: 0.5rem;">
+                <button class="btn btn-sm btn-success">✅ Accepter</button>
+                <button class="btn btn-sm btn-outline">👁️ Détails</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3>Sections du Dashboard Livreur</h3>
+      <table>
+        <thead><tr><th>Section</th><th>ID</th><th>Description</th><th>Composants Utilisés</th></tr></thead>
+        <tbody>
+          <tr><td>Dashboard</td><td><code>#driver-dashboard-section</code></td><td>Commandes disponibles et en cours</td><td>Stat Cards, Available Orders, Active Orders</td></tr>
+          <tr><td>Historique</td><td><code>#driver-history-section</code></td><td>Historique des livraisons et gains</td><td>History List, Earnings Summary, Date Filters</td></tr>
+          <tr><td>Détail Commande</td><td><code>#driver-order-detail-section</code></td><td>Informations complètes d'une livraison</td><td>Client Info, Navigation Button, Status Actions</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Composants Spécifiques au Livreur</h3>
+      <div class="component-grid">
+        <div class="component-card">
+          <h4>Available Order Card</h4>
+          <div class="card-demo">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+              <div>
+                <strong>Commande #1234</strong>
+                <div style="font-size: 0.85rem; color: #6b7280;">Épicerie du Coin</div>
+              </div>
+              <span class="badge" style="background: #fff7ed; color: #b45309; font-size: 1rem;">+ 8.50 $</span>
+            </div>
+            <div style="background: #f9fafb; padding: 0.75rem; border-radius: 6px; margin-bottom: 0.5rem;">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.85rem;">
+                <div>📦 <strong>3</strong> articles</div>
+                <div>💰 Total: <strong>45.50 $</strong></div>
+                <div>📍 Distance: <strong>5.2 km</strong></div>
+                <div>🚗 Livraison: <strong>8.50 $</strong></div>
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+              <button class="btn btn-sm btn-success" style="flex: 1;">✅ Accepter</button>
+              <button class="btn btn-sm btn-outline">👁️ Détails</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="component-card">
+          <h4>Active Delivery Card</h4>
+          <div class="card-demo" style="border-left: 4px solid #f5a623;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+              <strong>Commande #1234</strong>
+              <span class="badge badge-info">En cours</span>
+            </div>
+            <div style="background: #eff6ff; padding: 0.75rem; border-radius: 6px; margin-bottom: 0.5rem;">
+              <div style="font-size: 0.85rem; margin-bottom: 0.25rem;">👤 <strong>Jean Dupont</strong></div>
+              <div style="font-size: 0.85rem; margin-bottom: 0.25rem;">📍 123 Rue Principale</div>
+              <div style="font-size: 0.85rem;">📞 <a href="tel:5551234567" style="color: #0a1929;">(555) 123-4567</a></div>
+            </div>
+            <button class="btn btn-sm btn-primary" style="width: 100%;">🧭 Naviguer vers le client</button>
+            <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem;">
+              <button class="btn btn-sm btn-success" style="flex: 1;">📦 Récupérée</button>
+              <button class="btn btn-sm btn-outline">👁️ Détails</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN DASHBOARD -->
+    <section id="admin-dashboard">
+      <h2>⚙️ Admin Dashboard</h2>
+      <p>Le dashboard admin permet de gérer toute la plateforme : utilisateurs, commerces, commandes et paramètres.</p>
+
+      <div class="dashboard-layout">
+        <div class="dashboard-header">
+          <span>[ LOGO ]</span>
+          <span>[ 📊 Dashboard | 📦 Commandes | 🏪 Commerces | 👥 Clients | 🚗 Livreurs | ⚙️ Paramètres ]</span>
+          <span>[ 🔔 ] [ ⚙️ Admin ▼ ]</span>
+        </div>
+        <div class="dashboard-body">
+          <div class="dashboard-main">
+            <div class="visual-header" style="margin-bottom: 1rem;">
+              <div class="visual-header-info">
+                <h4>Tableau de Bord Global</h4>
+                <p>Statistiques en temps réel</p>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem;">
+              <div class="stat-card-demo"><div class="stat-label">Revenus</div><div class="stat-value">12,450 $</div></div>
+              <div class="stat-card-demo"><div class="stat-label">Commandes</div><div class="stat-value">156</div></div>
+              <div class="stat-card-demo"><div class="stat-label">Commerces</div><div class="stat-value">45</div></div>
+              <div class="stat-card-demo"><div class="stat-label">En attente</div><div class="stat-value">8</div></div>
+            </div>
+            <h4 style="margin-bottom: 1rem;">Commandes Récentes</h4>
+            <table>
+              <thead><tr><th>ID</th><th>Client</th><th>Commerce</th><th>Statut</th><th>Total</th></tr></thead>
+              <tbody>
+                <tr><td>#1234</td><td>Jean Dupont</td><td>Épicerie du Coin</td><td><span class="badge badge-success">Livré</span></td><td>45.50 $</td></tr>
+                <tr><td>#1235</td><td>Marie Martin</td><td>Boulangerie</td><td><span class="badge badge-warning">En cours</span></td><td>23.00 $</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <h3>Sections du Dashboard Admin</h3>
+      <table>
+        <thead><tr><th>Section</th><th>ID</th><th>Description</th><th>Composants Utilisés</th></tr></thead>
+        <tbody>
+          <tr><td>Dashboard</td><td><code>#admin-dashboard</code></td><td>Vue d'ensemble de la plateforme</td><td>Stat Cards, Recent Orders Table, Charts</td></tr>
+          <tr><td>Commandes</td><td><code>#admin-orders</code></td><td>Gestion de toutes les commandes</td><td>Orders Table, Status Filters, Assign Driver Modal</td></tr>
+          <tr><td>Commerces</td><td><code>#admin-stores</code></td><td>Gestion des commerces actifs</td><td>Stores Table, Add/Edit Modal, Forfait Management</td></tr>
+          <tr><td>Demandes</td><td><code>#admin-pending-stores</code></td><td>Approbation des nouveaux commerces</td><td>Pending Store Cards, Approve/Reject Buttons</td></tr>
+          <tr><td>Clients</td><td><code>#admin-clients</code></td><td>Base de données clients</td><td>Clients Table, Edit Modal, Delete Confirmation</td></tr>
+          <tr><td>Livreurs</td><td><code>#admin-drivers</code></td><td>Gestion des livreurs</td><td>Drivers Table, Approve/Reject, Edit Modal</td></tr>
+          <tr><td>Paramètres</td><td><code>#admin-settings</code></td><td>Configuration de la plateforme</td><td>Settings Form, Save Button, Platform Variables</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Composants Spécifiques à l'Admin</h3>
+      <div class="component-grid">
+        <div class="component-card">
+          <h4>Admin Stats Grid</h4>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+            <div class="stat-card-demo">
+              <div class="stat-label">Revenus du mois</div>
+              <div class="stat-value">12,450 $</div>
+              <div style="font-size: 0.75rem; color: #10b981; margin-top: 0.25rem;">↑ 12% vs mois dernier</div>
+            </div>
+            <div class="stat-card-demo">
+              <div class="stat-label">Commandes actives</div>
+              <div class="stat-value">23</div>
+              <div style="font-size: 0.75rem; color: #f5a623; margin-top: 0.25rem;">8 en attente</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="component-card">
+          <h4>Pending Store Approval Card</h4>
+          <div class="card-demo">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+              <div>
+                <h4 style="margin-bottom: 0.25rem;">🏪 Nouveau Commerce</h4>
+                <div style="font-size: 0.85rem; color: #6b7280;">Propriétaire: Jean Dupont</div>
+              </div>
+              <span class="badge badge-warning">En attente</span>
+            </div>
+            <div style="background: #f9fafb; padding: 0.75rem; border-radius: 6px; margin-bottom: 0.5rem; font-size: 0.85rem;">
+              <div style="margin-bottom: 0.25rem;">📧 jean@email.com</div>
+              <div style="margin-bottom: 0.25rem;">📞 (555) 123-4567</div>
+              <div>📍 123 Rue Principale, Maniwaki</div>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+              <button class="btn btn-sm btn-success" style="flex: 1;">✅ Approuver</button>
+              <button class="btn btn-sm btn-danger">❌ Refuser</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="component-card">
+          <h4>Settings Form</h4>
+          <div class="form-demo">
+            <label>Frais de base de livraison ($)</label>
+            <input type="number" value="7.00" step="0.50">
+          </div>
+          <div class="form-demo">
+            <label>Prix par km ($)</label>
+            <input type="number" value="1.00" step="0.10">
+          </div>
+          <div class="form-demo">
+            <label>Taux de taxes</label>
+            <input type="number" value="0.14975" step="0.00001">
+          </div>
+          <div class="form-demo">
+            <label>Commission livreur (20% = 0.20)</label>
+            <input type="number" value="0.20" step="0.05">
+          </div>
+          <button class="btn btn-primary">💾 Enregistrer les paramètres</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==========================================
+    // ACTIVE STATE NAVIGATION
+    // ==========================================
+    const sections = document.querySelectorAll('section');
+    const navLinks = document.querySelectorAll('.sidebar nav a');
+
+    function updateActiveLink() {
+      let current = '';
+      const scrollPos = window.scrollY + 150;
+
+      sections.forEach(section => {
+        const sectionTop = section.offsetTop;
+        const sectionHeight = section.offsetHeight;
+        if (scrollPos >= sectionTop && scrollPos < sectionTop + sectionHeight) {
+          current = section.getAttribute('id');
+        }
+      });
+
+      navLinks.forEach(link => {
+        link.classList.remove('active');
+        const href = link.getAttribute('href');
+        if (href && href.includes(current)) {
+          link.classList.add('active');
+        }
+      });
+    }
+
+    window.addEventListener('scroll', updateActiveLink);
+    window.addEventListener('load', updateActiveLink);
+
+    navLinks.forEach(link => {
+      link.addEventListener('click', function(e) {
+        const href = this.getAttribute('href');
+        if (href && href.startsWith('#')) {
+          e.preventDefault();
+          const target = document.querySelector(href);
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+      });
+    });
+
+    // ==========================================
+    // SPACING CONTROLS (INTERACTIVE DEMO)
+    // ==========================================
+    const gapControl = document.getElementById('gap-control');
+    const paddingControl = document.getElementById('padding-control');
+    const gapValue = document.getElementById('gap-value');
+    const paddingValue = document.getElementById('padding-value');
+    const spacingDemo = document.getElementById('spacing-demo');
+
+    if (gapControl && paddingControl) {
+      gapControl.addEventListener('input', (e) => {
+        const val = e.target.value;
+        gapValue.textContent = `${val}rem (${val * 16}px)`;
+        const boxes = spacingDemo.querySelectorAll('.spacing-box');
+        boxes.forEach((box, index) => {
+          if (index < boxes.length - 1) {
+            box.style.marginBottom = `${val}rem`;
+          }
+        });
+      });
+
+      paddingControl.addEventListener('input', (e) => {
+        const val = e.target.value;
+        paddingValue.textContent = `${val}rem (${val * 16}px)`;
+        const boxes = spacingDemo.querySelectorAll('.spacing-box');
+        boxes.forEach(box => {
+          box.style.padding = `${val}rem`;
+        });
+      });
+    }
+  </script>
+</body>
+</html>

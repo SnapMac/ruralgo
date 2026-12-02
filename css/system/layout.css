@@ -1,101 +1,15 @@
 /* ==========================================
-   📐 SYSTÈME DE LAYOUT STANDARDISÉ
-   ==========================================
-   Structure commune à tous les rôles :
-   - Header (fixe en haut)
-   - Sidebar (optionnelle, à gauche)
-   - Main Content (zone principale)
-   - Footer (optionnel, en bas)
+   📐 STANDARD PAGE LAYOUT
+   Structure unifiée pour toutes les pages
    ========================================== */
 
-/* ==========================================
-   1. CONTENEUR PRINCIPAL
-   ========================================== */
-.app-container {
+/* Conteneur principal d'une page/écran */
+.page-container {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  background: var(--color-bg);
-}
-
-/* ==========================================
-   2. LAYOUT AVEC SIDEBAR (Admin, Store, Driver)
-   ========================================== */
-.layout-with-sidebar {
-  display: grid;
-  grid-template-columns: 260px 1fr;
-  grid-template-rows: auto 1fr auto;
-  grid-template-areas:
-    "header header"
-    "sidebar main"
-    "footer footer";
-  min-height: 100vh;
-}
-
-.layout-with-sidebar .app-header {
-  grid-area: header;
-}
-
-.layout-with-sidebar .app-sidebar {
-  grid-area: sidebar;
-  background: var(--color-white);
-  border-right: 1px solid var(--color-border);
-  padding: var(--space-lg);
-  overflow-y: auto;
-  height: calc(100vh - 80px);
-  position: sticky;
-  top: 80px;
-}
-
-.layout-with-sidebar .app-main {
-  grid-area: main;
-  padding: var(--space-xl);
-  overflow-y: auto;
-}
-
-.layout-with-sidebar .app-footer {
-  grid-area: footer;
-}
-
-/* ==========================================
-   3. LAYOUT SANS SIDEBAR (Client, Landing)
-   ========================================== */
-.layout-full-width {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  grid-template-areas:
-    "header"
-    "main"
-    "footer";
-  min-height: 100vh;
-}
-
-.layout-full-width .app-header {
-  grid-area: header;
-}
-
-.layout-full-width .app-main {
-  grid-area: main;
-  padding: var(--space-xl);
-  max-width: 1400px;
-  margin: 0 auto;
-  width: 100%;
-}
-
-.layout-full-width .app-footer {
-  grid-area: footer;
-}
-
-/* ==========================================
-   4. SYSTÈME DE VUES (SPA)
-   ========================================== */
-.view {
-  display: none;
+  min-height: calc(100vh - 100px);
+  gap: var(--space-lg);
   animation: fadeIn 0.3s ease;
-}
-
-.view.active {
-  display: block;
 }
 
 @keyframes fadeIn {
@@ -104,35 +18,387 @@
 }
 
 /* ==========================================
-   5. SECTIONS INTERNES
+   📏 ALIGNEMENT SECTIONS AVEC HEADER/FOOTER
    ========================================== */
-.section {
-  background: var(--color-white);
-  border-radius: var(--radius-lg);
-  padding: var(--space-xl);
-  margin-bottom: var(--space-xl);
-  box-shadow: var(--shadow-sm);
+
+/* Classe utilitaire pour aligner une section */
+.page-container-aligned {
+  max-width: 1400px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+  padding-left: var(--space-xl);
+  padding-right: var(--space-xl);
+  box-sizing: border-box;
 }
 
-.section-header {
+/* ✅ Composants alignés à 1400px (header, body, footer) */
+.page-header,
+.page-body,
+.page-footer {
+  max-width: 1400px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ==========================================
+   🖼️ PAGE BANNER - PLEINE LARGEUR
+   ========================================== */
+.page-banner {
+  width: 100%;
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
+  overflow: hidden;
+  border-radius: 0; /* Retirer les coins arrondis pour le full-width */
+}
+
+/* Contenu interne du banner aligné à 1400px */
+.page-banner-content {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding-left: var(--space-xl);
+  padding-right: var(--space-xl);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+
+/* ==========================================
+   🖼️ PAGE BANNER HERO (Style Landing Page)
+   ==========================================
+   Bannière réutilisable avec gradient,
+   floating icons et hero badge.
+   ========================================== */
+
+.page-banner.page-banner-hero {
+  background: linear-gradient(135deg, #2a4161 0%, #666666 100%);
+  color: var(--color-white);
+  padding: 3.5rem var(--space-md) 4.5rem;
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Badge hero en haut */
+.page-banner-hero .hero-badge {
+  background: rgba(255, 255, 255, 0.15);
+  padding: 0.4rem var(--space-md);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  display: inline-block;
+  margin-bottom: var(--space-md);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Titre principal */
+.page-banner-hero h1 {
+  font-size: var(--font-size-5xl);
+  margin: 0 0 var(--space-sm) 0;
+  font-weight: var(--font-weight-extrabold);
+  letter-spacing: -0.5px;
+  color: var(--color-white);
+}
+
+/* Sous-titre */
+.page-banner-hero .hero-subtitle {
+  font-size: var(--font-size-xl);
+  opacity: 0.9;
+  margin-bottom: var(--space-xl);
+  line-height: 1.6;
+  max-width: 500px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Actions (boutons) */
+.page-banner-hero .hero-actions {
+  display: flex;
+  gap: var(--space-md);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Floating icons décoratifs */
+.page-banner-hero .hero-decoration {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.page-banner-hero .floating-icon {
+  position: absolute;
+  font-size: 3.5rem;
+  opacity: 0.08;
+  animation: float 6s ease-in-out infinite;
+}
+
+.page-banner-hero .floating-icon.icon-1 {
+  top: 15%;
+  left: 8%;
+}
+
+.page-banner-hero .floating-icon.icon-2 {
+  bottom: 20%;
+  right: 8%;
+  animation-delay: 2s;
+}
+
+.page-banner-hero .floating-icon.icon-3 {
+  top: 20%;
+  right: 15%;
+  animation-delay: 4s;
+}
+
+/* Le contenu doit être au-dessus des icônes */
+.page-banner-hero .page-banner-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* ==========================================
+   🎨 VARIANTES DE COULEUR PAR RÔLE
+   ========================================== */
+
+/* Client - Bleu/Vert nature */
+.page-banner-hero.page-banner-client {
+  background: linear-gradient(135deg, #2a4161 0%, #666666 100%);
+}
+
+/* Commerce - Orange/Chaleur */
+.page-banner-hero.page-banner-store {
+  background: linear-gradient(135deg, #0a1929 0%, #f5a623 100%);
+}
+
+/* Livreur - Bleu dynamique */
+.page-banner-hero.page-banner-driver {
+  background: linear-gradient(135deg, #1e3a5f 0%, #3b82f6 100%);
+}
+
+/* Admin - Violet/Professionnel */
+.page-banner-hero.page-banner-admin {
+  background: linear-gradient(135deg, #0a1929 0%, #5b21b6 100%);
+}
+
+/* ==========================================
+   📱 RESPONSIVE
+   ========================================== */
+@media (max-width: 768px) {
+  .page-banner-hero {
+    padding: 2.5rem var(--space-md) 3rem;
+    min-height: 220px;
+  }
+
+  .page-banner-hero h1 {
+    font-size: var(--font-size-4xl);
+  }
+
+  .page-banner-hero .hero-subtitle {
+    font-size: var(--font-size-lg);
+  }
+
+  .page-banner-hero .floating-icon {
+    font-size: 2.5rem;
+  }
+}
+
+/* Ajuster le padding pour correspondre au header/footer */
+.page-header {
+  padding-left: var(--space-xl);
+  padding-right: var(--space-xl);
+}
+
+.page-body {
+  padding-left: var(--space-xl);
+  padding-right: var(--space-xl);
+}
+
+.page-footer {
+  padding-left: var(--space-xl);
+  padding-right: var(--space-xl);
+}
+
+/* ==========================================
+   📱 RESPONSIVE
+   ========================================== */
+@media (max-width: 768px) {
+  .page-header,
+  .page-body,
+  .page-footer {
+    padding-left: var(--space-md);
+    padding-right: var(--space-md);
+  }
+
+  .page-container-aligned {
+    padding-left: var(--space-md);
+    padding-right: var(--space-md);
+  }
+
+  .page-banner-content {
+    padding-left: var(--space-md);
+    padding-right: var(--space-md);
+  }
+}
+
+
+/* ==========================================
+   1. PAGE BANNER (Visuel - Optionnel)
+   ========================================== */
+.page-banner {
+  width: 100%;
+  min-height: 180px;
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-light) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-md);
+}
+
+.page-banner.page-banner-image {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.page-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 1;
+}
+
+.page-banner-content {
+  position: relative;
+  z-index: 2;
+  color: var(--color-white);
+  text-align: center;
+  padding: var(--space-xl);
+  max-width: 800px;
+}
+
+.page-banner-title {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-extrabold);
+  margin-bottom: var(--space-sm);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.page-banner-subtitle {
+  font-size: var(--font-size-lg);
+  opacity: 0.95;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.page-banner.page-banner-compact {
+  min-height: 120px;
+}
+
+/* ==========================================
+   2. PAGE HEADER (Contexte - Recommandé)
+   ========================================== */
+.page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--space-lg);
-  padding-bottom: var(--space-md);
-  border-bottom: 2px solid var(--color-border-light);
+  background: var(--color-white);
+  padding: var(--space-lg) var(--space-xl);
+  box-shadow: var(--shadow-sm);
+  border-left: 4px solid var(--color-accent);
+  flex-wrap: wrap;
+  gap: var(--space-md);
 }
 
-.section-title {
+.page-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.page-title {
   font-size: var(--font-size-2xl);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-primary);
+  margin: 0;
 }
 
-.section-subtitle {
+.page-subtitle {
   font-size: var(--font-size-base);
   color: var(--color-text-secondary);
-  margin-top: 0.25rem;
+  margin: 0;
+}
+
+.page-header-actions {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+/* ==========================================
+   3. PAGE BODY (Contenu - Obligatoire)
+   ========================================== */
+.page-body {
+  flex: 1;
+  background: var(--color-white);
+  padding: var(--space-xl);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.content-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-lg);
+}
+
+/* ==========================================
+   4. PAGE FOOTER (Navigation - Optionnel)
+   ========================================== */
+.page-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--color-white);
+  padding: var(--space-md) var(--space-xl);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border-top: 4px solid var(--color-border);
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.page-footer-info {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.page-footer-actions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+/* ==========================================
+   5. SYSTÈME DE VUES (SPA)
+   ========================================== */
+.view {
+  display: none;
+}
+
+.view.active {
+  display: block;
 }
 
 /* ==========================================
@@ -184,54 +450,33 @@
   color: var(--color-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-sm);
 }
 
 .stat-card-value {
   font-size: var(--font-size-3xl);
-  font-weight: 800;
+  font-weight: var(--font-weight-extrabold);
   color: var(--color-primary);
 }
 
 .stat-card-trend {
   font-size: var(--font-size-sm);
-  margin-top: 0.5rem;
+  margin-top: var(--space-sm);
 }
 
 .stat-card-trend.up { color: var(--color-success); }
 .stat-card-trend.down { color: var(--color-error); }
 
 /* ==========================================
-   8. TABLEAUX STANDARD
+   8. CONTENEUR GLOBAL
    ========================================== */
-.data-table {
+.container {
   width: 100%;
-  border-collapse: collapse;
-  background: var(--color-white);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
-}
-
-.data-table thead {
-  background: var(--color-bg);
-}
-
-.data-table th {
-  padding: var(--space-md);
-  text-align: left;
-  font-weight: 600;
-  color: var(--color-primary);
-  border-bottom: 2px solid var(--color-border);
-}
-
-.data-table td {
-  padding: var(--space-md);
-  border-bottom: 1px solid var(--color-border-light);
-}
-
-.data-table tbody tr:hover {
-  background: var(--color-bg);
+  max-width: 1400px;
+  margin: 0 auto;
+  padding-left: var(--space-xl);
+  padding-right: var(--space-xl);
+  box-sizing: border-box;
 }
 
 /* ==========================================
@@ -251,7 +496,7 @@
 
 .empty-state-title {
   font-size: var(--font-size-xl);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   margin-bottom: var(--space-sm);
   color: var(--color-text);
 }
@@ -265,198 +510,37 @@
    10. RESPONSIVE
    ========================================== */
 @media (max-width: 1024px) {
-  .layout-with-sidebar {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "header"
-      "main"
-      "footer";
+  .grid-2, .grid-3, .grid-4 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  body {
+    padding-top: 80px;
   }
 
-  .layout-with-sidebar .app-sidebar {
-    display: none; /* Ou transformer en drawer */
+  .page-header, .page-footer {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .page-header-actions, .page-footer-actions {
+    justify-content: center;
+    width: 100%;
   }
 
   .grid-2, .grid-3, .grid-4 {
     grid-template-columns: 1fr;
   }
-}
 
-@media (max-width: 768px) {
-  .layout-full-width .app-main {
-    padding: var(--space-md);
+  .page-banner-title {
+    font-size: var(--font-size-2xl);
   }
 
-  .section {
-    padding: var(--space-md);
+  .container {
+    padding-left: var(--space-md);
+    padding-right: var(--space-md);
   }
-}
-
-
-/* ==========================================
-   📐 STANDARD PAGE LAYOUT SYSTEM
-   ========================================== */
-
-/* Main Container for a "Screen" */
-.page-container {
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100vh - 100px);
-  gap: var(--space-lg);
-  animation: fadeIn 0.3s ease;
-}
-
-/* 1. Content Banner (Context & Actions) */
-.page-banner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: var(--color-white);
-  padding: var(--space-lg) var(--space-xl);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  flex-wrap: wrap;
-  gap: var(--space-md);
-}
-
-.page-banner-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.page-title {
-  font-size: var(--font-size-2xl);
-  font-weight: 700;
-  color: var(--color-primary);
-  margin: 0;
-}
-
-.page-subtitle {
-  font-size: var(--font-size-base);
-  color: var(--color-text-secondary);
-  margin: 0;
-}
-
-.page-banner-actions {
-  display: flex;
-  gap: var(--space-sm);
-  align-items: center;
-}
-
-/* 2. Content Body (Core Data) */
-.page-body {
-  flex: 1;
-  background: var(--color-white);
-  padding: var(--space-xl);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-}
-
-/* 3. Content Footer (Summary & Nav) */
-.page-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: var(--color-white);
-  padding: var(--space-md) var(--space-xl);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  border-top: 1px solid var(--color-border);
-  flex-wrap: wrap;
-  gap: var(--space-md);
-}
-
-.page-footer-info {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-}
-
-.page-footer-actions {
-  display: flex;
-  gap: var(--space-sm);
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .page-banner, .page-footer {
-    flex-direction: column;
-    align-items: stretch;
-    text-align: center;
-  }
-  .page-banner-actions, .page-footer-actions {
-    justify-content: center;
-    width: 100%;
-  }
-}
-
-
-/* ==========================================
-   📑 HORIZONTAL ADMIN TABS
-   ========================================== */
-
-/* Stack title and tabs on mobile, side-by-side on desktop */
-.admin-tabs-header {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1rem;
-  border-left: none; /* Remove the accent border for tabs */
-  border-bottom: 4px solid var(--color-accent);
-}
-
-@media (min-width: 768px) {
-  .admin-tabs-header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
-/* Tabs Container */
-.admin-tabs {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  width: 100%;
-  overflow-x: auto; /* Allows scrolling on very small screens */
-  padding-bottom: 4px;
-}
-
-@media (min-width: 768px) {
-  .admin-tabs {
-    width: auto;
-  }
-}
-
-/* Individual Tab Button */
-.tab-btn {
-  background: transparent;
-  border: none;
-  padding: 0.6rem 1.2rem;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-weight: 600;
-  font-size: var(--font-size-base);
-  color: var(--color-text-secondary);
-  transition: all var(--transition-fast);
-  white-space: nowrap;
-}
-
-.tab-btn:hover {
-  background: var(--color-border-light);
-  color: var(--color-primary);
-}
-
-/* Active Tab State */
-.tab-btn.active {
-  background: var(--color-primary);
-  color: var(--color-white);
-  box-shadow: var(--shadow-sm);
-}
-
-/* Ensure inner admin sections don't double up padding */
-.app-main .admin-section.page-container {
-  padding: 0;
-  background: transparent;
-  box-shadow: none;
 }

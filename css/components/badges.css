@@ -2,39 +2,105 @@
    🏷️ BADGES & STATUTS
    ========================================== */
 
+/* Badge de base */
 .badge {
-  padding: 0.2rem 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-md);
   border-radius: var(--radius-full);
   font-size: var(--font-size-sm);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
 }
 
-.badge-green {
+/* ==========================================
+   BADGES DE STATUT
+   ========================================== */
+
+.badge-success {
   background: var(--color-success-bg);
   color: var(--color-success-text);
 }
 
-.badge-red {
-  background: var(--color-error-bg);
-  color: var(--color-error-text);
-}
-
-.badge-yellow {
+.badge-warning {
   background: var(--color-warning-bg);
   color: var(--color-warning-text);
 }
 
-.badge-blue {
+.badge-error {
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+}
+
+.badge-info {
   background: var(--color-info-bg);
   color: var(--color-info-text);
 }
 
-/* Badges de statut */
+.badge-purple {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.badge-gray {
+  background: var(--color-border-light);
+  color: var(--color-text-secondary);
+}
+
+/* ==========================================
+   BADGES DE RÔLE
+   ========================================== */
+
+.badge-role-client {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.badge-role-store {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge-role-driver {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.badge-role-admin {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+/* ==========================================
+   BADGES DE NOTIFICATION
+   ========================================== */
+
+.badge-notification {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-xs);
+  border-radius: var(--radius-circle);
+}
+
+.badge-notification.badge-error {
+  background: var(--color-error);
+  color: var(--color-white);
+}
+
+/* ==========================================
+   BADGES DE STATUT DE COMMANDE (Compatibilité)
+   ========================================== */
+
 .status-badge {
   display: inline-block;
-  padding: 0.4rem 1rem;
+  padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-full);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
   font-size: var(--font-size-base);
 }
 
@@ -76,4 +142,14 @@
 .status-cancelled {
   background: var(--color-error-bg);
   color: var(--color-error-text);
+}
+
+.status-active {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.status-completed {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
 }

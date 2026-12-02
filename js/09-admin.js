@@ -50,18 +50,18 @@ if (typeof window.platformSettings === 'undefined') {
 function adminTab(tabName, btnElement) {
   console.log("📑 [ADMIN] Onglet demandé :", tabName);
 
- // 1. ✅ Gérer l'état actif des NOUVEAUX boutons (.tab-btn)
+  // 1. Gérer l'état actif des tabs
   const tabButtons = document.querySelectorAll('.tab-btn');
   tabButtons.forEach(btn => btn.classList.remove('active'));
   
   if (btnElement) {
     btnElement.classList.add('active');
   } else if (tabButtons.length > 0) {
-    tabButtons[0].classList.add('active'); // Fallback
+    tabButtons[0].classList.add('active');
   }
 
-  // 2. ✅ Cacher toutes les sections admin (variable déclarée localement)
-  const allSections = document.querySelectorAll('.admin-main > div, .admin-section');
+  // 2. Cacher toutes les sections admin
+  const allSections = document.querySelectorAll('.admin-section');
   allSections.forEach(section => { 
     section.style.display = 'none'; 
   });
@@ -71,8 +71,6 @@ function adminTab(tabName, btnElement) {
   if (targetSection) {
     targetSection.style.display = 'block';
     console.log("✅ [ADMIN] Section affichée : admin-" + tabName);
-  } else {
-    console.warn("⚠️ [ADMIN] Section introuvable : admin-" + tabName);
   }
 
   // 4. Charger les données spécifiques à l'onglet
@@ -94,12 +92,6 @@ function adminTab(tabName, btnElement) {
       break;
     case 'clients':
       if (typeof renderAdminClients === 'function') renderAdminClients();
-      break;
-    case 'categories':
-      if (typeof renderAdminCategories === 'function') renderAdminCategories();
-      break;
-    case 'products':
-      if (typeof renderAdminProducts === 'function') renderAdminProducts();
       break;
     case 'settings':
       if (typeof loadPlatformSettings === 'function') loadPlatformSettings();

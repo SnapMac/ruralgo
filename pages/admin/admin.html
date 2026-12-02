@@ -2,40 +2,84 @@
    ⚙️ VUE ADMIN (LAYOUT HORIZONTAL TABS)
    ========================================== -->
 <div id="view-admin" class="view page-container">
-  
-  <!-- 1. TOP NAVIGATION TABS -->
-  <header class="page-banner admin-tabs-header">
-    <div class="page-banner-info">
-      <h1 class="page-title">Administration</h1>
-      <p class="page-subtitle">Gestion globale de la plateforme</p>
-    </div>
-    <div class="admin-tabs">
-      <button class="tab-btn active" onclick="adminTab('dashboard', this)">📊 Tableau de bord</button>
-      <button class="tab-btn" onclick="adminTab('orders', this)">📦 Commandes</button>
-      <button class="tab-btn" onclick="adminTab('stores', this)">🏪 Commerces</button>
-      <button class="tab-btn" onclick="adminTab('pending-stores', this)">⏳ Demandes</button>
-      <button class="tab-btn" onclick="adminTab('clients', this)">👥 Clients</button>
-      <button class="tab-btn" onclick="adminTab('drivers', this)">🚗 Livreurs</button>
-      <button class="tab-btn" onclick="adminTab('settings', this)">⚙️ Paramètres</button>
-    </div>
-  </header>
 
-  <!-- 2. MAIN CONTENT AREA -->
+
+  <!-- MAIN CONTENT AREA -->
   <main class="app-main">
 
     <!-- Dashboard -->
     <div id="admin-dashboard" class="admin-section page-container">
-      <header class="page-banner">
-        <div class="page-banner-info">
-          <h2 class="page-title">Vue d'ensemble</h2>
+      <!-- Bannière Admin -->
+      <div class="page-banner page-banner-hero page-banner-admin">
+        <div class="hero-decoration">
+          <div class="floating-icon icon-1">⚙️</div>
+          <div class="floating-icon icon-2">👥</div>
+          <div class="floating-icon icon-3">📈</div>
+        </div>
+        <div class="page-banner-content">
+          <span class="hero-badge">⚙️ Administration</span>
+          <h1>Tableau de Bord Global 👋</h1>
+          <p class="hero-subtitle">Supervisez la plateforme, gérez les utilisateurs et consultez les statistiques.</p>
+          <div class="hero-actions">
+            <button class="btn-primary-hero"
+              onclick="adminTab('dashboard', document.querySelector('.admin-side li'))">📊 Vue d'ensemble</button>
+            <button class="btn-secondary-hero"
+              onclick="adminTab('orders', document.querySelectorAll('.admin-side li')[1])">📦 Commandes</button>
+          </div>
+        </div>
+      </div>
+      <header class="page-header">
+        <div class="page-header-info">
+          <h2 class="page-title">Administration</h2>
+          <p class="page-subtitle">Gestion globale de la plateforme</p>
+        </div>
+        <!-- ✅ NOUVEAU STYLE - Tabs Admin -->
+        <div class="admin-tabs">
+          <button class="tab-btn active" onclick="adminTab('dashboard', this)">
+            <span class="tab-icon">📊</span>
+            Tableau de bord
+          </button>
+          <button class="tab-btn" onclick="adminTab('orders', this)">
+            <span class="tab-icon">📦</span>
+            Commandes
+            <span class="tab-badge">8</span>
+          </button>
+          <button class="tab-btn" onclick="adminTab('stores', this)">
+            <span class="tab-icon">🏪</span>
+            Commerces
+          </button>
+          <button class="tab-btn" onclick="adminTab('clients', this)">
+            <span class="tab-icon">👥</span>
+            Clients
+          </button>
+          <button class="tab-btn" onclick="adminTab('drivers', this)">
+            <span class="tab-icon">🚗</span>
+            Livreurs
+          </button>
+          <button class="tab-btn" onclick="adminTab('settings', this)">
+            <span class="tab-icon">⚙️</span>
+            Paramètres
+          </button>
         </div>
       </header>
       <main class="page-body">
         <div class="content-grid" style="margin-bottom: 2rem;">
-          <div class="stat-card"><div class="stat-card-label">Revenus</div><div class="stat-card-value" id="stat-revenue">0 $</div></div>
-          <div class="stat-card"><div class="stat-card-label">Commandes</div><div class="stat-card-value" id="stat-orders">0</div></div>
-          <div class="stat-card"><div class="stat-card-label">Commerces</div><div class="stat-card-value" id="stat-stores">0</div></div>
-          <div class="stat-card"><div class="stat-card-label">En attente</div><div class="stat-card-value" id="stat-pending">0</div></div>
+          <div class="stat-card">
+            <div class="stat-card-label">Revenus</div>
+            <div class="stat-card-value" id="stat-revenue">0 $</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-label">Commandes</div>
+            <div class="stat-card-value" id="stat-orders">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-label">Commerces</div>
+            <div class="stat-card-value" id="stat-stores">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-label">En attente</div>
+            <div class="stat-card-value" id="stat-pending">0</div>
+          </div>
         </div>
         <h3 style="margin-bottom: 1rem; color: var(--color-primary);">Commandes Récentes</h3>
         <div id="admin-recent-orders"></div>
@@ -44,11 +88,11 @@
 
     <!-- Orders -->
     <div id="admin-orders" class="admin-section page-container" style="display:none;">
-      <header class="page-banner">
-        <div class="page-banner-info">
+      <header class="page-header">
+        <div class="page-header-info">
           <h2 class="page-title">Gestion des Commandes</h2>
         </div>
-        <div class="page-banner-actions">
+        <div class="page-header-actions">
           <button class="btn btn-sm" onclick="filterAdminOrders('all')">Toutes</button>
           <button class="btn btn-sm btn-outline" onclick="filterAdminOrders('pending')">En attente</button>
           <button class="btn btn-sm btn-outline" onclick="filterAdminOrders('in-progress')">En cours</button>
@@ -61,11 +105,11 @@
 
     <!-- Stores -->
     <div id="admin-stores" class="admin-section page-container" style="display:none;">
-      <header class="page-banner">
-        <div class="page-banner-info">
+      <header class="page-header">
+        <div class="page-header-info">
           <h2 class="page-title">Commerces Actifs</h2>
         </div>
-        <div class="page-banner-actions">
+        <div class="page-header-actions">
           <button class="btn btn-primary" onclick="openStoreModal()">➕ Ajouter un commerce</button>
         </div>
       </header>
@@ -76,8 +120,8 @@
 
     <!-- Pending Stores -->
     <div id="admin-pending-stores" class="admin-section page-container" style="display:none;">
-      <header class="page-banner">
-        <div class="page-banner-info">
+      <header class="page-header">
+        <div class="page-header-info">
           <h2 class="page-title">Demandes d'inscription</h2>
           <p class="page-subtitle">Approuver ou refuser les nouveaux commerces</p>
         </div>
@@ -89,8 +133,8 @@
 
     <!-- Clients -->
     <div id="admin-clients" class="admin-section page-container" style="display:none;">
-      <header class="page-banner">
-        <div class="page-banner-info">
+      <header class="page-header">
+        <div class="page-header-info">
           <h2 class="page-title">Base Clients</h2>
         </div>
       </header>
@@ -101,8 +145,8 @@
 
     <!-- Drivers -->
     <div id="admin-drivers" class="admin-section page-container" style="display:none;">
-      <header class="page-banner">
-        <div class="page-banner-info">
+      <header class="page-header">
+        <div class="page-header-info">
           <h2 class="page-title">Gestion des Livreurs</h2>
         </div>
       </header>
@@ -113,8 +157,8 @@
 
     <!-- Settings -->
     <div id="admin-settings" class="admin-section page-container" style="display:none;">
-      <header class="page-banner">
-        <div class="page-banner-info">
+      <header class="page-header">
+        <div class="page-header-info">
           <h2 class="page-title">Paramètres Plateforme</h2>
         </div>
       </header>

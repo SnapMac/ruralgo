@@ -1,19 +1,40 @@
 <!-- ==========================================
-   👤 VUE CLIENT
+   👤 VUE CLIENT (MIGRÉE)
    ========================================== -->
 <div id="view-client" class="view">
 
   <!-- 1. LISTE DES COMMERCES -->
   <section id="stores-section" class="page-container">
-    <header class="page-banner">
-      <div class="page-banner-info">
-        <h1 class="page-title">Commerces Partenaires</h1>
+    
+    <!-- Bannière visuelle optionnelle -->
+<!-- Bannière Client -->
+<div class="page-banner page-banner-hero page-banner-client">
+  <div class="hero-decoration">
+    <div class="floating-icon icon-1">🛒</div>
+    <div class="floating-icon icon-2">🚗</div>
+    <div class="floating-icon icon-3">🏪</div>
+  </div>
+  <div class="page-banner-content">
+    <span class="hero-badge">🌲 100% Local & Rural</span>
+    <h1>Bonjour <span id="client-firstname">!</span> 👋</h1>
+    <p class="hero-subtitle">Vos essentiels livrés directement chez vous.<br>Soutenez les commerces de votre région.</p>
+    <div class="hero-actions">
+      <button class="btn-primary-hero" onclick="showClientStores()">🛍️ Voir les commerces</button>
+    </div>
+  </div>
+</div>
+
+    <!-- Header contextuel -->
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">Commerces Disponibles</h1>
         <p class="page-subtitle">Découvrez les meilleurs produits de votre région</p>
       </div>
-      <div class="page-banner-actions">
+      <div class="page-header-actions">
         <input type="text" id="global-search" placeholder="🔍 Rechercher..." style="padding: 0.5rem; border-radius: 6px; border: 1px solid var(--color-border);">
       </div>
     </header>
+
     <main class="page-body">
       <div id="stores-grid" class="content-grid"></div>
     </main>
@@ -21,11 +42,11 @@
 
   <!-- 2. DÉTAIL COMMERCE -->
   <section id="store-detail-section" class="page-container" style="display:none;">
-    <header class="page-banner">
-      <div class="page-banner-info">
+    <header class="page-header">
+      <div class="page-header-info">
         <h1 class="page-title">Détail du Commerce</h1>
       </div>
-      <div class="page-banner-actions">
+      <div class="page-header-actions">
         <button class="btn btn-outline" onclick="showClientStores()">← Retour</button>
       </div>
     </header>
@@ -36,12 +57,12 @@
 
   <!-- 3. PANIER -->
   <section id="cart-section" class="page-container" style="display:none;">
-    <header class="page-banner">
-      <div class="page-banner-info">
+    <header class="page-header">
+      <div class="page-header-info">
         <h1 class="page-title">Mon Panier</h1>
         <p class="page-subtitle">Vérifiez vos articles avant de commander</p>
       </div>
-      <div class="page-banner-actions">
+      <div class="page-header-actions">
         <button class="btn btn-outline" onclick="showClientStores()">Continuer mes achats</button>
       </div>
     </header>
@@ -62,8 +83,8 @@
 
   <!-- 4. COMMANDES -->
   <section id="client-orders-section" class="page-container" style="display:none;">
-    <header class="page-banner">
-      <div class="page-banner-info">
+    <header class="page-header">
+      <div class="page-header-info">
         <h1 class="page-title">Mes Commandes</h1>
         <p class="page-subtitle">Suivez l'état de vos livraisons</p>
       </div>
@@ -75,8 +96,8 @@
 
   <!-- 5. PROFIL -->
   <section id="client-profile-section" class="page-container" style="display:none;">
-    <header class="page-banner">
-      <div class="page-banner-info">
+    <header class="page-header">
+      <div class="page-header-info">
         <h1 class="page-title">Mon Profil</h1>
       </div>
     </header>
