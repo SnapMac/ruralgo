@@ -108,19 +108,18 @@
       </div>
 
 
-      <!-- 🔥 AUTH SECTION (Affiché uniquement si NON connecté) -->
-      <div id="auth-section" class="auth-buttons" style="display: flex; align-items: center; gap: 0.8rem;">
-        <button class="auth-btn" onclick="openChooseTypeModal()"
-          style="background: #f5a623; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem; transition: background 0.2s;"
-          onmouseover="this.style.background='#d48a1b'" onmouseout="this.style.background='#f5a623'">
-          📝 S'inscrire
-        </button>
-        <button class="auth-btn secondary" onclick="openLoginModal()"
-          style="background: transparent; color: #cbd5e1; border: 1px solid #cbd5e1; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem; transition: all 0.2s;"
-          onmouseover="this.style.background='rgba(255,255,255,0.1)'; this.style.color='#ffffff'"
-          onmouseout="this.style.background='transparent'; this.style.color='#cbd5e1'">
-          🔑 Connexion
-        </button>
+      <!-- Section non connecté -->
+      <div id="auth-section" style="display: flex;">
+        <div class="auth-buttons">
+          <button type="button" class="auth-btn primary" onclick="openChooseTypeModal()">
+            <span>📝</span>
+            <span>S'inscrire</span>
+          </button>
+          <button type="button" class="auth-btn secondary" onclick="openLoginModal()">
+            <span>🔑</span>
+            <span>Connexion</span>
+          </button>
+        </div>
       </div>
 
       <!-- 👤 SECTION UTILISATEUR CONNECTÉ (VERSION UNIQUE) -->
