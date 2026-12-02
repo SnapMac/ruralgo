@@ -1,106 +1,136 @@
 // ==========================================
 // 🏪 FICHIER 07 : DASHBOARD COMMERCE
 // ==========================================
-// Rôle : Gestion du commerce (produits, catégories, inventaire)
+// Version finale nettoyée - Sans doublons
 // ==========================================
 
 console.log("🔄 [07-store.js] Chargement du dashboard commerce...");
 
 // ==========================================
-// 🏪 AFFICHAGE DU DASHBOARD COMMERCE
+// 🧭 NAVIGATION PRINCIPALE
 // ==========================================
 
-// ==========================================
-// 🧭 NAVIGATION : Aller sur la page "Mon Commerce"
-// ==========================================
 function goToMyStore() {
-  console.log("🧭 [NAV] goToMyStore() appelé");
-
-  // 1. Cacher TOUTES les autres vues possibles
+  console.log("🧭 [NAV] goToMyStore()");
   hideAllViews();
   showView('view-store');
-showSection(
-  ['store-dashboard-section', 'store-categories-section', 'store-products-section', 'store-orders-section'],
-  'store-categories-section'
-);
-  // 3. Charger le tableau de bord
-  if (typeof showStoreDashboard === 'function') {
-    showStoreDashboard();
-  }
+  showSection(
+    ['store-dashboard-section', 'store-inventory-section', 'store-orders-section'],
+    'store-dashboard-section'
+  );
+  if (typeof showStoreDashboard === 'function') showStoreDashboard();
 }
 
-// ==========================================
-// 🔙 NAVIGATION : Retourner au tableau de bord Commerce
-// ==========================================
-function retourAuCommerce() {
-  console.log("🔙 [NAV] retourAuCommerce() appelé");
-
-  // 1. Cacher toutes les vues possibles (surtout la Vue Client)
-  hideAllViews();
-  showView('view-store');
-showSection(
-  ['store-dashboard-section', 'store-categories-section', 'store-products-section', 'store-orders-section'],
-  'store-categories-section'
-);
-  // 3. Recharger le tableau de bord avec les données à jour
-  if (typeof showStoreDashboard === 'function') {
-    showStoreDashboard();
-  }
-}
-
-
-// ==========================================
-// 🏪 DASHBOARD COMMERCE (DB)
-// ==========================================
-async function showStoreDashboard() {
-  console.log("🚀 [STORE] showStoreDashboard démarré");
-
-  if (!window.currentUser) {
-    console.warn("⚠️ [STORE] currentUser indisponible");
+function showStoreInventory() {
+  if (!window.currentUser || !window.currentUser.id) {
+    showToast("🔑 Veuillez vous connecter.");
+    openLoginModal();
     return;
   }
-  if (window.currentUser.role !== 'store') {
+  hideAllViews();
+  showView('view-store');
+  showSection(
+    ['store-dashboard-section', 'store-inventory-section', 'store-orders-section'],
+    'store-inventory-section'
+  );
+  switchInventoryTab('products');
+}
+
+function showStoreOrders() {
+  console.log("📦 [STORE] showStoreOrders()");
+
+  if (!window.currentUser || !window.currentUser.id) {
+    showToast("🔑 Veuillez vous connecter.");
+    if (typeof openLoginModal === 'function') openLoginModal();
+    return;
+  }
+
+  hideAllViews();
+  showView('view-store');
+  showSection(
+    ['store-dashboard-section', 'store-inventory-section', 'store-orders-section'],
+    'store-orders-section'
+  );
+
+  window.currentOrderFilter = 'all';
+  const searchInput = document.getElementById('order-search');
+  if (searchInput) searchInput.value = '';
+
+  window.loadStoreOrders();
+}
+
+function showStoreCategories() {
+  if (!window.currentUser || !window.currentUser.id) {
+    showToast("🔑 Veuillez vous connecter.");
+    openLoginModal();
+    return;
+  }
+  hideAllViews();
+  showView('view-store');
+  showSection(
+    ['store-dashboard-section', 'store-inventory-section', 'store-orders-section'],
+    'store-inventory-section'
+  );
+  switchInventoryTab('categories');
+}
+
+function showStoreProducts() {
+  if (!window.currentUser || !window.currentUser.id) {
+    showToast("🔑 Veuillez vous connecter.");
+    openLoginModal();
+    return;
+  }
+  hideAllViews();
+  showView('view-store');
+  showSection(
+    ['store-dashboard-section', 'store-inventory-section', 'store-orders-section'],
+    'store-inventory-section'
+  );
+  switchInventoryTab('products');
+}
+
+
+// ==========================================
+// 🏪 DASHBOARD COMMERCE — DESIGN SYSTEM
+// ==========================================
+
+async function showStoreDashboard() {
+  console.log("🚀 [STORE] showStoreDashboard (Design System)");
+
+  if (!window.currentUser || window.currentUser.role !== 'store') {
     showToast("⚠️ Cette page est réservée aux comptes Commerce.");
     return;
   }
 
-  const container = document.getElementById('store-info-content');
-  if (!container) {
-    console.error("❌ [STORE] Conteneur 'store-info-content' introuvable");
-    return;
-  }
-
   try {
-    // ✅ Charger les données fraîches depuis la DB
+    // Charger les données fraîches
     await loadStoresFromDB(true);
     await loadProductsFromDB(true);
+    await loadCategoriesFromDB(true);
     await loadOrdersFromDB(window.currentUser.id, 'store', true);
 
-    // Trouver le commerce de l'utilisateur
     const store = window.appData.stores.find(s => String(s.owner_id) === String(window.currentUser.id));
 
     if (!store) {
-      container.innerHTML = `
-        <div style="padding:2rem; text-align:center; background:#fee2e2; border-radius:8px; border: 2px solid #ef4444;">
-          <h3 style="color:#991b1b;">⚠️ Commerce introuvable</h3>
-          <p style="color:#7f1d1d;">Aucun commerce actif n'est lié à votre compte.</p>
-          <p style="font-size:0.9rem; color:#991b1b; margin-top:1rem;">
-            <strong>Votre ID :</strong> <code>${window.currentUser.id}</code>
-          </p>
-        </div>`;
+      const banner = document.querySelector('.page-banner-hero h1 span');
+      if (banner) banner.textContent = 'Commerce introuvable';
       return;
     }
 
-    console.log("✅ [STORE] Commerce trouvé :", store.name);
+    // Mettre à jour le nom dans la bannière
+    const nameEl = document.getElementById('dashboard-store-name');
+    if (nameEl) nameEl.textContent = store.name || 'Propriétaire';
 
-    // Compter les éléments
+    // Calculer les stats
     const storeProducts = window.appData.products.filter(p => String(p.store_id) === String(store.id));
     const storeCategories = window.appData.categories.filter(c => String(c.store_id) === String(store.id));
     const storeOrders = window.appData.orders.filter(o => String(o.store_id) === String(store.id));
 
-    const nbProducts = storeProducts.length;
-    const nbCategories = storeCategories.length;
-    const nbOrders = storeOrders.length;
+    // Calculer les revenus du mois
+    const now = new Date();
+    const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const monthlyOrders = storeOrders.filter(o => new Date(o.created_at) >= firstDayOfMonth);
+    const monthlyRevenue = monthlyOrders.reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
 
     // Calculer la limite du forfait
     const forfait = (store.forfait || 'essai').toString().toLowerCase().trim();
@@ -109,489 +139,919 @@ async function showStoreDashboard() {
     else if (forfait === 'croissance') limiteMax = 45;
     else if (forfait.includes('partenaire')) limiteMax = 95;
 
-    // Construire le HTML
-    container.innerHTML = `
-      <div style="background:white; padding:1.5rem; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1);">
-        
-        <!-- EN-TÊTE -->
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; padding-bottom:1rem; border-bottom:2px solid #f5a623;">
-          <div>
-            <div style="font-size:0.8rem; color:#6b7280; text-transform:uppercase; letter-spacing:0.5px; font-weight:600;">Mon Commerce</div>
-            <h2 style="color:#0a1929; margin:0.3rem 0 0 0; font-size:1.5rem;">🏪 ${store.name}</h2>
-          </div>
-          <button onclick="openStoreDetail('${store.id}')" style="padding:8px 16px; background:#6b7280; color:white; border:none; border-radius:6px; cursor:pointer; font-size:0.85rem;">
-            👁️ Voir (Vue Client)
-          </button>
-        </div>
-        
-        <!-- COMPTEURS -->
-        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:1rem; margin-bottom:1.5rem;">
-          <div style="background:#f0fdf4; padding:1rem; border-radius:8px; text-align:center; border:1px solid #bbf7d0;">
-            <div style="font-size:1.8rem; font-weight:bold; color:#16a34a;">${nbProducts} / ${limiteMax}</div>
-            <div style="font-size:0.85rem; color:#15803d; font-weight:600;">Produits</div>
-          </div>
-          <div style="background:#eff6ff; padding:1rem; border-radius:8px; text-align:center; border:1px solid #bfdbfe;">
-            <div style="font-size:1.8rem; font-weight:bold; color:#2563eb;">${nbCategories}</div>
-            <div style="font-size:0.85rem; color:#1d4ed8; font-weight:600;">Catégories</div>
-          </div>
-          <div style="background:#fff7ed; padding:1rem; border-radius:8px; text-align:center; border:1px solid #fed7aa;">
-            <div style="font-size:1.8rem; font-weight:bold; color:#ea580c;">${nbOrders}</div>
-            <div style="font-size:0.85rem; color:#c2410c; font-weight:600;">Commandes</div>
-          </div>
-        </div>
+    // Mettre à jour les compteurs
+    const elProducts = document.getElementById('store-total-products');
+    if (elProducts) elProducts.textContent = storeProducts.length;
 
-        <!-- INFOS DU COMMERCE -->
-        <div style="background:#f5f1e8; padding:1.25rem; border-radius:8px; margin-bottom:1.5rem; border-left: 4px solid #f5a623;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
-            <h3 style="margin:0; color:#0a1929; font-size:1.1rem;">📋 Informations du commerce</h3>
-            <button onclick="openEditStoreInfoModal()" style="background:#0a1929; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:0.85rem;">
-              ✏️ Modifier
-            </button>
-          </div>
-          <p style="margin:0.4rem 0;"><strong>📍 Adresse :</strong> ${store.address || 'Non spécifiée'}</p>
-          <p style="margin:0.4rem 0;"><strong>📞 Téléphone :</strong> ${store.phone || 'Non spécifié'}</p>
-          <p style="margin:0.4rem 0;"><strong>📧 Email :</strong> ${store.email || 'Non spécifié'}</p>
-          <p style="margin:0.4rem 0;"><strong>📊 Statut :</strong> <span style="color:#10b981; font-weight:bold;">✅ Actif</span> <span style="background:#f5a623; color:#0a1929; padding:2px 8px; border-radius:12px; font-size:0.8rem; font-weight:bold; margin-left:8px;">${forfait.toUpperCase()}</span></p>
-        </div>
+    const elLimit = document.getElementById('store-products-limit');
+    if (elLimit) elLimit.textContent = `/ ${limiteMax} limite`;
 
-        <!-- INVENTAIRE -->
-        <hr style="margin:1.5rem 0; border:0; border-top:1px solid #eee;">
-        <h3 style="color:#0a1929; margin-bottom:1rem;">📦 Mon Inventaire</h3>
-        <button onclick="openAddProductModal('${store.id}')" style="padding:10px 20px; background:#10b981; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold; margin-bottom:1rem;">
-          ➕ Ajouter un produit
-        </button>
-        <div id="store-products-list" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:1rem;">
-        </div>
+    const elCategories = document.getElementById('store-total-categories');
+    if (elCategories) elCategories.textContent = storeCategories.length;
 
-        <!-- DERNIÈRES COMMANDES -->
-        <hr style="margin:1.5rem 0; border:0; border-top:1px solid #eee;">
-        <h3 style="color:#0a1929; margin-bottom:1rem;">🛒 Dernières commandes</h3>
-        <div id="store-dashboard-orders-container" style="display:grid; gap:1rem;">
-        </div>
-      </div>
-    `;
+    const elOrders = document.getElementById('store-total-orders');
+    if (elOrders) elOrders.textContent = storeOrders.length;
 
-    // Charger la liste des produits
-    if (typeof loadStoreProducts === 'function') {
-      loadStoreProducts(store.id);
+    const elPending = document.getElementById('store-pending-count');
+    const pendingCount = storeOrders.filter(o => o.status === 'pending').length;
+    if (elPending) {
+      elPending.textContent = `${pendingCount} en attente`;
+      elPending.className = `stat-card-trend ${pendingCount > 0 ? 'warning' : 'up'}`;
     }
-    if (typeof loadDashboardOrders === "function") {
+
+    const elRevenue = document.getElementById('store-total-revenue');
+    if (elRevenue) elRevenue.textContent = `${monthlyRevenue.toFixed(2)} $`;
+
+    // Charger les commandes récentes (5 dernières)
+    if (typeof loadDashboardOrders === 'function') {
       loadDashboardOrders(store.id, 5);
     }
 
+    // Charger les produits récents
+    renderRecentProducts(storeProducts.slice(0, 6));
+
+    console.log("✅ [STORE] Dashboard mis à jour");
+
   } catch (err) {
-    console.error("❌ [STORE] Erreur critique:", err);
-    container.innerHTML = `<div style="padding:2rem; color:red; text-align:center;">❌ Erreur : ${err.message}</div>`;
+    console.error("❌ [STORE] Erreur dashboard:", err);
   }
 }
 
 
-// ==========================================
-// 📦 CHARGER LES PRODUITS DU COMMERCE
-// ==========================================
-async function loadStoreProducts(store_id) {
+
+
+
+/**
+ * Afficher les produits récents dans le dashboard
+ */
+function renderRecentProducts(products) {
   const container = document.getElementById('store-products-list');
   if (!container) return;
 
-  const { data: products, error } = await supabaseClient
-    .from('products')
-    .select('*')
-    .eq('store_id', store_id)
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    container.innerHTML = `<p style="color:red;">Erreur chargement produits: ${error.message}</p>`;
-    return;
-  }
-
-  if (!products || products.length === 0) {
-    container.innerHTML = '<p style="color:#666; grid-column:1/-1; text-align:center; padding:1rem;">Aucun produit dans votre inventaire pour le moment.</p>';
-    return;
-  }
-
-  container.innerHTML = products.map(p => `
-    <div style="background:#f9f9f9; padding:1rem; border-radius:8px; border:1px solid #eee;">
-      <div style="display:flex; justify-content:space-between; align-items:start;">
-        <h5 style="margin:0 0 0.5rem 0; color:#0a1929;">${p.name}</h5>
-        <span style="color:${p.available ? '#10b981' : '#ef4444'}; font-size:0.8rem; font-weight:bold;">
-          ${p.available ? '✅ Dispo' : '❌ Indispo'}
-        </span>
+  if (products.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state" style="grid-column: 1/-1; padding: var(--space-2xl);">
+        <div class="empty-state-icon">📦</div>
+        <h3>Aucun produit</h3>
+        <p>Commencez par ajouter votre premier produit.</p>
+        <button class="btn btn-primary" onclick="openStoreProductModal()">➕ Ajouter un produit</button>
       </div>
-      <p style="margin:0; color:#10b981; font-weight:bold; font-size:1.2rem;">${p.price} $</p>
-      <p style="margin:0.5rem 0 0 0; font-size:0.85rem; color:#666;">${p.description || 'Aucune description'}</p>
-      <div style="margin-top:0.5rem; display:flex; gap:0.5rem;">
-        <button onclick="toggleProductAvailability(${p.id}, ${!p.available}, '${store_id}')" style="padding:4px 8px; background:#f59e0b; color:white; border:none; border-radius:4px; cursor:pointer; font-size:0.8rem;">
-          ${p.available ? 'Désactiver' : 'Activer'}
-        </button>
-        <button onclick="deleteProduct(${p.id}, '${store_id}')" style="padding:4px 8px; background:#ef4444; color:white; border:none; border-radius:4px; cursor:pointer; font-size:0.8rem;">🗑️</button>
+    `;
+    return;
+  }
+
+  container.innerHTML = products.map(product => `
+    <div class="product-card">
+      <div class="product-image-area">${product.icon || '📦'}</div>
+      <div class="product-details">
+        <h4 class="product-name">${product.name || 'Sans nom'}</h4>
+        <div class="product-footer">
+          <span class="product-price">${(product.price || 0).toFixed(2)} $</span>
+          <span class="badge ${product.available !== false ? 'badge-success' : 'badge-error'}">
+            ${product.available !== false ? '✅' : '❌'}
+          </span>
+        </div>
       </div>
     </div>
   `).join('');
 }
 
-// ==========================================
-// ➕ AJOUTER UN PRODUIT
-// ==========================================
-async function openAddProductModal(store_id) {
-  document.getElementById('prod-modal-title').textContent = '➕ Nouveau Produit';
-  document.getElementById('prod-id').value = '';
-  document.getElementById('prod-name').value = '';
-  document.getElementById('prod-desc').value = '';
-  document.getElementById('prod-price').value = '';
-  document.getElementById('prod-available').value = 'true';
-  selectedProdIcon = '📦';
 
-  const myStore = stores.find(s => String(s.id) === String(store_id));
-  document.getElementById('prod-store').innerHTML = `<option value="${myStore.id}" selected>${myStore.icon} ${myStore.name}</option>`;
 
-  const myCats = categories.filter(c => String(c.store_id) === String(myStore.id) || !c.store_id);
-  document.getElementById('prod-category').innerHTML = myCats.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
 
-  buildIconPicker('prod-icon-picker', 'prod-icon');
-  openModal('product-modal');
-}
 
 // ==========================================
+// 📦 COMMANDES — VERSION FINALE UNIQUE
 // ==========================================
-// 💾 SAUVEGARDER UN PRODUIT (AVEC LIMITE DE FORFAIT)
-// ==========================================
-// ==========================================
-// 💾 SAUVEGARDER UN PRODUIT (AVEC LIMITE DE FORFAIT & MISE À JOUR COMPTEUR)
-// ==========================================
-async function saveProduct(event) {
-  event.preventDefault();
 
-  const store_id = document.getElementById('prod-store').value;
-  const category_id = document.getElementById('prod-category').value;
-  const name = document.getElementById('prod-name').value.trim();
-  const description = document.getElementById('prod-desc').value.trim();
-  const price = parseFloat(document.getElementById('prod-price').value);
-  const icon = document.getElementById('prod-icon').value || '📦';
-  const available = document.getElementById('prod-available').value === 'true';
-  const prod_id = document.getElementById('prod-id').value;
+window.currentStoreOrders = [];
+window.currentStoreId = null;
+window.currentOrderFilter = 'all';
 
-  if (!name || !price || !store_id || !category_id) {
-    showToast('❌ Veuillez remplir tous les champs obligatoires');
+window.loadStoreOrders = async function() {
+  const container = document.getElementById('store-orders-container');
+  if (!container) {
+    console.error("❌ [STORE] Conteneur 'store-orders-container' introuvable");
     return;
   }
 
-  const myStore = stores.find(s => String(s.id) === String(store_id));
+  container.innerHTML = `
+    <div class="empty-state">
+      <div class="empty-state-icon">⏳</div>
+      <h3>Chargement...</h3>
+      <p>Récupération de vos commandes</p>
+    </div>
+  `;
+
+  try {
+    if (!window.currentStoreId && window.currentUser) {
+      const { data: store, error: storeError } = await supabaseClient
+        .from('stores')
+        .select('id')
+        .eq('owner_id', window.currentUser.id)
+        .maybeSingle();
+
+      if (storeError) throw storeError;
+      if (!store) { window.renderNoStoreState(); return; }
+      window.currentStoreId = store.id;
+    }
+
+    const { data: orders, error } = await supabaseClient
+      .from('orders')
+      .select('*')
+      .eq('store_id', window.currentStoreId)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    window.currentStoreOrders = orders || [];
+    window._storeOrders = window.currentStoreOrders;
+
+    console.log(`✅ [STORE] ${window.currentStoreOrders.length} commandes chargées`);
+
+    window.updateOrderTabCounts();
+    window.applyOrderFilter();
+
+  } catch (error) {
+    console.error("❌ [STORE] Erreur loadStoreOrders:", error);
+    container.innerHTML = `
+      <div class="empty-state no-results">
+        <div class="empty-state-icon">❌</div>
+        <h3>Erreur de chargement</h3>
+        <p>${error.message}</p>
+        <button class="btn btn-primary" onclick="window.loadStoreOrders()" style="margin-top:1rem;">🔄 Réessayer</button>
+      </div>
+    `;
+  }
+};
+
+window.updateOrderTabCounts = function() {
+  const counts = {
+    all: window.currentStoreOrders.length,
+    pending: window.currentStoreOrders.filter(o => o.status === 'pending').length,
+    confirmed: window.currentStoreOrders.filter(o => ['confirmed', 'preparing', 'in_progress'].includes(o.status)).length,
+    ready_for_pickup: window.currentStoreOrders.filter(o => ['ready_for_pickup', 'picked_up'].includes(o.status)).length,
+    delivered: window.currentStoreOrders.filter(o => ['delivered', 'completed'].includes(o.status)).length,
+    cancelled: window.currentStoreOrders.filter(o => o.status === 'cancelled').length
+  };
+
+  const map = {
+    'tab-count-all': counts.all,
+    'tab-count-pending': counts.pending,
+    'tab-count-confirmed': counts.confirmed,
+    'tab-count-ready': counts.ready_for_pickup,
+    'tab-count-delivered': counts.delivered,
+    'tab-count-cancelled': counts.cancelled
+  };
+
+  Object.entries(map).forEach(([id, count]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = count;
+  });
+
+  const pendingTab = document.querySelector('.inventory-tab[data-status="pending"]');
+  if (pendingTab) pendingTab.classList.toggle('has-urgent', counts.pending > 0);
+};
+
+window.applyOrderFilter = function() {
+  const container = document.getElementById('store-orders-container');
+  if (!container) return;
+
+  const searchTerm = (document.getElementById('order-search')?.value || '').toLowerCase().trim();
+
+  let filtered = window.currentStoreOrders;
+  if (window.currentOrderFilter !== 'all') {
+    if (window.currentOrderFilter === 'confirmed') {
+      filtered = filtered.filter(o => ['confirmed', 'preparing', 'in_progress'].includes(o.status));
+    } else if (window.currentOrderFilter === 'ready_for_pickup') {
+      filtered = filtered.filter(o => ['ready_for_pickup', 'picked_up'].includes(o.status));
+    } else if (window.currentOrderFilter === 'delivered') {
+      filtered = filtered.filter(o => ['delivered', 'completed'].includes(o.status));
+    } else {
+      filtered = filtered.filter(o => o.status === window.currentOrderFilter);
+    }
+  }
+
+  if (searchTerm) {
+    filtered = filtered.filter(order => {
+      const orderNum = String(order.order_number || order.id || '').toLowerCase();
+      const clientName = String(order.client_name || '').toLowerCase();
+      const clientAddress = String(order.client_address || '').toLowerCase();
+      const clientPhone = String(order.client_phone || '').toLowerCase();
+      return orderNum.includes(searchTerm) || clientName.includes(searchTerm) || 
+             clientAddress.includes(searchTerm) || clientPhone.includes(searchTerm);
+    });
+  }
+
+  if (window.currentStoreOrders.length === 0) {
+    window.renderFilteredEmptyState(window.currentOrderFilter);
+  } else if (filtered.length === 0 && searchTerm) {
+    window.renderNoResultsState(searchTerm);
+  } else if (filtered.length === 0) {
+    window.renderFilteredEmptyState(window.currentOrderFilter);
+  } else {
+    container.innerHTML = filtered.map(order => window.generateStoreOrderCard(order)).join('');
+  }
+};
+
+window.filterStoreOrders = function(status) {
+  console.log("🔍 [STORE] Filtre commandes:", status);
+  window.currentOrderFilter = status;
+
+  const tabs = document.querySelectorAll('#orders-tabs .inventory-tab');
+  tabs.forEach(tab => {
+    tab.classList.remove('active');
+    if (tab.getAttribute('data-status') === status) {
+      tab.classList.add('active');
+      console.log("✅ Tab activé:", tab.textContent.trim());
+    }
+  });
+
+  window.applyOrderFilter();
+};
+
+window.searchStoreOrders = function() {
+  window.applyOrderFilter();
+};
+
+window.resetOrderFilters = function() {
+  window.filterStoreOrders('all');
+  const searchInput = document.getElementById('order-search');
+  if (searchInput) searchInput.value = '';
+};
+
+window.exportStoreOrders = function() {
+  if (window.currentStoreOrders.length === 0) {
+    showToast('⚠️ Aucune commande à exporter');
+    return;
+  }
+
+  const headers = ['Numéro', 'Date', 'Client', 'Téléphone', 'Adresse', 'Articles', 'Sous-total', 'Livraison', 'Taxes', 'Total', 'Statut'];
+  const rows = window.currentStoreOrders.map(order => {
+    const itemsCount = (order.items || []).reduce((sum, i) => sum + (parseInt(i.qty) || 1), 0);
+    return [
+      order.order_number || String(order.id).slice(0, 8),
+      new Date(order.created_at).toLocaleDateString('fr-CA'),
+      `"${(order.client_name || '').replace(/"/g, '""')}"`,
+      order.client_phone || '',
+      `"${(order.client_address || '').replace(/"/g, '""')}"`,
+      itemsCount,
+      (order.subtotal || 0).toFixed(2),
+      (order.delivery_fee || 0).toFixed(2),
+      (order.tax || 0).toFixed(2),
+      (order.total || 0).toFixed(2),
+      order.status || ''
+    ].join(',');
+  });
+
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `commandes_${window.currentStoreId}_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  showToast(`📥 ${window.currentStoreOrders.length} commandes exportées`);
+};
+
+// ==========================================
+// 📭 EMPTY STATES
+// ==========================================
+
+window.renderNoStoreState = function() {
+  const container = document.getElementById('store-orders-container');
+  if (!container) return;
+  container.innerHTML = `
+    <div class="empty-state no-results">
+      <div class="empty-state-icon">⚠️</div>
+      <h3>Aucun commerce associé</h3>
+      <p>Contactez l'administration.</p>
+    </div>
+  `;
+};
+
+window.renderFilteredEmptyState = function(status) {
+  const container = document.getElementById('store-orders-container');
+  if (!container) return;
+
+  const statusMeta = window.getStoreOrderStatusMeta(status);
+  const emoji = statusMeta.label.split(' ')[0];
+  const label = statusMeta.label.replace(/^[^\s]+\s/, '').toLowerCase();
+
+  const messages = {
+    'pending': "Les nouvelles commandes apparaîtront ici dès qu'un client passera commande.",
+    'confirmed': "Confirmez les commandes en attente pour les faire apparaître ici.",
+    'ready_for_pickup': "Marquez les commandes préparées comme 'prêtes' pour les voir ici.",
+    'delivered': "Les commandes terminées apparaîtront ici une fois livrées.",
+    'cancelled': "Les commandes annulées apparaîtront ici."
+  };
+
+  container.innerHTML = `
+    <div class="empty-state">
+      <div class="empty-state-icon">${emoji}</div>
+      <h3>Aucune commande ${label}</h3>
+      <p>${messages[status] || 'Aucune commande dans ce statut.'}</p>
+      <div style="display:flex; gap:0.5rem; justify-content:center; margin-top:1rem; flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" onclick="window.filterStoreOrders('all')">↩️ Voir toutes</button>
+        <button class="btn btn-primary btn-sm" onclick="window.loadStoreOrders()">🔄 Actualiser</button>
+      </div>
+    </div>
+  `;
+};
+
+window.renderNoResultsState = function(searchTerm) {
+  const container = document.getElementById('store-orders-container');
+  if (!container) return;
+  container.innerHTML = `
+    <div class="empty-state no-results">
+      <div class="empty-state-icon">🔍</div>
+      <h3>Aucun résultat</h3>
+      <p>Aucune commande ne correspond à "<strong>${searchTerm}</strong>"</p>
+      <button class="btn btn-outline" onclick="window.resetOrderFilters()" style="margin-top:1rem;">↩️ Réinitialiser</button>
+    </div>
+  `;
+};
+
+// ==========================================
+// 📦 CARTE DE COMMANDE
+// ==========================================
+
+window.getStoreOrderStatusMeta = function(status) {
+  const statuses = {
+    'pending':          { label: '⏳ En attente',     color: '#f59e0b' },
+    'confirmed':        { label: '✅ Confirmée',      color: '#3b82f6' },
+    'preparing':        { label: '🔥 En préparation', color: '#3b82f6' },
+    'in_progress':      { label: '🔥 En préparation', color: '#3b82f6' },
+    'ready_for_pickup': { label: '📦 Prête',          color: '#8b5cf6' },
+    'picked_up':        { label: '🚗 Récupérée',      color: '#8b5cf6' },
+    'delivered':        { label: '🎉 Livrée',         color: '#10b981' },
+    'completed':        { label: '🎉 Terminée',       color: '#10b981' },
+    'cancelled':        { label: '❌ Annulée',        color: '#ef4444' }
+  };
+  return statuses[status] || { label: '❓ Inconnu', color: '#6b7280' };
+};
+
+window.generateStoreOrderCard = function(order) {
+  const statusMeta = window.getStoreOrderStatusMeta(order.status);
+  const date = new Date(order.created_at).toLocaleString('fr-CA', {
+    year: 'numeric', month: 'short', day: 'numeric',
+    hour: '2-digit', minute: '2-digit'
+  });
+
+  const items = order.items || [];
+  const totalItems = items.reduce((sum, i) => sum + (parseInt(i.qty) || 1), 0);
+  const orderNum = order.order_number || String(order.id).slice(0, 8).toUpperCase();
+
+  let remarquesHTML = '';
+  items.forEach(item => {
+    if (item.remarque && item.remarque.trim() !== '') {
+      remarquesHTML += `
+        <div style="background:#fef3c7; padding:0.6rem 0.8rem; border-radius:6px; margin-top:0.5rem; border-left:4px solid #f59e0b; font-size:0.9rem;">
+          <strong>💬 ${item.name || 'Produit'} :</strong> <span style="color:#92400e;">${item.remarque}</span>
+        </div>
+      `;
+    }
+  });
+
+  let actionsHTML = '';
+  if (order.status === 'pending') {
+    actionsHTML = `
+      <button class="btn btn-sm btn-success" onclick="window.updateStoreOrderStatus('${order.id}', 'confirmed')">✅ Confirmer</button>
+      <button class="btn btn-sm btn-outline" onclick="window.updateStoreOrderStatus('${order.id}', 'cancelled')">❌ Refuser</button>
+    `;
+  } else if (['confirmed', 'preparing', 'in_progress'].includes(order.status)) {
+    actionsHTML = `
+      <button class="btn btn-sm btn-primary" onclick="window.updateStoreOrderStatus('${order.id}', 'ready_for_pickup')">📦 Marquer prête</button>
+    `;
+  } else if (order.status === 'ready_for_pickup') {
+    actionsHTML = `<span class="badge badge-info">⏳ En attente du livreur</span>`;
+  } else if (['picked_up', 'delivered', 'completed'].includes(order.status)) {
+    actionsHTML = `<span class="badge badge-success">🎉 Terminée</span>`;
+  }
+
+  return `
+    <div class="order-card" data-status="${order.status}" data-order-id="${order.id}">
+      <div class="order-card-header">
+        <div>
+          <h4 style="margin:0; color:var(--color-primary); font-size:1.1rem;">Commande #${orderNum}</h4>
+          <span style="font-size:0.85rem; color:var(--color-text-secondary);">📅 ${date}</span>
+        </div>
+        <span class="badge" style="background:${statusMeta.color}; color:white; padding:6px 12px; border-radius:20px; font-weight:bold;">
+          ${statusMeta.label}
+        </span>
+      </div>
+
+      <div class="order-card-details">
+        <div style="margin-bottom:0.5rem;">
+          <strong>👤 Client :</strong> ${order.client_name || 'Client'} 
+          ${order.client_phone ? `<span style="color:var(--color-text-secondary);">(${order.client_phone})</span>` : ''}
+        </div>
+        <div>
+          <strong>📍 Adresse :</strong> ${order.client_address || 'Non fournie'}
+        </div>
+      </div>
+
+      <div style="margin-bottom:1rem;">
+        <strong style="font-size:0.9rem;">🛒 Articles (${totalItems}) :</strong>
+        <ul style="margin:0.5rem 0 0 1.2rem; padding:0; font-size:0.9rem; color:var(--color-text);">
+          ${items.map(item => `
+            <li style="margin-bottom:0.25rem;">
+              ${item.qty || 1} × ${item.name || 'Produit'} 
+              <span style="color:var(--color-text-secondary);">(${((item.price || 0) * (item.qty || 1)).toFixed(2)} $)</span>
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+
+      ${remarquesHTML}
+
+      <div class="order-card-actions">
+        <div style="font-size:1.2rem; font-weight:bold; color:var(--color-primary);">
+          💰 Total: ${(order.total || 0).toFixed(2)} $
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button class="btn btn-sm btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">🖨️ Facture</button>
+          ${actionsHTML}
+        </div>
+      </div>
+    </div>
+  `;
+};
+
+window.updateStoreOrderStatus = async function(orderId, newStatus) {
+  const labels = {
+    'confirmed': 'confirmer',
+    'ready_for_pickup': 'marquer comme prête',
+    'cancelled': 'annuler'
+  };
+  
+  if (!confirm(`Voulez-vous ${labels[newStatus] || 'changer le statut de'} cette commande ?`)) return;
+
+  try {
+    showToast('⏳ Mise à jour...');
+
+    const { data: orderData } = await supabaseClient
+      .from('orders')
+      .select('status_history')
+      .eq('id', orderId)
+      .single();
+
+    const history = orderData?.status_history || [];
+    history.push({ status: newStatus, time: new Date().toISOString(), note: 'Mis à jour par le commerce' });
+
+    const { error } = await supabaseClient
+      .from('orders')
+      .update({ status: newStatus, status_history: history })
+      .eq('id', orderId);
+
+    if (error) throw error;
+
+    showToast('✅ Statut mis à jour !');
+    await window.loadStoreOrders();
+
+  } catch (error) {
+    console.error('❌ Erreur updateStoreOrderStatus:', error);
+    showToast('❌ Erreur : ' + error.message);
+  }
+};
+
+async function loadDashboardOrders(storeId, limit = 5) {
+  const container = document.getElementById("store-dashboard-orders-container");
+  if (!container) return;
+
+  container.innerHTML = '<div style="text-align:center; padding:2rem; color:var(--color-text-secondary);">⏳ Chargement...</div>';
+
+  try {
+    let query = supabaseClient
+      .from("orders")
+      .select("*")
+      .eq("store_id", String(storeId))
+      .order("created_at", { ascending: false });
+
+    if (limit > 0) query = query.limit(limit);
+
+    const { data: dashboardOrders, error } = await query;
+    if (error) throw error;
+
+    if (!dashboardOrders || dashboardOrders.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="padding: var(--space-2xl);">
+          <div class="empty-state-icon">📭</div>
+          <h3>Aucune commande</h3>
+          <p>Les nouvelles commandes apparaîtront ici.</p>
+        </div>
+      `;
+      return;
+    }
+
+    window._storeOrders = dashboardOrders;
+    container.innerHTML = dashboardOrders.map(order => 
+      renderOrderProcessingCard(order)
+    ).join("");
+  } catch (err) {
+    console.error("❌ Erreur loadDashboardOrders:", err);
+    container.innerHTML = `
+      <div class="empty-state no-results" style="padding: var(--space-2xl);">
+        <div class="empty-state-icon">❌</div>
+        <h3>Erreur de chargement</h3>
+        <p>${err.message}</p>
+      </div>
+    `;
+  }
+}
+
+// ==========================================
+// 📦 INVENTAIRE — TABS PRODUITS/CATÉGORIES
+// ==========================================
+
+function switchInventoryTab(tabName) {
+  console.log(`🔄 [INVENTORY] Switch vers ${tabName}`);
+
+  document.querySelectorAll('.inventory-tab').forEach(tab => {
+    tab.classList.remove('active');
+    if (tab.getAttribute('data-tab') === tabName) {
+      tab.classList.add('active');
+    }
+  });
+
+  const productsContent = document.getElementById('inventory-products-content');
+  const categoriesContent = document.getElementById('inventory-categories-content');
+
+  if (tabName === 'products') {
+    if (productsContent) productsContent.style.display = 'block';
+    if (categoriesContent) categoriesContent.style.display = 'none';
+    renderProductsTable();
+  } else if (tabName === 'categories') {
+    if (productsContent) productsContent.style.display = 'none';
+    if (categoriesContent) categoriesContent.style.display = 'block';
+    renderCategoriesTable();
+  }
+}
+
+async function renderProductsTable() {
+  const container = document.getElementById('products-table-container');
+  if (!container) return;
+
+  container.innerHTML = '<div style="text-align:center; padding:2rem;">⏳ Chargement...</div>';
+
+  try {
+    await loadProductsFromDB(true);
+    await loadCategoriesFromDB(true);
+
+    if (!window.currentStoreId && window.currentUser) {
+      const { data: store } = await supabaseClient
+        .from('stores')
+        .select('id')
+        .eq('owner_id', window.currentUser.id)
+        .maybeSingle();
+      if (store) window.currentStoreId = store.id;
+    }
+
+    const allProducts = window.appData.products || [];
+    const allCategories = window.appData.categories || [];
+    
+    const products = window.currentStoreId 
+      ? allProducts.filter(p => String(p.store_id) === String(window.currentStoreId))
+      : allProducts;
+
+    const countEl = document.getElementById('product-count');
+    if (countEl) countEl.textContent = products.length;
+
+    if (products.length === 0) {
+      container.innerHTML = `
+        <div class="empty-inventory" style="text-align:center; padding:3rem;">
+          <div style="font-size:3rem; margin-bottom:1rem;">📦</div>
+          <h3>Aucun produit</h3>
+          <p>Commencez par ajouter votre premier produit.</p>
+          <button class="btn btn-primary" onclick="openStoreProductModal()">➕ Ajouter un produit</button>
+        </div>
+      `;
+      return;
+    }
+
+    let html = `
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>Produit</th>
+            <th>Catégorie</th>
+            <th>Prix</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+
+    products.forEach(product => {
+      const category = allCategories.find(c => String(c.id) === String(product.category_id));
+      const isAvailable = product.available !== false;
+
+      html += `
+        <tr data-product-id="${product.id}">
+          <td>
+            <div class="product-cell">
+              <div class="product-cell-icon">${product.icon || '📦'}</div>
+              <div class="product-cell-info">
+                <div class="product-cell-name">${product.name || 'Sans nom'}</div>
+              </div>
+            </div>
+          </td>
+          <td>${category ? category.name : '—'}</td>
+          <td class="price-cell">${(product.price || 0).toFixed(2)} $</td>
+          <td>
+            <span class="badge ${isAvailable ? 'badge-success' : 'badge-error'}">
+              ${isAvailable ? '✅ Disponible' : '❌ Indisponible'}
+            </span>
+          </td>
+          <td>
+            <div class="action-buttons">
+              <button class="action-btn edit" onclick="editProduct('${product.id}')" title="Modifier">✏️</button>
+              <button class="action-btn toggle" onclick="toggleProductAvailability('${product.id}')" title="${isAvailable ? 'Rendre indisponible' : 'Rendre disponible'}">
+                ${isAvailable ? '👁️' : '🚫'}
+              </button>
+              <button class="action-btn delete" onclick="deleteProduct('${product.id}')" title="Supprimer">🗑️</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    });
+
+    html += `</tbody></table>`;
+    container.innerHTML = html;
+
+  } catch (error) {
+    console.error('❌ Erreur renderProductsTable:', error);
+    container.innerHTML = `<div style="color:red; text-align:center; padding:2rem;">❌ Erreur : ${error.message}</div>`;
+  }
+}
+
+async function renderCategoriesTable() {
+  const container = document.getElementById('categories-table-container');
+  if (!container) return;
+
+  container.innerHTML = '<div style="text-align:center; padding:2rem;">⏳ Chargement...</div>';
+
+  try {
+    await loadCategoriesFromDB(true);
+    await loadProductsFromDB(true);
+
+    const allCategories = window.appData.categories || [];
+    const allProducts = window.appData.products || [];
+    
+    const categories = window.currentStoreId 
+      ? allCategories.filter(c => String(c.store_id) === String(window.currentStoreId))
+      : allCategories;
+
+    const countEl = document.getElementById('category-count');
+    if (countEl) countEl.textContent = categories.length;
+
+    if (categories.length === 0) {
+      container.innerHTML = `
+        <div class="empty-inventory" style="text-align:center; padding:3rem;">
+          <div style="font-size:3rem; margin-bottom:1rem;">📂</div>
+          <h3>Aucune catégorie</h3>
+          <p>Créez votre première catégorie pour organiser vos produits.</p>
+          <button class="btn btn-primary" onclick="openStoreCategoryModal()">➕ Ajouter une catégorie</button>
+        </div>
+      `;
+      return;
+    }
+
+    let html = `
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>Catégorie</th>
+            <th>Produits</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+
+    categories.forEach(category => {
+      const productCount = allProducts.filter(p => String(p.category_id) === String(category.id)).length;
+
+      html += `
+        <tr data-category-id="${category.id}">
+          <td>
+            <div class="category-cell">
+              <div class="category-cell-icon">${category.icon || '📂'}</div>
+              <div class="category-cell-name">${category.name || 'Sans nom'}</div>
+            </div>
+          </td>
+          <td>
+            <span class="category-count">${productCount} produit${productCount > 1 ? 's' : ''}</span>
+          </td>
+          <td>
+            <div class="action-buttons">
+              <button class="action-btn edit" onclick="editCategory('${category.id}')" title="Modifier">✏️</button>
+              <button class="action-btn delete" onclick="deleteCategory('${category.id}')" title="Supprimer">🗑️</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    });
+
+    html += `</tbody></table>`;
+    container.innerHTML = html;
+
+  } catch (error) {
+    console.error('❌ Erreur renderCategoriesTable:', error);
+    container.innerHTML = `<div style="color:red; text-align:center; padding:2rem;">❌ Erreur : ${error.message}</div>`;
+  }
+}
+
+function filterProducts() {
+  const searchTerm = document.getElementById('product-search')?.value.toLowerCase() || '';
+  const rows = document.querySelectorAll('#products-table-container tbody tr');
+
+  rows.forEach(row => {
+    const productName = row.querySelector('.product-cell-name')?.textContent.toLowerCase() || '';
+    const categoryName = row.cells[1]?.textContent.toLowerCase() || '';
+    row.style.display = (productName.includes(searchTerm) || categoryName.includes(searchTerm)) ? '' : 'none';
+  });
+}
+
+function filterCategories() {
+  const searchTerm = document.getElementById('category-search')?.value.toLowerCase() || '';
+  const rows = document.querySelectorAll('#categories-table-container tbody tr');
+
+  rows.forEach(row => {
+    const categoryName = row.querySelector('.category-cell-name')?.textContent.toLowerCase() || '';
+    row.style.display = categoryName.includes(searchTerm) ? '' : 'none';
+  });
+}
+
+function editProduct(productId) {
+  console.log('✏️ [INVENTORY] Modifier produit:', productId);
+  if (typeof openStoreProductModal === 'function') {
+    openStoreProductModal(productId);
+  }
+}
+
+async function toggleProductAvailability(productId) {
+  const product = (window.appData.products || []).find(p => String(p.id) === String(productId));
+  if (!product) return;
+
+  try {
+    const newStatus = product.available !== false;
+    const { error } = await supabaseClient
+      .from('products')
+      .update({ available: newStatus })
+      .eq('id', productId);
+
+    if (error) throw error;
+
+    product.available = newStatus;
+    showToast(newStatus ? '✅ Produit disponible' : '⏸️ Produit indisponible');
+    renderProductsTable();
+  } catch (error) {
+    console.error('❌ Erreur toggle:', error);
+    showToast('❌ Erreur : ' + error.message);
+  }
+}
+
+async function deleteProduct(productId) {
+  if (!confirm('Voulez-vous vraiment supprimer ce produit ?')) return;
+
+  try {
+    const { error } = await supabaseClient
+      .from('products')
+      .delete()
+      .eq('id', productId);
+
+    if (error) throw error;
+
+    window.appData.products = window.appData.products.filter(p => String(p.id) !== String(productId));
+    showToast('🗑️ Produit supprimé');
+    renderProductsTable();
+  } catch (error) {
+    console.error('❌ Erreur suppression:', error);
+    showToast('❌ Erreur : ' + error.message);
+  }
+}
+
+function editCategory(categoryId) {
+  console.log('✏️ [INVENTORY] Modifier catégorie:', categoryId);
+  if (typeof openStoreCategoryModal === 'function') {
+    openStoreCategoryModal(categoryId);
+  }
+}
+
+async function deleteCategory(categoryId) {
+  const productCount = (window.appData.products || []).filter(p => String(p.category_id) === String(categoryId)).length;
+  
+  if (productCount > 0) {
+    if (!confirm(`Cette catégorie contient ${productCount} produit(s). Voulez-vous vraiment la supprimer ?`)) return;
+  } else {
+    if (!confirm('Voulez-vous vraiment supprimer cette catégorie ?')) return;
+  }
+
+  try {
+    const { error } = await supabaseClient
+      .from('categories')
+      .delete()
+      .eq('id', categoryId);
+
+    if (error) throw error;
+
+    window.appData.categories = window.appData.categories.filter(c => String(c.id) !== String(categoryId));
+    showToast('🗑️ Catégorie supprimée');
+    renderCategoriesTable();
+  } catch (error) {
+    console.error('❌ Erreur suppression:', error);
+    showToast('❌ Erreur : ' + error.message);
+  }
+}
+
+function exportProducts() {
+  const products = window.appData.products || [];
+  const csv = [
+    ['ID', 'Nom', 'Catégorie', 'Prix', 'Disponible'].join(','),
+    ...products.map(p => [
+      p.id,
+      `"${p.name}"`,
+      p.category_id,
+      p.price,
+      p.available !== false
+    ].join(','))
+  ].join('\n');
+
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `produits_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 Export CSV téléchargé');
+}
+
+// ==========================================
+// 📦 MODALES PRODUIT & CATÉGORIE
+// ==========================================
+
+function openStoreProductModal(productId = null) {
+  const myStore = window.appData.stores.find(s => String(s.owner_id) === String(window.currentUser?.id));
   if (!myStore) {
     showToast('❌ Commerce introuvable');
     return;
   }
 
-  // --- MODIFICATION D'UN PRODUIT EXISTANT ---
-  if (prod_id) {
-    try {
-      await supabaseClient.from('products').update({
-        store_id: parseInt(store_id),
-        category_id: parseInt(category_id),
-        name: name,
-        description: description,
-        price: price,
-        icon: icon,
-        available: available
-      }).eq('id', parseInt(prod_id));
+  document.getElementById('prod-modal-title').textContent = productId ? '✏️ Modifier Produit' : '➕ Nouveau Produit';
+  document.getElementById('prod-id').value = productId || '';
+  document.getElementById('prod-name').value = '';
+  document.getElementById('prod-desc').value = '';
+  document.getElementById('prod-price').value = '';
+  document.getElementById('prod-available').value = 'true';
 
-      showToast('✅ Produit modifié !');
-      closeModal('product-modal');
-      if (typeof loadStoreProducts === 'function') loadStoreProducts(store_id);
-      if (typeof renderStoreProducts === 'function') renderStoreProducts();
-      return;
-    } catch (err) {
-      console.error('Erreur modification produit:', err);
-      showToast('❌ Erreur : ' + err.message);
-      return;
-    }
-  }
+  document.getElementById('prod-store').innerHTML = `<option value="${myStore.id}" selected>${myStore.icon || '🏪'} ${myStore.name}</option>`;
 
-  // --- AJOUT D'UN NOUVEAU PRODUIT ---
-  const forfait = (myStore.forfait || 'essai').toString().toLowerCase().trim();
-  let limiteMax = 10;
-  if (forfait === 'base') limiteMax = 20;
-  else if (forfait === 'croissance') limiteMax = 45;
-  else if (forfait.includes('partenaire')) limiteMax = 95;
+  const myCats = window.appData.categories.filter(c => String(c.store_id) === String(myStore.id));
+  document.getElementById('prod-category').innerHTML = myCats.map(c => `<option value="${c.id}">${c.icon || '📂'} ${c.name}</option>`).join('');
 
-  showToast('⏳ Vérification de votre inventaire...');
-
-  const { data: existingProducts, error: countError } = await supabaseClient
-    .from('products')
-    .select('id')
-    .eq('store_id', store_id);
-
-  if (countError) {
-    console.error("❌ Erreur comptage:", countError);
-    showToast('❌ Erreur de vérification');
-    return;
-  }
-
-  const nbProduitsActuels = existingProducts ? existingProducts.length : 0;
-
-  if (nbProduitsActuels >= limiteMax) {
-    showToast(`❌ Limite de ${limiteMax} produits atteinte !`);
-    alert(`🚫 LIMITE ATTEINTE\n\nForfait : ${forfait.toUpperCase()}\nLimite : ${limiteMax}\nActuels : ${nbProduitsActuels}`);
-    closeModal('product-modal');
-    return;
-  }
-
-  showToast(`⏳ Ajout du produit...`);
-
-  try {
-    const { data: newProduct, error } = await supabaseClient.from('products').insert({
-      store_id: parseInt(store_id),
-      category_id: parseInt(category_id),
-      name: name,
-      description: description,
-      price: price,
-      icon: icon,
-      available: available
-    }).select().single();
-
-    if (error) throw error;
-
-    // 🔥 MISE À JOUR DIRECTE ET FORCÉE DES COMPTEURS EN HAUT DE LA PAGE
-    const elProd = document.getElementById('store-total-products');
-    const elCat = document.getElementById('store-total-categories');
-    const elOrder = document.getElementById('store-total-orders');
-
-    const nouveauTotal = nbProduitsActuels + 1;
-    console.log(`✅ SUCCÈS ! Nouveau total produits calculé : ${nouveauTotal} / ${limiteMax}`);
-
-    if (elProd) {
-      elProd.textContent = `${nouveauTotal} / ${limiteMax}`;
-      // Petit flash vert/orange pour te prouver visuellement que le code a touché l'élément
-      elProd.style.color = "#f5a623";
-      elProd.style.fontWeight = "bold";
+  if (productId) {
+    const p = window.appData.products.find(x => String(x.id) === String(productId));
+    if (p) {
+      document.getElementById('prod-name').value = p.name || '';
+      document.getElementById('prod-desc').value = p.description || '';
+      document.getElementById('prod-price').value = p.price || '';
+      document.getElementById('prod-available').value = p.available !== false ? 'true' : 'false';
+      
       setTimeout(() => {
-        elProd.style.color = "";
-        elProd.style.fontWeight = "";
-      }, 1500);
-    } else {
-      console.error("❌ CRITIQUE : L'élément HTML 'store-total-products' est INTRROUVABLE !");
-    }
-
-    // Ajouter au tableau en mémoire pour cohérence
-    if (typeof products !== 'undefined' && Array.isArray(products)) {
-      products.push(newProduct);
-    }
-
-    await showNotification('✅ Produit ajouté', `Le produit "${name}" est en ligne. (${nouveauTotal}/${limiteMax})`, 'success', currentUser.id);
-
-    closeModal('product-modal');
-    if (typeof loadStoreProducts === 'function') loadStoreProducts(store_id);
-    if (typeof renderStoreProducts === 'function') renderStoreProducts();
-
-  } catch (err) {
-    console.error('Erreur ajout produit:', err);
-    showToast('❌ Erreur : ' + err.message);
-  }
-}
-
-// ==========================================
-// 🔄 TOGGLER DISPONIBILITÉ PRODUIT
-// ==========================================
-async function toggleProductAvailability(productId, newStatus, store_id) {
-  try {
-    await supabaseClient.from('products').update({ available: newStatus }).eq('id', productId);
-    loadStoreProducts(store_id);
-  } catch (err) {
-    alert("❌ Erreur : " + err.message);
-  }
-}
-
-// ==========================================
-// 🗑️ SUPPRIMER UN PRODUIT
-// ==========================================
-async function deleteProduct(productId, store_id) {
-  if (!confirm("Supprimer ce produit définitivement ?")) return;
-  try {
-    await supabaseClient.from('products').delete().eq('id', productId);
-    loadStoreProducts(store_id);
-  } catch (err) {
-    alert("❌ Erreur : " + err.message);
-  }
-}
-
-// ==========================================
-// 📊 RENDU DASHBOARD COMMERCE
-// ==========================================
-// ==========================================
-// 📊 RENDU DASHBOARD COMMERCE (AVEC DONNÉES FRAÎCHES)
-// ==========================================
-// ==========================================
-// 📊 RENDU DU TABLEAU DE BORD COMMERCE (AVEC COMPTEURS FRAIS)
-// ==========================================
-async function renderStoreDashboard() {
-  const myStore = stores.find(s => String(s.owner_id) === String(currentUser.id));
-  if (!myStore) {
-    const container = document.getElementById('store-info-content');
-    if (container) {
-      container.innerHTML = '<div class="empty-state" style="padding:2rem; text-align:center; background:#fee2e2; border-radius:8px;"><p>⚠️ Aucun commerce associé à votre compte. Veuillez contacter l\'administration.</p></div>';
-    }
-    return;
-  }
-
-  try {
-    // 🔥 1. RECHARGER LES DONNÉES DEPUIS LA BASE (pour des compteurs 100% à jour)
-    const { data: freshProducts } = await supabaseClient.from('products').select('id').eq('store_id', myStore.id);
-    const { data: freshCategories } = await supabaseClient.from('categories').select('id').eq('store_id', myStore.id);
-    const { data: freshOrders } = await supabaseClient.from('orders').select('id').eq('store_id', myStore.id);
-
-    // 2. Calculer les totaux (0 si aucune donnée)
-    const nbProducts = freshProducts ? freshProducts.length : 0;
-    const nbCategories = freshCategories ? freshCategories.length : 0;
-    const nbOrders = freshOrders ? freshOrders.length : 0;
-
-    // 🔥 3. CALCULER LA LIMITE DU FORFAIT
-    const forfait = (myStore.forfait || 'essai').toString().toLowerCase().trim();
-    let limiteMax = 10;
-    if (forfait === 'base') limiteMax = 20;
-    else if (forfait === 'croissance') limiteMax = 45;
-    else if (forfait.includes('partenaire')) limiteMax = 95;
-
-    // 4. Mettre à jour les compteurs en haut de la page
-    const elProducts = document.getElementById('store-total-products');
-    if (elProducts) elProducts.textContent = `${nbProducts} / ${limiteMax}`;
-
-    const elCategories = document.getElementById('store-total-categories');
-    if (elCategories) elCategories.textContent = nbCategories;
-
-    const elOrders = document.getElementById('store-total-orders');
-    if (elOrders) elOrders.textContent = nbOrders;
-
-    // 5. Afficher les infos du commerce + LE BOUTON COMMANDES
-    const container = document.getElementById('store-info-content');
-    if (container) {
-      container.innerHTML = `
-        <div class="profile-section" style="background:white; padding:1.5rem; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.05);">
-          <div class="profile-header" style="display:flex; gap:1.5rem; align-items:flex-start;">
-            <div class="profile-avatar" style="font-size:3rem; flex-shrink:0;">
-              ${myStore.logo ? `<img src="${myStore.logo}" style="width:80px;height:80px;border-radius:50%;object-fit:cover">` : (myStore.icon || '🏪')}
-            </div>
-            <div class="profile-info" style="flex:1;">
-              <h2 style="margin:0 0 0.5rem 0; color:#0a1929;">${myStore.name}</h2>
-              <p style="margin:0 0 0.25rem 0; color:#4b5563;">${myStore.type || 'Commerce'} • ${myStore.address || 'Adresse non spécifiée'}</p>
-              <p style="margin:0 0 0.75rem 0; color:#4b5563;">📞 ${myStore.phone || 'Non spécifié'}</p>
-              
-              <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
-                <span class="badge badge-green" style="background:#10b981; color:white; padding:4px 12px; border-radius:12px; font-size:0.85rem; font-weight:bold;">✅ Actif</span>
-                <span class="badge" style="background:#f5a623; color:#0a1929; padding:4px 12px; border-radius:12px; font-size:0.85rem; font-weight:bold;">
-                  ${forfait.toUpperCase()}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-  } catch (err) {
-    console.error("❌ Erreur renderStoreDashboard:", err);
-  }
-}
-
-// ==========================================
-// 📂 CATÉGORIES DU COMMERCE
-// ==========================================
-function showStoreCategories() {
-  if (!window.currentUser || !window.currentUser.id) {
-    showToast("🔑 Veuillez vous connecter.");
-    openLoginModal();
-    return;
-  }
-  switchView('view-store');
-  document.getElementById('store-dashboard-section').style.display = 'none';
-  document.getElementById('store-categories-section').style.display = 'block';
-  document.getElementById('store-products-section').style.display = 'none';
-  document.getElementById('store-orders-section').style.display = 'none';
-  renderStoreCategories();
-}
-
-async function renderStoreCategories() {
-  console.log("🔍 [DEBUG] renderStoreCategories démarré");
-  const container = document.getElementById('inventory-categories-container');
-  if (!container || !currentUser || !currentUser.id) return;
-
-  container.innerHTML = '<p style="text-align:center;padding:2rem;">⏳ Chargement...</p>';
-
-  // 1. Trouver le commerce (Local ou fallback Supabase)
-  let myStore = stores.find(s => String(s.owner_id) === String(currentUser.id));
-
-  if (!myStore) {
-    console.log("⚠️ Commerce non trouvé localement, requête Supabase...");
-    const { data: dbStore, error } = await supabaseClient
-      .from('stores')
-      .select('*')
-      .eq('owner_id', currentUser.id)
-      .maybeSingle();
-
-    if (dbStore) {
-      myStore = dbStore;
-      const idx = stores.findIndex(s => String(s.id) === String(myStore.id));
-      if (idx !== -1) stores[idx] = myStore; else stores.push(myStore);
+        const catSelect = document.getElementById('prod-category');
+        if (catSelect) catSelect.value = p.category_id || '';
+      }, 100);
     }
   }
 
-  if (!myStore) {
-    console.warn("⚠️ Aucun commerce trouvé pour owner_id =", currentUser.id);
-    container.innerHTML = '<div class="empty-state"><p>⚠️ Aucun commerce associé à votre compte.</p></div>';
-    return;
-  }
-
-  console.log("✅ Commerce trouvé :", myStore.name, "ID:", myStore.id);
-
-  // 2. Charger les catégories depuis Supabase (SANS le .order('created_at'))
-  const { data: dbCategories, error } = await supabaseClient
-    .from('categories')
-    .select('*')
-    .eq('store_id', myStore.id); // <-- Clause .order retirée ici
-
-  if (error) {
-    console.error("❌ Erreur catégories:", error);
-    container.innerHTML = `<p style="color:red;">Erreur: ${error.message}</p>`;
-    return;
-  }
-
-  if (!dbCategories || dbCategories.length === 0) {
-    container.innerHTML = '<div class="empty-state"><p>Aucune catégorie. Ajoutez-en une !</p></div>';
-    return;
-  }
-
-  // Mise à jour du tableau local pour la cohérence
-  const localCats = categories.filter(c => String(c.store_id) !== String(myStore.id));
-  categories = [...localCats, ...dbCategories];
-
-  container.innerHTML = `<div class="cat-grid">${dbCategories.map(cat => `
-    <div class="cat-card">
-      <div class="cat-card-icon">${cat.icon || '📂'}</div>
-      <div class="cat-card-name">${cat.name}</div>
-      <div class="cat-card-actions">
-        <button class="action-btn btn-red" onclick="deleteStoreCategory(${cat.id})">🗑️</button>
-      </div>
-    </div>
-  `).join('')}</div>`;
+  if (typeof buildIconPicker === 'function') buildIconPicker('prod-icon-picker', 'prod-icon');
+  if (typeof openModal === 'function') openModal('product-modal');
 }
 
-function openStoreCategoryModal() {
-  document.getElementById('cat-modal-title').textContent = '➕ Ma Catégorie';
-  document.getElementById('cat-id').value = '';
+function openStoreCategoryModal(categoryId = null) {
+  document.getElementById('cat-modal-title').textContent = categoryId ? '✏️ Modifier Catégorie' : '➕ Nouvelle Catégorie';
+  document.getElementById('cat-id').value = categoryId || '';
   document.getElementById('cat-name').value = '';
-  selectedCatIcon = '';
 
-  // 🔥 NOUVEAU : Forcer le formulaire à utiliser la fonction du commerce
   const form = document.querySelector('#category-modal form');
-  if (form) {
-    form.onsubmit = saveStoreCategory;
-  }
+  if (form) form.onsubmit = saveStoreCategory;
 
-  buildIconPicker('cat-icon-picker', 'cat-icon');
-  openModal('category-modal');
+  if (typeof buildIconPicker === 'function') buildIconPicker('cat-icon-picker', 'cat-icon');
+  if (typeof openModal === 'function') openModal('category-modal');
+
+  if (categoryId) {
+    const c = window.appData.categories.find(x => String(x.id) === String(categoryId));
+    if (c) {
+      document.getElementById('cat-name').value = c.name || '';
+    }
+  }
 }
 
-// ==========================================
-// 💾 SAUVEGARDER UNE CATÉGORIE (COMMERCE)
-// ==========================================
 async function saveStoreCategory(event) {
   if (event) event.preventDefault();
 
@@ -601,579 +1061,49 @@ async function saveStoreCategory(event) {
   }
 
   const name = document.getElementById('cat-name').value.trim();
-  const icon = selectedCatIcon || document.getElementById('cat-icon').value || '📂';
+  const icon = document.getElementById('cat-icon')?.value || '📂';
+  const catId = document.getElementById('cat-id').value;
 
   if (!name) {
     showToast('❌ Le nom de la catégorie est obligatoire.');
     return;
   }
 
-  // Trouver le commerce actuel
-  let myStore = stores.find(s => String(s.owner_id) === String(currentUser.id));
-
+  const myStore = window.appData.stores.find(s => String(s.owner_id) === String(window.currentUser.id));
   if (!myStore) {
     showToast('❌ Commerce introuvable.');
     return;
   }
 
-  showToast('⏳ Ajout de la catégorie...');
-
   try {
-    // 1. Insérer dans Supabase
-    const { data: newCat, error } = await supabaseClient
-      .from('categories')
-      .insert({
-        store_id: myStore.id,
-        name: name,
-        icon: icon
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    // 2. Mettre à jour le tableau local pour éviter un rechargement complet
-    if (typeof categories !== 'undefined' && Array.isArray(categories)) {
-      categories.push(newCat);
+    if (catId) {
+      const { error } = await supabaseClient
+        .from('categories')
+        .update({ name, icon })
+        .eq('id', catId);
+      if (error) throw error;
+      showToast('✅ Catégorie modifiée !');
+    } else {
+      const { error } = await supabaseClient
+        .from('categories')
+        .insert({ store_id: myStore.id, name, icon });
+      if (error) throw error;
+      showToast('✅ Catégorie ajoutée !');
     }
 
-    // 3. Fermer la modale et rafraîchir l'interface
-    closeModal('category-modal');
-    showToast('✅ Catégorie ajoutée avec succès !');
-
-    // 🔥 C'est cette ligne qui fait apparaître la catégorie immédiatement
-    renderStoreCategories();
-
+    if (typeof closeModal === 'function') closeModal('category-modal');
+    renderCategoriesTable();
   } catch (error) {
-    console.error('❌ Erreur ajout catégorie:', error);
+    console.error('❌ Erreur catégorie:', error);
     showToast('❌ Erreur : ' + error.message);
   }
 }
 
 // ==========================================
-// 🗑️ SUPPRIMER UNE CATÉGORIE (COMMERCE)
+// 🖨️ FACTURE
 // ==========================================
-async function deleteStoreCategory(id) {
-  if (!confirm("Voulez-vous vraiment supprimer cette catégorie ?")) return;
 
-  try {
-    const { error } = await supabaseClient.from('categories').delete().eq('id', id);
-    if (error) throw error;
-
-    // Mettre à jour le tableau local pour la cohérence
-    if (typeof categories !== 'undefined') {
-      categories = categories.filter(c => c.id !== id);
-    }
-
-    showToast('✅ Catégorie supprimée !');
-    renderStoreCategories(); // 🔥 Rafraîchir la liste immédiatement
-
-  } catch (error) {
-    console.error('❌ Erreur suppression catégorie:', error);
-    showToast('❌ Erreur : ' + error.message);
-  }
-}
-
-// ==========================================
-// 🗑️ SUPPRIMER UN PRODUIT (COMMERCE)
-// ==========================================
-async function deleteStoreProduct(id) {
-  if (!confirm("Voulez-vous vraiment supprimer ce produit ?")) return;
-
-  try {
-    const { error } = await supabaseClient.from('products').delete().eq('id', id);
-    if (error) throw error;
-
-    // Mettre à jour le tableau local pour la cohérence
-    if (typeof products !== 'undefined') {
-      products = products.filter(p => p.id !== id);
-    }
-
-    showToast('✅ Produit supprimé !');
-    renderStoreProducts(); // 🔥 Rafraîchir la liste immédiatement
-
-  } catch (error) {
-    console.error('❌ Erreur suppression produit:', error);
-    showToast('❌ Erreur : ' + error.message);
-  }
-}
-
-// ==========================================
-// 🛍️ PRODUITS DU COMMERCE
-// ==========================================
-function showStoreProducts() {
-  if (!window.currentUser || !window.currentUser.id) {
-    showToast("🔑 Veuillez vous connecter.");
-    openLoginModal();
-    return;
-  }
-  switchView('view-store');
-  document.getElementById('store-dashboard-section').style.display = 'none';
-  document.getElementById('store-categories-section').style.display = 'none';
-  document.getElementById('store-products-section').style.display = 'block';
-  document.getElementById('store-orders-section').style.display = 'none';
-  renderStoreProducts();
-}
-
-function showStoreProducts() {
-  if (!window.currentUser || !window.currentUser.id) {
-    showToast("🔑 Veuillez vous connecter.");
-    openLoginModal();
-    return;
-  }
-  switchView('view-store');
-  document.getElementById('store-dashboard-section').style.display = 'none';
-  document.getElementById('store-categories-section').style.display = 'none';
-  document.getElementById('store-products-section').style.display = 'block';
-  document.getElementById('store-orders-section').style.display = 'none';
-  renderStoreProducts();
-}
-
-async function renderStoreProducts() {
-  console.log("🔍 [DEBUG] renderStoreProducts démarré");
-  const container = document.getElementById('inventory-products-container');
-  if (!container || !currentUser || !currentUser.id) return;
-
-  container.innerHTML = '<p style="text-align:center;padding:2rem;">⏳ Chargement de l\'inventaire...</p>';
-
-  // 1. Trouver le commerce (Local ou fallback Supabase)
-  let myStore = stores.find(s => String(s.owner_id) === String(currentUser.id));
-
-  if (!myStore) {
-    console.log("⚠️ Commerce non trouvé localement, requête Supabase...");
-    const { data: dbStore, error } = await supabaseClient
-      .from('stores')
-      .select('*')
-      .eq('owner_id', currentUser.id)
-      .maybeSingle();
-
-    if (dbStore) {
-      myStore = dbStore;
-      const idx = stores.findIndex(s => String(s.id) === String(myStore.id));
-      if (idx !== -1) stores[idx] = myStore; else stores.push(myStore);
-    }
-  }
-
-  if (!myStore) {
-    container.innerHTML = '<div class="empty-state"><p>⚠️ Aucun commerce associé à votre compte.</p></div>';
-    return;
-  }
-
-  console.log("✅ Commerce trouvé :", myStore.name, "ID:", myStore.id);
-
-  // 2. Charger les produits depuis Supabase
-  const { data: dbProducts, error } = await supabaseClient
-    .from('products')
-    .select('*')
-    .eq('store_id', myStore.id);
-
-  if (error) {
-    console.error("❌ Erreur produits:", error);
-    container.innerHTML = `<p style="color:red;">Erreur: ${error.message}</p>`;
-    return;
-  }
-
-  if (!dbProducts || dbProducts.length === 0) {
-    container.innerHTML = '<div class="empty-state"><p>Aucun produit dans votre inventaire.</p></div>';
-    return;
-  }
-
-  // Mise à jour du tableau local
-  const localProds = products.filter(p => String(p.store_id) !== String(myStore.id));
-  products = [...localProds, ...dbProducts];
-
-  container.innerHTML = `
-    <table class="admin-table">
-      <thead>
-        <tr><th>Icon</th><th>Nom</th><th>Prix</th><th>Dispo</th><th>Actions</th></tr>
-      </thead>
-      <tbody>
-        ${dbProducts.map(p => `
-          <tr>
-            <td style="font-size:1.5rem;text-align:center">${p.icon || '📦'}</td>
-            <td><strong>${p.name}</strong><br><small style="color:#666">${p.description || ''}</small></td>
-            <td><strong>${parseFloat(p.price).toFixed(2)} $</strong></td>
-            <td><span class="badge ${p.available ? 'badge-green' : 'badge-red'}">${p.available ? '✅' : '❌'}</span></td>
-           <td>
-              <div class="action-btns">
-                <button class="action-btn btn-blue" onclick="editStoreProduct(${p.id})">✏️</button>
-                <button class="action-btn btn-red" onclick="deleteStoreProduct(${p.id})">🗑️</button>
-              </div>
-            </td>
-          </tr>
-        `).join('')}
-      </tbody>
-    </table>
-  `;
-}
-
-function openStoreProductModal() {
-  const myStore = stores.find(s => String(s.owner_id) === String(currentUser.id));
-  if (!myStore) return;
-
-  document.getElementById('prod-modal-title').textContent = '➕ Mon Produit';
-  document.getElementById('prod-id').value = '';
-  document.getElementById('prod-name').value = '';
-  document.getElementById('prod-desc').value = '';
-  document.getElementById('prod-price').value = '';
-  document.getElementById('prod-available').value = 'true';
-  selectedProdIcon = '';
-
-  document.getElementById('prod-store').innerHTML = `<option value="${myStore.id}" selected>${myStore.icon} ${myStore.name}</option>`;
-
-  const myCats = categories.filter(c => String(c.store_id) === String(myStore.id) || !c.store_id);
-  document.getElementById('prod-category').innerHTML = myCats.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
-
-  buildIconPicker('prod-icon-picker', 'prod-icon');
-  openModal('product-modal');
-}
-
-function editStoreProduct(id) {
-  const p = products.find(x => String(x.id) === String(id));
-  if (!p) return;
-
-  const myStore = stores.find(s => String(s.owner_id) === String(currentUser.id));
-  document.getElementById('prod-modal-title').textContent = '✏️ Modifier';
-  document.getElementById('prod-id').value = p.id;
-  document.getElementById('prod-name').value = p.name;
-  document.getElementById('prod-desc').value = p.desc || '';
-  document.getElementById('prod-price').value = p.price;
-  document.getElementById('prod-available').value = p.available ? 'true' : 'false';
-  selectedProdIcon = p.icon;
-
-  document.getElementById('prod-store').innerHTML = `<option value="${myStore.id}" selected>${myStore.icon} ${myStore.name}</option>`;
-
-  const myCats = categories.filter(c => String(c.store_id) === String(myStore.id) || !c.store_id);
-  document.getElementById('prod-category').innerHTML = myCats.map(c => `<option value="${c.id}" ${String(c.id) === String(p.category_id) ? 'selected' : ''}>${c.icon} ${c.name}</option>`).join('');
-
-  buildIconPicker('prod-icon-picker', 'prod-icon');
-
-  setTimeout(() => {
-    document.querySelectorAll('#prod-icon-picker .icon-option').forEach(o => {
-      if (o.dataset.icon === p.icon) o.classList.add('selected');
-    });
-  }, 50);
-
-  openModal('product-modal');
-}
-
-// ==========================================
-// 🏪 NAVIGATION COMMERCE
-// ==========================================
-function goToMyStore() {
-  const catSection = document.getElementById('store-categories-section');
-  if (catSection) catSection.style.display = 'none';
-  const prodSection = document.getElementById('store-products-section');
-  if (prodSection) prodSection.style.display = 'none';
-
-  const dashSection = document.getElementById('store-dashboard-section');
-  if (dashSection) dashSection.style.display = 'block';
-
-  switchView('view-store');
-
-  if (typeof showStoreDashboard === 'function') {
-    showStoreDashboard();
-  }
-}
-
-// ==========================================
-// 🏷️ GESTION DU NOM DU COMMERCE
-// ==========================================
-function initStoreNameDisplay() {
-  if (!window.currentUser || !window.currentUser.id) {
-    console.log("ℹ️ initStoreNameDisplay: Pas d'utilisateur connecté");
-    return;
-  }
-
-  const myStore = stores.find(s => String(s.owner_id) === String(currentUser.id));
-  const display = document.getElementById('current-store-name-display');
-
-  if (display && myStore) {
-    display.textContent = myStore.name;
-  } else if (display) {
-    display.textContent = 'Mon commerce';
-  }
-}
-
-function toggleStoreNameEdit(showEdit) {
-  const displayMode = document.getElementById('store-name-display');
-  const editMode = document.getElementById('store-name-edit-form');
-
-  if (showEdit) {
-    if (displayMode) displayMode.style.display = 'none';
-    if (editMode) editMode.style.display = 'block';
-
-    const myStore = stores.find(s => String(s.owner_id) === String(currentUser.id));
-    const input = document.getElementById('store-name-input-pro');
-    if (input && myStore) {
-      input.value = myStore.name || '';
-    }
-  } else {
-    if (displayMode) displayMode.style.display = 'block';
-    if (editMode) editMode.style.display = 'none';
-  }
-}
-
-async function saveStoreNamePro() {
-  const newName = document.getElementById('store-name-input-pro').value.trim();
-  if (!newName) {
-    showToast('❌ Le nom du commerce ne peut pas être vide.');
-    return;
-  }
-
-  showToast('⏳ Mise à jour en cours...');
-
-  try {
-    const { error } = await supabaseClient
-      .from('stores')
-      .update({ name: newName })
-      .eq('owner_id', currentUser.id);
-
-    if (error) throw error;
-
-    const displayEl = document.getElementById('current-store-name-display');
-    if (displayEl) displayEl.textContent = newName;
-
-    showToast('✅ Nom mis à jour !');
-    toggleStoreNameEdit(false);
-  } catch (err) {
-    console.error('Erreur:', err);
-    showToast('❌ Erreur : ' + err.message);
-  }
-}
-
-// ==========================================
-// ✅ FIN DU CHARGEMENT
-// ==========================================
-console.log("✅ [07-store.js] Dashboard commerce chargé !");
-
-// ==========================================
-// ✏️ MODIFIER LES INFOS DU COMMERCE
-// ==========================================
-// ==========================================
-// ✏️ MODIFIER LES INFOS DU COMMERCE (AVEC HORAIRES)
-// ==========================================
-function openEditStoreInfoModal() {
-  let modal = document.getElementById('edit-store-info-modal');
-  if (modal) modal.remove();
-
-  // Récupérer les infos actuelles du commerce
-  const myStore = stores.find(s => String(s.owner_id) === String(currentUser.id));
-  const currentOpenTime = myStore?.opening_time || '08:00';
-  const currentCloseTime = myStore?.closing_time || '18:00';
-  const currentOpenDays = myStore?.open_days || 'Lun,Mar,Mer,Je,Ven,Sam';
-
-  modal = document.createElement('div');
-  modal.id = 'edit-store-info-modal';
-  modal.className = 'modal-bg show';
-  modal.innerHTML = `
-    <div class="modal" style="max-width:500px">
-      <h2 style="color:#0a1929; margin-bottom:1.5rem;">🏪 Modifier mon commerce</h2>
-      <form onsubmit="saveStoreInfo(event)">
-        <div class="form-group">
-          <label>🏪 Nom du commerce *</label>
-          <input type="text" id="esi-name" required value="${currentUser.storeName || ''}">
-        </div>
-        <div class="form-group">
-          <label>📍 Adresse du commerce *</label>
-          <div class="autocomplete-wrapper">
-            <input type="text" id="esi-address" class="autocomplete-input" oninput="searchAddress(this.value, 'esi-address-suggestions', 'esi-address')" required value="${currentUser.storeAddress || ''}" autocomplete="off">
-            <div id="esi-address-suggestions" class="autocomplete-suggestions"></div>
-          </div>
-          <button type="button" class="autocomplete-gps-btn" onclick="geolocateAddress('esi-address')">📍 Utiliser GPS</button>
-        </div>
-        <div class="form-group">
-          <label>📞 Téléphone</label>
-          <input type="tel" id="esi-phone" value="${currentUser.storePhone || ''}">
-        </div>
-        
-        <!-- 🆕 CHAMPS HORAIRES D'OUVERTURE -->
-        <div style="background:#f0f9ff; padding:1rem; border-radius:8px; margin:1rem 0; border-left:4px solid #3b82f6;">
-          <h3 style="margin:0 0 0.75rem 0; color:#0a1929; font-size:1rem;">🕒 Horaires d'ouverture</h3>
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem; margin-bottom:0.75rem;">
-            <div>
-              <label style="font-size:0.85rem; color:#4b5563;">Heure d'ouverture</label>
-              <input type="time" id="esi-open-time" value="${currentOpenTime}" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem;">
-            </div>
-            <div>
-              <label style="font-size:0.85rem; color:#4b5563;">Heure de fermeture</label>
-              <input type="time" id="esi-close-time" value="${currentCloseTime}" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem;">
-            </div>
-          </div>
-          <div>
-            <label style="font-size:0.85rem; color:#4b5563;">Jours d'ouverture</label>
-            <input type="text" id="esi-open-days" placeholder="Lun,Mar,Mer,Je,Ven,Sam" value="${currentOpenDays}" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem;">
-            <small style="color:#6b7280; font-size:0.75rem;">Séparez les jours par des virgules (ex: Lun,Mar,Mer,Je,Ven,Sam)</small>
-          </div>
-        </div>
-        
-        <div class="modal-actions">
-          <button type="button" class="btn-sm btn-gray" onclick="document.getElementById('edit-store-info-modal').remove()">Annuler</button>
-          <button type="submit" class="btn-sm btn-green">💾 Enregistrer</button>
-        </div>
-      </form>
-    </div>
-  `;
-  document.body.appendChild(modal);
-}
-
-// ==========================================
-// 💾 SAUVEGARDE DES INFOS DU COMMERCE (AVEC GÉOCODAGE AUTO)
-// ==========================================
-// ==========================================
-// 💾 SAUVEGARDE DES INFOS DU COMMERCE (AVEC HORAIRES)
-// ==========================================
-async function saveStoreInfo(e) {
-  e.preventDefault();
-
-  const newName = document.getElementById('esi-name').value.trim();
-  const newAddress = document.getElementById('esi-address').value.trim();
-  const newPhone = document.getElementById('esi-phone').value.trim();
-
-  // 🆕 Récupérer les nouveaux horaires
-  const newOpenTime = document.getElementById('esi-open-time').value;
-  const newCloseTime = document.getElementById('esi-close-time').value;
-  const newOpenDays = document.getElementById('esi-open-days').value.trim();
-
-  const addressInput = document.getElementById('esi-address');
-  let newLat = addressInput?._lat || null;
-  let newLng = addressInput?._lng || null;
-
-  // 🔥 SI PAS DE GPS, ON DEMANDE À MAPBOX
-  if ((!newLat || !newLng) && newAddress && newAddress.length > 5) {
-    showToast('🔍 Localisation précise du commerce...');
-    const coords = await geocodeAddressMapbox(newAddress);
-    if (coords) {
-      newLat = coords.lat;
-      newLng = coords.lng;
-      if (addressInput) { addressInput._lat = newLat; addressInput._lng = newLng; }
-      showToast('✅ Commerce localisé avec précision !');
-    }
-  }
-
-  const updateData = {
-    name: newName,
-    address: newAddress,
-    phone: newPhone,
-    // 🆕 Ajouter les horaires
-    opening_time: newOpenTime,
-    closing_time: newCloseTime,
-    open_days: newOpenDays
-  };
-
-  if (newLat && newLng && !isNaN(newLat) && !isNaN(newLng)) {
-    updateData.lat = parseFloat(newLat);
-    updateData.lng = parseFloat(newLng);
-  }
-
-  try {
-    const { error } = await supabaseClient
-      .from('stores')
-      .update(updateData)
-      .eq('owner_id', currentUser.id);
-
-    if (error) throw error;
-
-    // Mettre à jour en mémoire
-    if (currentUser) {
-      currentUser.storeName = newName;
-      currentUser.storeAddress = newAddress;
-      currentUser.storePhone = newPhone;
-      currentUser.storeOpeningTime = newOpenTime;
-      currentUser.storeClosingTime = newCloseTime;
-      currentUser.storeOpenDays = newOpenDays;
-      if (updateData.lat) currentUser.storeLat = parseFloat(updateData.lat);
-      if (updateData.lng) currentUser.storeLng = parseFloat(updateData.lng);
-      localStorage.setItem('currentUser', JSON.stringify(currentUser));
-    }
-
-    // Mettre à jour le tableau local
-    const storeIndex = stores.findIndex(s => String(s.owner_id) === String(currentUser.id));
-    if (storeIndex !== -1) {
-      stores[storeIndex] = { ...stores[storeIndex], ...updateData };
-    }
-
-    const modal = document.getElementById('edit-store-info-modal');
-    if (modal) modal.remove();
-
-    showToast('✅ Commerce mis à jour avec les nouveaux horaires !');
-
-    if (typeof showStoreDashboard === 'function') showStoreDashboard();
-
-  } catch (err) {
-    console.error("❌ Erreur sauvegarde commerce:", err);
-    showToast('❌ Erreur : ' + err.message);
-  }
-}
-// ==========================================
-// 👤 MODIFIER LES INFOS DU RESPONSABLE
-// ==========================================
-function openEditOwnerInfoModal() {
-  let modal = document.getElementById('edit-owner-info-modal');
-  if (modal) modal.remove();
-
-  modal = document.createElement('div');
-  modal.id = 'edit-owner-info-modal';
-  modal.className = 'modal-bg show';
-  modal.innerHTML = `
-    <div class="modal" style="max-width:500px">
-      <h2 style="color:#0a1929; margin-bottom:1.5rem;">👤 Modifier mes infos (Responsable)</h2>
-      <form onsubmit="saveOwnerInfo(event)">
-        <div class="form-group">
-          <label>👤 Nom complet *</label>
-          <input type="text" id="eoi-name" required value="${currentUser.name || ''}">
-        </div>
-        <div class="form-group">
-          <label>📞 Téléphone</label>
-          <input type="tel" id="eoi-phone" value="${currentUser.phone || ''}">
-        </div>
-        <div class="info-box" style="background:#e6f7ff; border-left:4px solid #2563eb; padding:0.8rem; border-radius:6px; font-size:0.85rem; color:#0050b3;">
-          💡 <strong>Note :</strong> L'email de connexion ne peut pas être modifié ici.
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn-sm btn-gray" onclick="document.getElementById('edit-owner-info-modal').remove()">Annuler</button>
-          <button type="submit" class="btn-sm btn-green">💾 Enregistrer</button>
-        </div>
-      </form>
-    </div>
-  `;
-  document.body.appendChild(modal);
-}
-
-async function saveOwnerInfo(e) {
-  e.preventDefault();
-
-  const newName = document.getElementById('eoi-name').value.trim();
-  const newPhone = document.getElementById('eoi-phone').value.trim();
-
-  try {
-    const { error } = await supabaseClient
-      .from('profiles')
-      .update({
-        name: newName,
-        phone: newPhone
-      })
-      .eq('id', currentUser.id);
-
-    if (error) throw error;
-
-    // Mettre à jour en mémoire
-    currentUser.name = newName;
-    currentUser.phone = newPhone;
-    localStorage.setItem('currentUser', JSON.stringify(currentUser));
-
-    document.getElementById('edit-owner-info-modal').remove();
-    showToast('✅ Infos mises à jour !');
-    showStoreDashboard();
-  } catch (err) {
-    showToast('❌ Erreur : ' + err.message);
-  }
-}
-
-// ==========================================
-// 🖨️ MODALE FACTURE IMPRIMABLE (PDF)
-// ==========================================
-function openOrderInvoiceModal(order) {
+window.openOrderInvoiceModal = function(order) {
   if (!order) {
     alert("Erreur : Impossible de trouver les détails de cette commande.");
     return;
@@ -1191,19 +1121,12 @@ function openOrderInvoiceModal(order) {
   let itemsHTML = '';
   if (order.items && Array.isArray(order.items)) {
     order.items.forEach(item => {
-      const lineTotal = (parseFloat(item.price) * parseInt(item.qty)).toFixed(2);
-      const remarqueLine = (item.remarque && item.remarque.trim() !== '')
-        ? `<div style="font-size:0.8rem; color:#92400e; font-style:italic; margin-top:4px;">💬 Note: ${item.remarque}</div>`
-        : '';
-
+      const lineTotal = ((parseFloat(item.price) || 0) * parseInt(item.qty || 1)).toFixed(2);
       itemsHTML += `
         <tr style="border-bottom:1px solid #e5e7eb;">
-          <td style="padding:12px 8px; vertical-align:top;">
-            <strong>${item.name || 'Produit'}</strong>
-            ${remarqueLine}
-          </td>
-          <td style="padding:12px 8px; text-align:center;">${item.qty}</td>
-          <td style="padding:12px 8px; text-align:right;">${parseFloat(item.price).toFixed(2)} $</td>
+          <td style="padding:12px 8px; vertical-align:top;"><strong>${item.name || 'Produit'}</strong></td>
+          <td style="padding:12px 8px; text-align:center;">${item.qty || 1}</td>
+          <td style="padding:12px 8px; text-align:right;">${(item.price || 0).toFixed(2)} $</td>
           <td style="padding:12px 8px; text-align:right; font-weight:bold;">${lineTotal} $</td>
         </tr>
       `;
@@ -1223,7 +1146,6 @@ function openOrderInvoiceModal(order) {
         .no-print { display: none !important; }
       }
     </style>
-
     <div id="invoice-print-area" style="max-width:800px; margin:2rem auto; background:white; padding:2rem; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.15); font-family: Arial, sans-serif; color:#1f2937;">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #0a1929; padding-bottom:1rem; margin-bottom:1.5rem;">
         <div>
@@ -1232,7 +1154,7 @@ function openOrderInvoiceModal(order) {
         </div>
         <div style="text-align:right;">
           <h2 style="margin:0; color:#f5a623; font-size:1.5rem;">FACTURE</h2>
-          <p style="margin:4px 0 0 0; font-weight:bold;"># ${order.order_number || order.id}</p>
+          <p style="margin:4px 0 0 0; font-weight:bold;"># ${order.order_number || String(order.id).slice(0, 8).toUpperCase()}</p>
           <p style="margin:4px 0 0 0; color:#6b7280; font-size:0.9rem;">${dateStr}</p>
         </div>
       </div>
@@ -1246,7 +1168,7 @@ function openOrderInvoiceModal(order) {
           <h3 style="margin:0 0 0.5rem 0; color:#0a1929; font-size:1rem;">👤 Client</h3>
           <p style="margin:0; font-weight:bold;">${order.client_name || 'Client'}</p>
           <p style="margin:4px 0 0 0; font-size:0.9rem; color:#4b5563;">📞 ${order.client_phone || 'Non spécifié'}</p>
-          <p style="margin:4px 0 0 0; font-size:0.9rem; color:#4b5563;">📍 ${order.client_address || order.address || 'Non spécifiée'}</p>
+          <p style="margin:4px 0 0 0; font-size:0.9rem; color:#4b5563;">📍 ${order.client_address || 'Non spécifiée'}</p>
         </div>
       </div>
 
@@ -1278,318 +1200,116 @@ function openOrderInvoiceModal(order) {
           </div>
         </div>
       </div>
-
-      <div style="text-align:center; color:#6b7280; font-size:0.85rem; border-top:1px solid #e5e7eb; padding-top:1rem;">
-        <p style="margin:0;">Merci de votre confiance ! Pour toute question, contactez le commerce directement.</p>
-        <p style="margin:8px 0 0 0;">Généré par <strong>RuralGo Québec</strong></p>
-      </div>
     </div>
 
     <div class="no-print" style="position:fixed; bottom:2rem; right:2rem; display:flex; gap:1rem; z-index:10000;">
-      <button onclick="document.getElementById('invoice-modal').remove()" style="padding:12px 24px; background:#ef4444; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:bold; box-shadow:0 4px 12px rgba(0,0,0,0.2);">
-        ✖ Fermer
-      </button>
-      <button onclick="window.print()" style="padding:12px 24px; background:#10b981; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:bold; box-shadow:0 4px 12px rgba(0,0,0,0.2); display:flex; align-items:center; gap:8px;">
-        🖨️ Imprimer / PDF
-      </button>
+      <button onclick="document.getElementById('invoice-modal').remove()" style="padding:12px 24px; background:#ef4444; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:bold;">✖ Fermer</button>
+      <button onclick="window.print()" style="padding:12px 24px; background:#10b981; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:bold;">🖨️ Imprimer / PDF</button>
     </div>
   `;
   document.body.appendChild(modal);
-}// ==========================================
-// 📦 COMMANDES DU COMMERCE (INTÉGRÉES)
+};
+
+// ==========================================
+// ✏️ MODIFICATION INFOS COMMERCE
 // ==========================================
 
-function showStoreOrders() {
-  if (!window.currentUser || !window.currentUser.id) {
-    showToast("🔑 Veuillez vous connecter pour accéder à cette page.");
-    openLoginModal();
-    return;
-  }
+function openEditStoreInfoModal() {
+  let modal = document.getElementById('edit-store-info-modal');
+  if (modal) modal.remove();
 
-  switchView('view-store');
+  const myStore = window.appData.stores.find(s => String(s.owner_id) === String(window.currentUser?.id));
+  const currentOpenTime = myStore?.opening_time || '08:00';
+  const currentCloseTime = myStore?.closing_time || '18:00';
+  const currentOpenDays = myStore?.open_days || 'Lun,Mar,Mer,Je,Ven,Sam';
 
-  // 🔥 Vérification sécurisée de l'existence des éléments avant de modifier .style
-  const dashboard = document.getElementById('store-dashboard-section');
-  const inventory = document.getElementById('store-inventory-section');
-  const orders = document.getElementById('store-orders-section');
-
-  if (dashboard) dashboard.style.display = 'none';
-  if (inventory) inventory.style.display = 'none';
-  if (orders) orders.style.display = 'block';
-
-  renderStoreOrders();
-
-  // Mettre en surbrillance l'onglet actif (Index 2 = Commandes)
-  if (typeof highlightActiveNav === 'function') {
-    highlightActiveNav('nav-store', 2);
-  }
+  modal = document.createElement('div');
+  modal.id = 'edit-store-info-modal';
+  modal.className = 'modal-bg show';
+  modal.innerHTML = `
+    <div class="modal" style="max-width:500px">
+      <h2 style="color:#0a1929; margin-bottom:1.5rem;">🏪 Modifier mon commerce</h2>
+      <form onsubmit="saveStoreInfo(event)">
+        <div class="form-group">
+          <label>🏪 Nom du commerce *</label>
+          <input type="text" id="esi-name" required value="${myStore?.name || ''}">
+        </div>
+        <div class="form-group">
+          <label>📍 Adresse *</label>
+          <input type="text" id="esi-address" required value="${myStore?.address || ''}">
+        </div>
+        <div class="form-group">
+          <label>📞 Téléphone</label>
+          <input type="tel" id="esi-phone" value="${myStore?.phone || ''}">
+        </div>
+        <div class="form-group">
+          <label>📧 Email</label>
+          <input type="email" id="esi-email" value="${myStore?.email || ''}">
+        </div>
+        
+        <div style="background:#f0f9ff; padding:1rem; border-radius:8px; margin:1rem 0; border-left:4px solid #3b82f6;">
+          <h3 style="margin:0 0 0.75rem 0; color:#0a1929; font-size:1rem;">🕒 Horaires d'ouverture</h3>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem; margin-bottom:0.75rem;">
+            <div>
+              <label style="font-size:0.85rem; color:#4b5563;">Heure d'ouverture</label>
+              <input type="time" id="esi-open-time" value="${currentOpenTime}" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:6px;">
+            </div>
+            <div>
+              <label style="font-size:0.85rem; color:#4b5563;">Heure de fermeture</label>
+              <input type="time" id="esi-close-time" value="${currentCloseTime}" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:6px;">
+            </div>
+          </div>
+          <div>
+            <label style="font-size:0.85rem; color:#4b5563;">Jours d'ouverture</label>
+            <input type="text" id="esi-open-days" placeholder="Lun,Mar,Mer,Je,Ven,Sam" value="${currentOpenDays}" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:6px;">
+          </div>
+        </div>
+        
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('edit-store-info-modal').remove()">Annuler</button>
+          <button type="submit" class="btn btn-primary btn-sm">💾 Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(modal);
 }
 
-async function renderStoreOrders() {
-  if (!window.currentUser || !window.currentUser.id) return; // Sécurité supplémentaire
+async function saveStoreInfo(e) {
+  e.preventDefault();
 
-  const myStore = stores.find(s => String(s.owner_id) === String(currentUser.id));
-  const container = document.getElementById('store-orders-container');
-
-  if (!myStore || !container) return;
-
-  container.innerHTML = '<p style="text-align:center; padding:2rem; color:#666;">⏳ Chargement des commandes...</p>';
+  const updateData = {
+    name: document.getElementById('esi-name').value.trim(),
+    address: document.getElementById('esi-address').value.trim(),
+    phone: document.getElementById('esi-phone').value.trim(),
+    email: document.getElementById('esi-email').value.trim(),
+    opening_time: document.getElementById('esi-open-time').value,
+    closing_time: document.getElementById('esi-close-time').value,
+    open_days: document.getElementById('esi-open-days').value.trim()
+  };
 
   try {
-    const { data: orders, error } = await supabaseClient
-      .from('orders')
-      .select('*')
-      .eq('store_id', String(myStore.id))
-      .order('created_at', { ascending: false });
+    const { error } = await supabaseClient
+      .from('stores')
+      .update(updateData)
+      .eq('owner_id', window.currentUser.id);
 
     if (error) throw error;
 
-    window._storeOrders = orders;
+    const modal = document.getElementById('edit-store-info-modal');
+    if (modal) modal.remove();
 
-    if (!orders || orders.length === 0) {
-      container.innerHTML = `
-        <div class="empty-state">
-          <div style="font-size:3rem; margin-bottom:1rem;">📭</div>
-          <h3>Aucune commande reçue</h3>
-          <p>Vos nouvelles commandes apparaîtront ici.</p>
-        </div>`;
-      return;
-    }
-
-    // ... (le reste de votre fonction renderStoreOrders reste inchangé) ...
-    // Assurez-vous d'utiliser la fonction generateStoreOrderCard que nous avons créée précédemment.
-    let html = '<div style="display:grid; gap:1rem;">';
-    orders.forEach(order => {
-      if (typeof window.generateStoreOrderCard === 'function') {
-        html += window.generateStoreOrderCard(order);
-      }
-    });
-    html += '</div>';
-    container.innerHTML = html;
-
+    showToast('✅ Commerce mis à jour !');
+    showStoreDashboard();
   } catch (err) {
-    console.error('❌ Erreur renderStoreOrders:', err);
-    container.innerHTML = `<div style="text-align:center; padding:2rem; color:red;">❌ Erreur : ${err.message}</div>`;
-  }
-}
-function generateStoreOrderCard(order) {
-  let statusClass = 'pending';
-  let statusLabel = '⏳ À préparer';
-  let statusColor = '#f59e0b';
-
-  if (['confirmed', 'in_progress'].includes(order.status)) {
-    statusClass = 'active'; statusLabel = '🧑‍🍳 En cours'; statusColor = '#3b82f6';
-  } else if (['delivered', 'completed'].includes(order.status)) {
-    statusClass = 'completed'; statusLabel = '✅ Terminée'; statusColor = '#10b981';
-  } else if (order.status === 'cancelled') {
-    statusClass = 'cancelled'; statusLabel = '❌ Annulée'; statusColor = '#ef4444';
-  }
-
-  // Display client remarks if any
-  let remarquesHTML = '';
-  if (order.items && Array.isArray(order.items)) {
-    order.items.forEach(item => {
-      if (item.remarque && item.remarque.trim() !== '') {
-        remarquesHTML += `
-          <div style="background:#fef3c7; padding:0.6rem 0.8rem; border-radius:6px; margin-top:0.5rem; border-left:4px solid #f59e0b; font-size:0.9rem;">
-            <strong>💬 ${item.name || 'Produit'} :</strong> <span style="color:#92400e;">${item.remarque}</span>
-          </div>
-        `;
-      }
-    });
-  }
-
-  // Action buttons based on status
-  let actionsHTML = '';
-  if (statusClass === 'pending') {
-    actionsHTML = `<button class="btn-sm btn-blue" onclick="updateStoreOrderStatus('${order.id}', 'confirmed')">✅ Confirmer & Préparer</button>`;
-  } else if (statusClass === 'active') {
-    actionsHTML = `<button class="btn-sm btn-green" onclick="updateStoreOrderStatus('${order.id}', 'delivered')">📦 Prête / Livrée</button>`;
-  }
-
-  return `
-    <div class="order-card" data-status="${statusClass}" style="background:white; padding:1.25rem; border-radius:10px; border:1px solid #e5e7eb; border-left: 5px solid ${statusColor}; box-shadow:0 2px 4px rgba(0,0,0,0.05);">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
-        <div>
-          <strong style="font-size:1.1rem; color:#0a1929;">Commande #${order.order_number || order.id}</strong>
-          <span style="display:block; font-size:0.8rem; color:#6b7280; margin-top:2px;">${new Date(order.created_at).toLocaleString('fr-CA')}</span>
-        </div>
-        <span style="background:${statusColor}; color:white; padding:4px 12px; border-radius:20px; font-size:0.8rem; font-weight:bold;">${statusLabel}</span>
-      </div>
-      
-      <div style="font-size:0.9rem; color:#4b5563; margin-bottom:0.75rem; padding:0.75rem; background:#f9fafb; border-radius:6px;">
-        <strong style="color:#0a1929;">👤 Client:</strong> ${order.client_name || 'Client'} <br>
-        <strong style="color:#0a1929;">📍 Adresse:</strong> ${order.client_address || 'Non spécifiée'} <br>
-        <strong style="color:#0a1929;">📞 Téléphone:</strong> ${order.client_phone || 'Non spécifié'}
-      </div>
-
-      <div style="margin-bottom:0.75rem;">
-        <strong style="font-size:0.9rem; color:#0a1929;">🛒 Articles (${(order.items || []).length}):</strong>
-        <ul style="margin:0.5rem 0 0 1.2rem; padding:0; font-size:0.85rem; color:#4b5563;">
-          ${(order.items || []).map(item => `<li>${item.qty} × ${item.name} <span style="color:#10b981; font-weight:bold;">(${(item.price * item.qty).toFixed(2)} $)</span></li>`).join('')}
-        </ul>
-      </div>
-
-      ${remarquesHTML}
-
-      <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e5e7eb; padding-top:0.75rem; margin-top:0.75rem; flex-wrap:wrap; gap:0.5rem;">
-        <span style="font-size:1.1rem; font-weight:bold; color:#0a1929;">💰 Total: ${parseFloat(order.total || 0).toFixed(2)} $</span>
-        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
-          <button class="btn-sm btn-gray" onclick="openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">🖨️ Facture</button>
-          ${actionsHTML}
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function filterStoreOrders(status) {
-  const cards = document.querySelectorAll('#store-orders-list .order-card');
-  cards.forEach(card => {
-    if (status === 'all') {
-      card.style.display = 'block';
-    } else {
-      card.style.display = card.dataset.status === status ? 'block' : 'none';
-    }
-  });
-}
-
-async function updateStoreOrderStatus(orderId, newStatus) {
-  try {
-    // Fetch current history to append the new status change
-    const { data: orderData } = await supabaseClient.from('orders').select('status_history').eq('id', orderId).single();
-    const history = orderData?.status_history || [];
-    history.push({ status: newStatus, time: new Date().toISOString(), note: 'Mis à jour par le commerce' });
-
-    // Update the order status and history in Supabase
-    await supabaseClient.from('orders').update({
-      status: newStatus,
-      status_history: history
-    }).eq('id', orderId);
-
-    showToast('✅ Commande mise à jour !');
-    renderStoreOrders(); // Refresh the list to show the new status
-  } catch (err) {
-    console.error('Erreur mise à jour statut:', err);
+    console.error("❌ Erreur sauvegarde commerce:", err);
     showToast('❌ Erreur : ' + err.message);
   }
 }
 
-
 // ==========================================
-// 📦 DERNIÈRES COMMANDES DANS LE DASHBOARD
+// 📊 STATS HEADER DROPDOWN
 // ==========================================
-
-async function loadDashboardOrders(storeId, limit = 5) {
-  const container = document.getElementById("store-dashboard-orders-container");
-
-  if (!container) return;
-
-  container.innerHTML = `
-    <p style="color:#6b7280; margin:0;">
-      ⏳ Chargement des commandes...
-    </p>
-  `;
-
-  try {
-    let query = supabaseClient
-      .from("orders")
-      .select("*")
-      .eq("store_id", String(storeId))
-      .order("created_at", { ascending: false });
-
-    if (limit > 0) {
-      query = query.limit(limit);
-    }
-
-    const { data: dashboardOrders, error } = await query;
-
-    if (error) throw error;
-
-    if (!dashboardOrders || dashboardOrders.length === 0) {
-      container.innerHTML = `
-        <p style="margin:0; color:#6b7280;">
-          📭 Aucune commande pour le moment.
-        </p>
-      `;
-      return;
-    }
-
-    // Compatible avec le bouton facture existant
-    window._storeOrders = dashboardOrders;
-
-    container.innerHTML = dashboardOrders
-      .map(order => generateStoreOrderCard(order))
-      .join("");
-  } catch (err) {
-    console.error("❌ Erreur loadDashboardOrders:", err);
-
-    container.innerHTML = `
-      <p style="color:#ef4444; margin:0;">
-        ❌ Erreur lors du chargement des commandes : ${err.message}
-      </p>
-    `;
-  }
-}
-
-// ==========================================
-// 📦 INVENTAIRE TABBED INTERFACE
-// ==========================================
-
-function showStoreInventory() {
-  if (!window.currentUser || !window.currentUser.id) {
-    showToast("🔑 Veuillez vous connecter.");
-    openLoginModal();
-    return;
-  }
-
-  switchView('view-store');
-  document.getElementById('store-dashboard-section').style.display = 'none';
-  document.getElementById('store-inventory-section').style.display = 'block';
-  document.getElementById('store-orders-section').style.display = 'none';
-
-  // Default to the Products tab
-  switchInventoryTab('products');
-
-  // Highlight the active nav item (Inventaire is index 1)
-  if (typeof highlightActiveNav === 'function') {
-    highlightActiveNav('nav-store', 1);
-  }
-}
-
-function switchInventoryTab(tabName) {
-  const prodContent = document.getElementById('inventory-products-content');
-  const catContent = document.getElementById('inventory-categories-content');
-  const prodBtn = document.getElementById('tab-btn-products');
-  const catBtn = document.getElementById('tab-btn-categories');
-
-  if (tabName === 'products') {
-    // Show Products, Hide Categories
-    prodContent.style.display = 'block';
-    catContent.style.display = 'none';
-
-    // Style Active Tab
-    prodBtn.style.borderBottom = '2px solid #f5a623';
-    prodBtn.style.color = '#f5a623';
-    catBtn.style.borderBottom = '2px solid transparent';
-    catBtn.style.color = '#374151';
-
-    renderStoreProducts();
-  } else {
-    // Show Categories, Hide Products
-    prodContent.style.display = 'none';
-    catContent.style.display = 'block';
-
-    // Style Active Tab
-    catBtn.style.borderBottom = '2px solid #f5a623';
-    catBtn.style.color = '#f5a623';
-    prodBtn.style.borderBottom = '2px solid transparent';
-    prodBtn.style.color = '#374151';
-
-    renderStoreCategories();
-  }
-}
-
 
 async function fetchPendingOrdersCount() {
   if (!window.currentUser || window.currentUser.role !== 'store') return;
@@ -1607,3 +1327,186 @@ async function fetchPendingOrdersCount() {
     if (el && count !== null) el.textContent = count;
   } catch (err) { console.error('❌ Erreur stats store:', err); }
 }
+
+
+
+
+// ==========================================
+// 🛍️ PRODUCT MANAGEMENT CARD
+// ==========================================
+function renderProductManagementCard(product) {
+  const isAvailable = product.available !== false;
+  const category = (window.appData.categories || []).find(
+    c => String(c.id) === String(product.category_id)
+  );
+  const categoryName = category ? category.name : 'Non catégorisé';
+
+  return `
+    <div class="product-management-card" data-product-id="${product.id}">
+      <div class="product-management-header">
+        <div class="product-management-icon">${product.icon || '📦'}</div>
+        <div class="product-management-info">
+          <h4 class="product-management-name">${product.name || 'Sans nom'}</h4>
+          <p class="product-management-category">${categoryName}</p>
+        </div>
+        <span class="product-management-badge ${isAvailable ? 'available' : 'unavailable'}">
+          ${isAvailable ? 'Disponible' : 'Indisponible'}
+        </span>
+      </div>
+      <div class="product-management-footer">
+        <div class="product-management-price">${(product.price || 0).toFixed(2)} $</div>
+        <div class="product-management-actions">
+          <button class="btn-edit" onclick="editProduct('${product.id}')">
+            ✏️ Modifier
+          </button>
+          <button class="btn-delete" onclick="deleteProduct('${product.id}')" title="Supprimer">
+            🗑️
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ==========================================
+// 📦 ORDER PROCESSING CARD
+// ==========================================
+
+function renderOrderProcessingCard(order) {
+  const statusMap = {
+    'pending':          { label: 'À préparer',   class: 'pending' },
+    'confirmed':        { label: 'Confirmée',    class: 'confirmed' },
+    'preparing':        { label: 'En préparation', class: 'confirmed' },
+    'in_progress':      { label: 'En préparation', class: 'confirmed' },
+    'ready_for_pickup': { label: 'Prête',        class: 'ready' },
+    'picked_up':        { label: 'Récupérée',    class: 'ready' },
+    'delivered':        { label: 'Livrée',       class: 'completed' },
+    'completed':        { label: 'Terminée',     class: 'completed' },
+    'cancelled':        { label: 'Annulée',      class: 'cancelled' }
+  };
+
+  const status = statusMap[order.status] || { label: 'Inconnue', class: 'pending' };
+  const items = order.items || [];
+  const orderNum = order.order_number || String(order.id).slice(0, 8).toUpperCase();
+
+  // Actions selon le statut
+  let actionsHTML = '';
+  if (order.status === 'pending') {
+    actionsHTML = `
+      <button class="btn btn-success" onclick="window.updateStoreOrderStatus('${order.id}', 'confirmed')">
+        ✅ Confirmer
+      </button>
+      <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">
+        🖨️ Facture
+      </button>
+    `;
+  } else if (['confirmed', 'preparing', 'in_progress'].includes(order.status)) {
+    actionsHTML = `
+      <button class="btn btn-success" onclick="window.updateStoreOrderStatus('${order.id}', 'ready_for_pickup')">
+        📦 Prête
+      </button>
+      <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">
+        🖨️ Facture
+      </button>
+    `;
+  } else if (order.status === 'ready_for_pickup') {
+    actionsHTML = `
+      <span style="color:var(--color-text-secondary); font-size:0.9rem;">⏳ En attente du livreur</span>
+      <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">
+        🖨️ Facture
+      </button>
+    `;
+  } else if (['picked_up', 'delivered', 'completed'].includes(order.status)) {
+    actionsHTML = `
+      <span style="color:var(--color-success); font-size:0.9rem; font-weight:600;">✅ Terminée</span>
+      <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">
+        🖨️ Facture
+      </button>
+    `;
+  }
+
+  return `
+    <div class="order-processing-card" data-order-id="${order.id}">
+      <div class="order-processing-header">
+        <h3 class="order-processing-title">Commande #${orderNum}</h3>
+        <span class="order-processing-status ${status.class}">${status.label}</span>
+      </div>
+
+      <div class="order-processing-customer">
+        <div class="order-processing-customer-info">
+          <span class="icon">👤</span>
+          <strong>${order.client_name || 'Client'}</strong>
+        </div>
+        <div class="order-processing-customer-info">
+          <span class="icon">📍</span>
+          <span>${order.client_address || 'Adresse non fournie'}</span>
+        </div>
+        <div class="order-processing-customer-info">
+          <span class="icon">📞</span>
+          <span>${order.client_phone || 'Non spécifié'}</span>
+        </div>
+      </div>
+
+      <div>
+        <strong style="color:var(--color-primary); font-size:var(--font-size-base);">Articles:</strong>
+        <ul class="order-processing-items">
+          ${items.map(item => `
+            <li>
+              <strong>${item.qty || 1} × ${item.name || 'Produit'}</strong>
+              (${((item.price || 0) * (item.qty || 1)).toFixed(2)} $)
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+
+      <div class="order-processing-footer">
+        <div class="order-processing-total">
+          Total: <span>${(order.total || 0).toFixed(2)} $</span>
+        </div>
+        <div class="order-processing-actions">
+          ${actionsHTML}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ==========================================
+// 🔄 MISE À JOUR DES RENDUS EXISTANTS
+// ==========================================
+
+// Remplacer generateStoreOrderCard par la nouvelle version
+window.generateStoreOrderCard = function(order) {
+  return renderOrderProcessingCard(order);
+};
+
+// Fonction pour afficher les produits dans le dashboard
+function renderRecentProducts(products) {
+  const container = document.getElementById('store-products-list');
+  if (!container) return;
+
+  if (products.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state" style="grid-column: 1/-1; padding: var(--space-2xl);">
+        <div class="empty-state-icon">📦</div>
+        <h3>Aucun produit</h3>
+        <p>Commencez par ajouter votre premier produit.</p>
+        <button class="btn btn-primary" onclick="openStoreProductModal()">➕ Ajouter un produit</button>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = products.map(product => 
+    renderProductManagementCard(product)
+  ).join('');
+}
+
+// ==========================================
+// 🚀 INITIALISATION
+// ==========================================
+document.addEventListener('app:ready', () => {
+  console.log('🏪 [STORE] Module commerce prêt');
+});
+
+console.log("✅ [07-store.js] Dashboard commerce chargé !");

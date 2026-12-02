@@ -1,10 +1,10 @@
 // ==========================================
-// 🚀 FICHIER 00 : BOOTSTRAP + TEMPLATE ENGINE INTÉGRÉ
+// 🚀 FICHIER 00 : BOOTSTRAP + TEMPLATE ENGINE
 // ==========================================
 
 (function () {
   // ==========================================
-  // 🧩 TEMPLATE ENGINE (intégré)
+  // 🧩 TEMPLATE ENGINE (SANS WRAPPER)
   // ==========================================
   class TemplateEngine {
     constructor() {
@@ -12,7 +12,7 @@
       this.loading = new Set();
     }
 
-    async load(id, url, containerId = 'app-content', forceReload = false) {
+    async load(id, url, containerId = 'app-content', position = 'beforeend', forceReload = false) {
       if (this.loading.has(id)) {
         console.log(`⏳ [TEMPLATE] ${id} déjà en cours, skip`);
         return;
@@ -27,23 +27,21 @@
         const container = document.getElementById(containerId);
         if (!container) throw new Error(`Conteneur #${containerId} introuvable`);
 
-        // Nettoyer l'ancien template
-        const existing = container.querySelector(`[data-template-id="${id}"]`);
-        if (existing) existing.remove();
-
         const response = await fetch(url + '?v=' + Date.now(), { cache: 'no-store' });
         if (!response.ok) throw new Error(`HTTP ${response.status} pour ${url}`);
 
         const html = await response.text();
-        const wrapper = document.createElement('div');
-        wrapper.setAttribute('data-template-id', id);
-        wrapper.setAttribute('data-template-url', url);
-        wrapper.setAttribute('data-template-loaded', new Date().toISOString());
-        wrapper.innerHTML = html;
-        container.appendChild(wrapper);
 
-        this.registry.set(id, { url, containerId, element: wrapper, loadedAt: Date.now() });
-        console.log(`✅ [TEMPLATE] ${id} chargé`);
+        // ✅ INJECTION DIRECTE SANS WRAPPER
+        const temp = document.createElement('div');
+        temp.innerHTML = html;
+
+        while (temp.firstChild) {
+          container.appendChild(temp.firstChild);
+        }
+
+        this.registry.set(id, { url, containerId, position, loadedAt: Date.now() });
+        console.log(`✅ [TEMPLATE] ${id} injecté (${position})`);
       } catch (error) {
         console.error(`❌ [TEMPLATE] Erreur ${id}:`, error);
         throw error;
@@ -52,36 +50,82 @@
       }
     }
 
+    async loadInOrder(templates) {
+      for (const t of templates) {
+        await this.load(t.id, t.url, t.containerId || 'app-content', t.position || 'beforeend');
+      }
+    }
+
     async loadMultiple(templates) {
-      await Promise.all(templates.map(t => this.load(t.id, t.url, t.containerId || 'app-content')));
-    }
-
-    remove(id) {
-      const entry = this.registry.get(id);
-      if (entry?.element) { entry.element.remove(); this.registry.delete(id); return true; }
-      return false;
-    }
-
-    clearAll() {
-      this.registry.forEach(e => e.element?.remove());
-      this.registry.clear();
+      await Promise.all(templates.map(t =>
+        this.load(t.id, t.url, t.containerId || 'app-content', t.position || 'beforeend')
+      ));
     }
 
     isLoaded(id) { return this.registry.has(id); }
-    list() { return Array.from(this.registry.entries()).map(([id, d]) => ({ id, ...d })); }
   }
 
-  // ✅ Export global IMMÉDIAT
   window.TemplateEngine = TemplateEngine;
   window.templateEngine = new TemplateEngine();
-  console.log('✅ [TEMPLATE ENGINE] Initialisé (intégré)');
+  console.log('✅ [TEMPLATE ENGINE] Initialisé');
 
   // ==========================================
-  // 🚀 BOOTSTRAP (suite normale)
+  // 🎭 SYSTÈME DE NAVIGATION UNIFIÉ
+  // ==========================================
+  window.switchView = function (viewId, sectionId = null) {
+    console.log(`🎭 [NAV] Switch → ${viewId}${sectionId ? '/' + sectionId : ''}`);
+
+    document.querySelectorAll('.view').forEach(v => {
+      v.style.display = 'none';
+      v.classList.remove('active');
+    });
+
+    const targetView = document.getElementById(viewId);
+    if (!targetView) {
+      console.error(`❌ [NAV] Vue "${viewId}" introuvable`);
+      return false;
+    }
+    targetView.style.display = 'block';
+    targetView.classList.add('active');
+
+    if (sectionId) {
+      const targetSection = document.getElementById(sectionId);
+      if (targetSection) {
+        targetSection.style.display = 'block';
+      }
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return true;
+  };
+
+  window.goHome = function () {
+    console.log('🏠 [NAV] Retour à l\'accueil');
+
+    if (window.currentUser) {
+      const roleDashboards = {
+        'client': { view: 'view-client', section: 'stores-section' },
+        'store': { view: 'view-store', section: 'store-dashboard-section' },
+        'driver': { view: 'view-driver', section: 'driver-dashboard-section' },
+        'livreur': { view: 'view-driver', section: 'driver-dashboard-section' },
+        'admin': { view: 'view-admin', section: null }
+      };
+
+      const dashboard = roleDashboards[window.currentUser.role];
+      if (dashboard) {
+        switchView(dashboard.view, dashboard.section);
+      }
+    } else {
+      switchView('view-landing');
+    }
+  };
+
+  // ==========================================
+  // 🚀 BOOTSTRAP PRINCIPAL
   // ==========================================
   const bootErrors = [];
   let rootHref = new URL("./", window.location.href).href;
-  
+
   try {
     const bootstrapScript = document.currentScript || document.querySelector('script[src*="00-bootstrap.js"]');
     if (bootstrapScript?.src) rootHref = new URL("../", bootstrapScript.src).href;
@@ -91,16 +135,17 @@
 
   function asset(path) { return new URL(path, rootHref).href; }
 
+  // ✅ ORDRE EXPLICITE AVEC POSITIONS
   const PAGE_FRAGMENTS = [
-    { id: 'header', url: 'pages/shared/header.html' },
-    { id: 'landing', url: 'pages/public/landing.html' },
-    { id: 'client-view', url: 'pages/client/client.html' },
-    { id: 'driver-view', url: 'pages/driver/driver.html' },
-    { id: 'store-view', url: 'pages/commerce/dashboard.html' },
-    { id: 'store-public', url: 'pages/commerce/public.html' },
-    { id: 'admin-view', url: 'pages/admin/admin.html' },
-    { id: 'footer', url: 'pages/shared/footer.html' },
-    { id: 'modals', url: 'pages/shared/modals.html' }
+    { id: 'header', url: 'pages/shared/header.html', position: 'afterbegin' },
+    { id: 'landing', url: 'pages/public/landing.html', position: 'beforeend' },
+    { id: 'client-view', url: 'pages/client/client.html', position: 'beforeend' },
+    { id: 'driver-view', url: 'pages/driver/driver.html', position: 'beforeend' },
+    { id: 'store-view', url: 'pages/commerce/dashboard.html', position: 'beforeend' },
+    { id: 'store-public', url: 'pages/commerce/public.html', position: 'beforeend' },
+    { id: 'admin-view', url: 'pages/admin/admin.html', position: 'beforeend' },
+    { id: 'modals', url: 'pages/shared/modals.html', position: 'beforeend' },
+    { id: 'footer', url: 'pages/shared/footer.html', position: 'beforeend' }
   ];
 
   const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -173,17 +218,31 @@
       return;
     }
 
-    // ✅ Template Engine garanti (intégré)
     const engine = window.templateEngine;
 
     setLoaderStatus("Chargement des fragments HTML...");
 
     try {
-      await engine.loadMultiple(PAGE_FRAGMENTS.map(f => ({ id: f.id, url: asset(f.url) })));
-      console.log(`✅ [BOOTSTRAP] ${PAGE_FRAGMENTS.length} fragments chargés`);
+      // ✅ CHARGEMENT SÉQUENTIEL DANS L'ORDRE
+      await engine.loadInOrder(PAGE_FRAGMENTS.map(f => ({
+        id: f.id,
+        url: asset(f.url),
+        position: f.position
+      })));
+
+      console.log(`✅ [BOOTSTRAP] ${PAGE_FRAGMENTS.length} fragments chargés dans l'ordre`);
+
+      // ✅ VÉRIFICATION CRITIQUE : le header doit être présent
+      const header = document.querySelector('header');
+      if (!header) {
+        throw new Error("Le header n'a pas été injecté dans le DOM");
+      }
+      console.log('✅ [BOOTSTRAP] Header vérifié:', header.tagName);
+
     } catch (error) {
       console.error("[RuralGo] Erreur chargement fragments:", error);
-      setLoaderStatus(`⚠️ Erreur: ${error.message}`, true);
+      showFatal([`Erreur chargement : ${error.message}`, "Vérifiez que pages/shared/header.html existe"]);
+      return;
     }
 
     setLoaderStatus("Chargement des scripts JavaScript...");
@@ -204,6 +263,9 @@
       }
     }
 
+    // Initialiser l'état par défaut
+    initializeDefaultState();
+
     window.APP_READY = true;
     document.dispatchEvent(new CustomEvent("app:ready", { detail: { bootErrors } }));
 
@@ -211,6 +273,33 @@
     if (loader) loader.style.setProperty("display", "none", "important");
 
     console.log("🚀 [BOOTSTRAP] Application démarrée avec succès");
+  }
+
+  function initializeDefaultState() {
+    console.log('🎯 [BOOTSTRAP] Initialisation de l\'état par défaut...');
+
+    document.querySelectorAll('.view').forEach(v => {
+      v.style.display = 'none';
+      v.classList.remove('active');
+    });
+
+    const landing = document.getElementById('view-landing');
+    if (landing) {
+      landing.style.display = 'block';
+      landing.classList.add('active');
+    }
+
+    ['stores-section', 'store-detail-section', 'cart-section',
+      'client-orders-section', 'client-order-detail-section',
+      'client-profile-section'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+
+    const storesSection = document.getElementById('stores-section');
+    if (storesSection) storesSection.style.display = 'block';
+
+    console.log('✅ [BOOTSTRAP] État par défaut initialisé');
   }
 
   if (document.readyState === "loading") {
@@ -235,19 +324,21 @@ window.addEventListener('scroll', () => {
 }, { passive: true });
 
 // ==========================================
-// 🔝 FORCER LE HEADER FIXED VIA JS
+// 🔝 FORCER LE HEADER FIXED (AVEC TIMEOUT)
 // ==========================================
-function forceHeaderFixed() {
+(function forceHeaderFixed() {
   const header = document.querySelector('header');
+
   if (!header) {
-    console.warn('⚠️ Header non trouvé, retry dans 500ms...');
-    setTimeout(forceHeaderFixed, 500);
+    console.warn('⚠️ [HEADER] Header non trouvé, attente de app:ready...');
+    document.addEventListener('app:ready', () => {
+      setTimeout(forceHeaderFixed, 100);
+    }, { once: true });
     return;
   }
 
   console.log('✅ [HEADER] Application des styles fixed...');
 
-  // Forcer les styles du header
   header.style.cssText = `
     position: fixed !important;
     top: 0 !important;
@@ -258,33 +349,13 @@ function forceHeaderFixed() {
     overflow: visible !important;
   `;
 
-  // Forcer le padding du body
   document.body.style.paddingTop = '85px';
 
-  // Forcer les parents à ne pas bloquer
   const appContent = document.getElementById('app-content');
   if (appContent) {
     appContent.style.height = 'auto';
     appContent.style.overflow = 'visible';
   }
 
-  // Effet scroll
-  window.addEventListener('scroll', () => {
-    if (window.scrollY > 50) {
-      header.style.background = 'linear-gradient(135deg, rgba(10, 25, 41, 0.95) 0%, rgba(30, 58, 95, 0.95) 100%)';
-      header.style.backdropFilter = 'blur(12px)';
-    } else {
-      header.style.background = 'linear-gradient(135deg, #0a1929 0%, #1e3a5f 100%)';
-      header.style.backdropFilter = 'none';
-    }
-  }, { passive: true });
-
-  console.log('✅ [HEADER] Styles fixed appliqués avec succès');
-}
-
-// Exécuter après que le DOM est prêt
-if (document.readyState === 'complete') {
-  forceHeaderFixed();
-} else {
-  window.addEventListener('load', forceHeaderFixed);
-}
+  console.log('✅ [HEADER] Styles fixed appliqués');
+})();

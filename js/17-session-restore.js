@@ -567,8 +567,8 @@ window.goToMyProfileHome = function () {
   }
 };
 
-// ==========================================
-// 6. DÉCLENCHEURS (CORRIGÉS)
+/// ==========================================
+// 6. DÉCLENCHEURS (CORRIGÉS - ATTENDRE app:ready)
 // ==========================================
 
 function initSessionRestore() {
@@ -578,8 +578,12 @@ function initSessionRestore() {
   const userSection = document.getElementById('user-section');
   
   if (!header || !userSection) {
-    console.warn("⚠️ [SESSION] DOM pas prêt, retry dans 300ms...");
-    setTimeout(initSessionRestore, 300);
+    console.warn("⚠️ [SESSION] Header ou user-section pas prêt, attente de app:ready...");
+    
+    // ✅ Écouter app:ready au lieu de boucler
+    document.addEventListener('app:ready', () => {
+      setTimeout(forceRestoreSession, 200);
+    }, { once: true });
     return;
   }
   
@@ -587,14 +591,14 @@ function initSessionRestore() {
   forceRestoreSession();
 }
 
-if (document.readyState === 'complete' || document.readyState === 'interactive') {
+// ✅ Démarrer seulement après app:ready
+if (window.APP_READY) {
+  // App déjà prête (cas rare)
   setTimeout(initSessionRestore, 100);
 } else {
-  document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(initSessionRestore, 100);
-  });
+  document.addEventListener('app:ready', () => {
+    setTimeout(initSessionRestore, 200);
+  }, { once: true });
 }
 
-document.addEventListener('app:ready', () => {
-  setTimeout(initSessionRestore, 100);
-});
+console.log("✅ [17-session-restore] Module chargé, en attente de app:ready");

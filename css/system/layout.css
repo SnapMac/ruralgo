@@ -546,3 +546,79 @@
     padding-right: var(--space-md);
   }
 }
+
+
+/* ==========================================
+   🎯 SYSTÈME DE STACKING CORRIGÉ
+   ========================================== */
+
+/* Ordre z-index strict */
+header {
+  z-index: 10000 !important;
+}
+
+.user-dropdown {
+  z-index: 10001 !important;
+}
+
+#notif-panel {
+  z-index: 10002 !important;
+}
+
+.modal-bg {
+  z-index: 10003 !important;
+}
+
+.toast {
+  z-index: 10004 !important;
+}
+
+.sticky-cart-bar {
+  z-index: 9999 !important;
+}
+
+/* ==========================================
+   📐 ORDRE D'AFFICHAGE DES VUES
+   ========================================== */
+
+.view {
+  position: relative;
+  z-index: 1;
+}
+
+.view.active {
+  position: relative;
+  z-index: 2;
+}
+
+/* ==========================================
+   🎨 ANIMATION DE TRANSITION
+   ========================================== */
+
+.view {
+  animation: viewFadeIn 0.3s ease;
+}
+
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================
+   📱 CORRECTIONS RESPONSIVE
+   ========================================== */
+
+@media (max-width: 768px) {
+  .page-header,
+  .page-body,
+  .page-footer {
+    padding-left: var(--space-md);
+    padding-right: var(--space-md);
+  }
+}

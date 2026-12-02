@@ -3,101 +3,269 @@
    ========================================== -->
 <div id="view-store" class="view">
 
-  <!-- 1. TABLEAU DE BORD -->
-  <section id="store-dashboard-section" class="page-container">
-    <!-- Bannière Commerce -->
+  <!-- ==========================================
+   🏪 DASHBOARD COMMERCE (REDESIGN)
+   ========================================== -->
+  <section id="store-dashboard-section" class="page-container" style="display:none;">
+
+    <!-- BANNIÈRE HERO -->
     <div class="page-banner page-banner-hero page-banner-store">
       <div class="hero-decoration">
-        <div class="floating-icon icon-1">📦</div>
-        <div class="floating-icon icon-2">📊</div>
+        <div class="floating-icon icon-1">🏪</div>
+        <div class="floating-icon icon-2">📦</div>
         <div class="floating-icon icon-3">💰</div>
       </div>
       <div class="page-banner-content">
         <span class="hero-badge">🏪 Espace Commerce</span>
-        <h1>Bienvenue, <span id="store-owner-name">Propriétaire</span> 👋</h1>
+        <h1>Bienvenue, <span id="dashboard-store-name">Propriétaire</span> 👋</h1>
         <p class="hero-subtitle">Gérez votre inventaire, vos commandes et suivez vos revenus en temps réel.</p>
-        <div class="hero-actions">
-          <button class="btn-primary-hero" onclick="showStoreDashboard()">📊 Tableau de bord</button>
-          <button class="btn-secondary-hero" onclick="showStoreInventory()">📦 Inventaire</button>
-        </div>
       </div>
     </div>
 
+    <!-- Header -->
     <header class="page-header">
       <div class="page-header-info">
-        <h1 class="page-title">Tableau de Bord</h1>
-        <p class="page-subtitle">Vue d'ensemble de votre activité</p>
-      </div>
-      <div class="page-header-actions">
-        <button class="btn btn-primary" onclick="showStoreOrders()">Voir les commandes</button>
+        <h1 class="page-title">Mon commerce</h1>
+        <p class="page-subtitle">Gérez votre commerce efficacement</p>
       </div>
     </header>
-    <main class="page-body">
-      <div id="store-info-content"></div>
-    </main>
-  </section>
 
-  <!-- 2. INVENTAIRE -->
-  <section id="store-inventory-section" class="page-container" style="display:none;">
-    <section id="store-dashboard-section" class="page-container">
-      <!-- Bannière Commerce -->
-      <div class="page-banner page-banner-hero page-banner-store">
-        <div class="hero-decoration">
-          <div class="floating-icon icon-1">📦</div>
-          <div class="floating-icon icon-2">📊</div>
-          <div class="floating-icon icon-3">💰</div>
+
+    <!-- Corps -->
+    <main class="page-body">
+
+      <!-- STATS GRID -->
+      <div class="stats-grid" id="store-stats-grid">
+        <div class="stat-card">
+          <div class="stat-card-icon">📦</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">Produits actifs</div>
+            <div class="stat-card-value" id="store-total-products">0</div>
+            <div class="stat-card-trend up" id="store-products-limit">/ 10 limite</div>
+          </div>
         </div>
-        <div class="page-banner-content">
-          <span class="hero-badge">🏪 Espace Commerce</span>
-          <h1>Bienvenue, <span id="store-owner-name">Propriétaire</span> 👋</h1>
-          <p class="hero-subtitle">Gérez votre inventaire, vos commandes et suivez vos revenus en temps réel.</p>
-          <div class="hero-actions">
-            <button class="btn-primary-hero" onclick="showStoreDashboard()">📊 Tableau de bord</button>
-            <button class="btn-secondary-hero" onclick="showStoreInventory()">📦 Inventaire</button>
+
+        <div class="stat-card">
+          <div class="stat-card-icon">📂</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">Catégories</div>
+            <div class="stat-card-value" id="store-total-categories">0</div>
+            <div class="stat-card-trend up">Organisées</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-card-icon">🛒</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">Commandes</div>
+            <div class="stat-card-value" id="store-total-orders">0</div>
+            <div class="stat-card-trend" id="store-pending-count" style="color:#f59e0b;">0 en attente</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-card-icon">💰</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">Revenus du mois</div>
+            <div class="stat-card-value" id="store-total-revenue">0.00 $</div>
+            <div class="stat-card-trend up" id="store-revenue-trend">↑ 0%</div>
           </div>
         </div>
       </div>
-      <header class="page-header">
-        <div class="page-header-info">
-          <h1 class="page-title">Inventaire</h1>
-          <p class="page-subtitle">Gérez vos produits et catégories</p>
-        </div>
-        <div class="page-header-actions">
-          <button class="btn btn-primary" onclick="openStoreProductModal()">➕ Nouveau Produit</button>
-        </div>
-      </header>
-      <main class="page-body">
-        <!-- ✅ NOUVEAU STYLE - Tabs Inventaire -->
-        <div class="tabs-vertical">
-          <button id="tab-btn-products" class="tab-btn active" onclick="switchInventoryTab('products')">
-            <span class="tab-icon">📦</span>
-            Produits
-          </button>
-          <button id="tab-btn-categories" class="tab-btn" onclick="switchInventoryTab('categories')">
-            <span class="tab-icon">📂</span>
-            Catégories
-          </button>
-        </div>
-        <div id="inventory-products-content">
-          <div id="inventory-products-container" class="content-grid"></div>
-        </div>
-        <div id="inventory-categories-content" style="display:none;">
-          <div id="inventory-categories-container" class="content-grid"></div>
-        </div>
-      </main>
-    </section>
 
-    <!-- 3. COMMANDES -->
-    <section id="store-orders-section" class="page-container" style="display:none;">
-      <header class="page-header">
-        <div class="page-header-info">
-          <h1 class="page-title">Commandes Reçues</h1>
-          <p class="page-subtitle">Traitez les commandes de vos clients</p>
+      <!-- QUICK ACTIONS -->
+      <div class="quick-actions-container">
+        <h3 class="section-title">⚡ Actions rapides</h3>
+        <div class="quick-actions-grid">
+          <button class="quick-action-btn" onclick="openStoreProductModal()">
+            <span class="quick-action-icon">➕</span>
+            <span class="quick-action-label">Nouveau produit</span>
+          </button>
+          <button class="quick-action-btn" onclick="openStoreCategoryModal()">
+            <span class="quick-action-icon">📂</span>
+            <span class="quick-action-label">Nouvelle catégorie</span>
+          </button>
+          <button class="quick-action-btn" onclick="showStoreOrders()">
+            <span class="quick-action-icon">🛒</span>
+            <span class="quick-action-label">Voir commandes</span>
+          </button>
+          <button class="quick-action-btn" onclick="openEditStoreInfoModal()">
+            <span class="quick-action-icon">✏️</span>
+            <span class="quick-action-label">Modifier commerce</span>
+          </button>
         </div>
-      </header>
-      <main class="page-body">
-        <div id="store-orders-container"></div>
-      </main>
-    </section>
+      </div>
+
+      <!-- Section Produits Récents -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h3 class="section-title">📦 Produits récents</h3>
+          <button class="btn btn-sm btn-outline" onclick="showStoreProducts()">
+            Gérer l'inventaire →
+          </button>
+        </div>
+        <div id="store-products-list" class="products-grid">
+          <!-- Produits injectés par renderRecentProducts() -->
+        </div>
+      </div>
+
+      <!-- Section Commandes Récentes -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h3 class="section-title">🛒 Commandes récentes</h3>
+          <button class="btn btn-sm btn-outline" onclick="showStoreOrders()">
+            Voir tout →
+          </button>
+        </div>
+        <div id="store-dashboard-orders-container" class="orders-list">
+          <!-- Commandes injectées par loadDashboardOrders() -->
+        </div>
+      </div>
+
+
+    </main>
+
+  </section>
+
+
+
+
+  <!-- ==========================================
+       2. INVENTAIRE (Produits & Catégories)
+       ========================================== -->
+  <section id="store-inventory-section" class="page-container" style="display:none;">
+
+    <!-- Header -->
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">Inventaire</h1>
+        <p class="page-subtitle">Gérez vos produits et catégories</p>
+      </div>
+      <div class="page-header-actions">
+        <button class="btn btn-primary" onclick="openStoreProductModal()">➕ Nouveau Produit</button>
+      </div>
+    </header>
+
+    <!-- Corps -->
+    <main class="page-body">
+
+      <!-- Onglets -->
+      <div class="inventory-tabs">
+        <button class="inventory-tab active" data-tab="products" onclick="switchInventoryTab('products')">
+          📦 Produits
+          <span class="tab-count" id="product-count">0</span>
+        </button>
+        <button class="inventory-tab" data-tab="categories" onclick="switchInventoryTab('categories')">
+          📂 Catégories
+          <span class="tab-count" id="category-count">0</span>
+        </button>
+      </div>
+
+      <!-- Contenu Produits -->
+      <div id="inventory-products-content">
+        <div class="inventory-toolbar">
+          <div class="inventory-search">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="product-search" placeholder="Rechercher un produit..." oninput="filterProducts()">
+          </div>
+          <div class="inventory-actions">
+            <button class="btn btn-outline btn-sm" onclick="exportProducts()">📥 Exporter</button>
+          </div>
+        </div>
+        <div id="products-table-container">
+          <!-- Table générée dynamiquement -->
+        </div>
+      </div>
+
+      <!-- Contenu Catégories -->
+      <div id="inventory-categories-content" style="display:none;">
+        <div class="inventory-toolbar">
+          <div class="inventory-search">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="category-search" placeholder="Rechercher une catégorie..."
+              oninput="filterCategories()">
+          </div>
+          <div class="inventory-actions">
+            <button class="btn btn-primary btn-sm" onclick="openStoreCategoryModal()">➕ Nouvelle Catégorie</button>
+          </div>
+        </div>
+        <div id="categories-table-container">
+          <!-- Table générée dynamiquement -->
+        </div>
+      </div>
+
+    </main>
+  </section>
+
+  <!-- ==========================================
+       3. COMMANDES
+       ========================================== -->
+  <!-- ==========================================
+   📦 SECTION COMMANDES (VERSION FINALE)
+   ========================================== -->
+  <section id="store-orders-section" class="page-container" style="display:none;">
+
+    <!-- Header avec Tabs de filtre -->
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">📦 Commandes Reçues</h1>
+        <p class="page-subtitle">Gérez, préparez et expédiez les commandes de vos clients</p>
+      </div>
+    </header>
+
+
+    <!-- Corps de page -->
+    <main class="page-body">
+      <!-- Tabs de filtre -->
+      <div class="inventory-tabs" id="orders-tabs">
+        <button class="inventory-tab active" data-status="all" onclick="filterStoreOrders('all')">
+          📋 Toutes
+          <span class="tab-count" id="tab-count-all">0</span>
+        </button>
+        <button class="inventory-tab" data-status="pending" onclick="filterStoreOrders('pending')">
+          ⏳ En attente
+          <span class="tab-count" id="tab-count-pending">0</span>
+        </button>
+        <button class="inventory-tab" data-status="confirmed" onclick="filterStoreOrders('confirmed')">
+          ✅ À préparer
+          <span class="tab-count" id="tab-count-confirmed">0</span>
+        </button>
+        <button class="inventory-tab" data-status="ready_for_pickup" onclick="filterStoreOrders('ready_for_pickup')">
+          📦 Prêtes
+          <span class="tab-count" id="tab-count-ready">0</span>
+        </button>
+        <button class="inventory-tab" data-status="delivered" onclick="filterStoreOrders('delivered')">
+          🎉 Terminées
+          <span class="tab-count" id="tab-count-delivered">0</span>
+        </button>
+        <button class="inventory-tab" data-status="cancelled" onclick="filterStoreOrders('cancelled')">
+          ❌ Annulées
+          <span class="tab-count" id="tab-count-cancelled">0</span>
+        </button>
+      </div>
+
+      <!-- Toolbar : Recherche + Export -->
+      <div class="inventory-toolbar">
+        <div class="inventory-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="order-search" placeholder="Rechercher par client, numéro de commande ou adresse..."
+            oninput="searchStoreOrders()">
+        </div>
+        <div class="inventory-actions">
+          <button class="btn btn-sm btn-outline" onclick="exportStoreOrders()">
+            📥 Exporter CSV
+          </button>
+          <button class="btn btn-sm btn-outline" onclick="loadStoreOrders()">
+            🔄 Actualiser
+          </button>
+        </div>
+      </div>
+
+      <div id="store-orders-container">
+        <!-- Les commandes seront injectées ici -->
+      </div>
+    </main>
+
+  </section>
 
 </div>
