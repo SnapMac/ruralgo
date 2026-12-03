@@ -606,7 +606,7 @@
 .rg-hero::before{
   content:'';position:absolute;inset:0;z-index:1;
   background:
-    linear-gradient(90deg,rgba(7,18,31,.95) 0%,rgba(7,18,31,.84) 38%,rgba(7,18,31,.48) 66%,rgba(7,18,31,.28) 100%),
+    linear-gradient(90deg,var(--color-primary) 0%,rgba(7,18,31,.84) 38%,rgba(7,18,31,.48) 66%,rgba(7,18,31,.28) 100%),
     linear-gradient(0deg,rgba(7,18,31,.72) 0%,rgba(7,18,31,0) 48%);
 }
 .rg-hero::after{
