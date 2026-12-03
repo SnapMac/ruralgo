@@ -1140,7 +1140,28 @@
 
 .loader-logo {
   margin-bottom: 1.5rem;
-  animation: loaderPulse 2s ease-in-out infinite;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: loaderFloat 3s ease-in-out infinite;
+}
+
+/* Le SVG du loader */
+.loader-ruralgo-svg {
+  width: 90px;
+  height: 120px;
+  filter: drop-shadow(0 8px 24px rgba(245, 166, 35, 0.45));
+  transition: transform 0.3s ease;
+}
+
+/* Animation de flottement doux */
+@keyframes loaderFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-8px) scale(1.03);
+  }
 }
 
 @keyframes loaderPulse {
@@ -1155,11 +1176,12 @@
 }
 
 .loader-text {
-  font-size: 2rem;
+  font-size: 2.25rem;
   font-weight: 800;
   color: #ffffff;
   letter-spacing: 1px;
   margin-bottom: 1.5rem;
+  font-family: var(--font-family, 'Inter', sans-serif);
 }
 
 .loader-text span {
@@ -1167,9 +1189,9 @@
 }
 
 .loader-bar {
-  width: 200px;
+  width: 220px;
   height: 4px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.12);
   border-radius: 2px;
   overflow: hidden;
   margin-bottom: 1rem;
@@ -1187,4 +1209,20 @@
   0% { width: 0%; }
   50% { width: 70%; }
   100% { width: 100%; }
+}
+
+/* Responsive loader */
+@media (max-width: 480px) {
+  .loader-ruralgo-svg {
+    width: 72px;
+    height: 96px;
+  }
+  
+  .loader-text {
+    font-size: 1.75rem;
+  }
+  
+  .loader-bar {
+    width: 180px;
+  }
 }

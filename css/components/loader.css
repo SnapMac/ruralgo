@@ -22,12 +22,11 @@
 .loader-logo {
   width: 100px;
   height: 100px;
-  background: var(--color-white);
   border-radius: var(--radius-circle);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 60px rgba(245, 166, 35, 0.6);
+   filter: drop-shadow(0 8px 16px rgba(245, 166, 35, 0.6));
   animation: pulse-loader 1.5s infinite;
 }
 

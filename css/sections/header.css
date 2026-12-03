@@ -27,7 +27,7 @@ body:not(.app-ready) main {
 
 /* Une fois l'app prête, on applique le padding */
 body.app-ready {
-  padding-top: 85px !important;
+  padding-top: 80px !important;
 }
 
 /* Le loader doit être au-dessus de tout */
@@ -92,21 +92,30 @@ header.scrolled {
 }
 
 .logo-icon {
-  width: 50px;
-  height: 50px;
-  background: var(--color-white);
-  border-radius: var(--radius-circle);
+  width: 48px;
+  height: 48px;
+  background: transparent; /* ✅ Plus de cercle blanc */
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   flex-shrink: 0;
-  transition: all var(--transition-base);
+  transition: transform 0.3s ease;
 }
 
-.logo-icon svg {
-  width: 34px;
-  height: 34px;
+.header-ruralgo-svg {
+  width: 36px;
+  height: 48px;
+  filter: drop-shadow(0 2px 6px rgba(245, 166, 35, 0.4));
+}
+
+.logo:hover .logo-icon {
+  transform: scale(1.08);
+}
+
+.logo:hover .header-ruralgo-svg {
+  filter: drop-shadow(0 4px 12px rgba(245, 166, 35, 0.6));
 }
 
 .logo-text {
