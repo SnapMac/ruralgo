@@ -1,64 +1,519 @@
 /* ==========================================
-   ⚙️ DASHBOARD ADMIN
+   ⚙️ ADMIN — DESIGN SYSTEM
    ========================================== */
 
-.admin-layout {
+/* Stats Grid Admin */
+.admin-stats-grid {
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--space-lg);
+  margin: var(--space-lg) 0;
 }
 
-.admin-side {
+/* Pending Stores List */
+.pending-stores-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-md);
+}
+
+/* Pending Store Approval Card */
+.pending-store-card {
   background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  transition: all var(--transition-fast);
+  position: relative;
+  overflow: hidden;
+}
+
+.pending-store-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.pending-store-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: var(--color-warning);
+}
+
+.pending-store-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-md);
+}
+
+.pending-store-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  margin: 0 0 0.25rem 0;
+}
+
+.pending-store-owner {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.pending-store-badge {
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  background: #fef3c7;
+  color: #92400e;
+  white-space: nowrap;
+}
+
+.pending-store-contact {
+  background: var(--color-bg);
   border-radius: var(--radius-md);
   padding: var(--space-md);
-  height: fit-content;
+  margin-bottom: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
-.admin-side ul {
-  list-style: none;
+.pending-store-contact-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
 }
 
-.admin-side li {
-  padding: 0.8rem;
-  border-radius: var(--radius-sm);
+.pending-store-contact-info .icon {
+  font-size: 1rem;
+  width: 18px;
+  text-align: center;
+}
+
+.pending-store-actions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.pending-store-actions .btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1rem;
+  font-size: var(--font-size-sm);
+  border-radius: var(--radius-full);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  margin-bottom: 0.3rem;
-  transition: all var(--transition-base);
+  transition: all var(--transition-fast);
+  border: 2px solid transparent;
 }
 
-.admin-side li:hover {
+.pending-store-actions .btn-approve {
+  background: var(--color-success);
+  color: var(--color-white);
+  border-color: var(--color-success);
+}
+
+.pending-store-actions .btn-approve:hover {
+  background: #059669;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.pending-store-actions .btn-reject {
+  background: var(--color-error);
+  color: var(--color-white);
+  border-color: var(--color-error);
+}
+
+.pending-store-actions .btn-reject:hover {
+  background: #dc2626;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Admin Table */
+.admin-table-container {
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-white);
+}
+
+.admin-table thead {
   background: var(--color-bg);
-  transform: translateX(5px);
 }
 
-.admin-side li.active {
+.admin-table th {
+  padding: var(--space-md) var(--space-lg);
+  text-align: left;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 2px solid var(--color-border);
+}
+
+.admin-table td {
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--color-border-light);
+  color: var(--color-text);
+  font-size: var(--font-size-base);
+  vertical-align: middle;
+}
+
+.admin-table tbody tr {
+  transition: background var(--transition-fast);
+}
+
+.admin-table tbody tr:hover {
+  background: var(--color-bg);
+}
+
+.admin-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Store Card (Admin) */
+.store-admin-card {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  transition: all var(--transition-fast);
+}
+
+.store-admin-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.store-admin-card.status-active {
+  border-left: 4px solid var(--color-success);
+}
+
+.store-admin-card.status-pending {
+  border-left: 4px solid var(--color-warning);
+}
+
+.store-admin-card.status-suspended {
+  border-left: 4px solid var(--color-error);
+  opacity: 0.75;
+}
+
+.store-admin-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.store-admin-icon {
+  width: 48px;
+  height: 48px;
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.75rem;
+  flex-shrink: 0;
+}
+
+.store-admin-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.store-admin-name {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  margin: 0 0 0.25rem 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.store-admin-type {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.store-admin-details {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-md);
+}
+
+.store-admin-details div {
+  margin-bottom: 0.25rem;
+}
+
+.store-admin-actions {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.store-admin-actions .btn {
+  flex: 1;
+  min-width: 80px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.8rem;
+  font-size: var(--font-size-xs);
+  border-radius: var(--radius-full);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  border: 1.5px solid transparent;
+}
+
+.store-admin-actions .btn-approve {
+  background: var(--color-success);
+  color: var(--color-white);
+  border-color: var(--color-success);
+}
+
+.store-admin-actions .btn-approve:hover {
+  background: #059669;
+}
+
+.store-admin-actions .btn-suspend {
+  background: var(--color-warning);
+  color: var(--color-white);
+  border-color: var(--color-warning);
+}
+
+.store-admin-actions .btn-suspend:hover {
+  background: #d97706;
+}
+
+.store-admin-actions .btn-edit {
+  background: var(--color-white);
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.store-admin-actions .btn-edit:hover {
   background: var(--color-primary);
   color: var(--color-white);
 }
 
-.admin-main {
+/* Driver Card (Admin) */
+.driver-admin-card {
   background: var(--color-white);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: var(--space-lg);
+  padding: var(--space-md);
+  transition: all var(--transition-fast);
 }
 
-.admin-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-md);
-  margin-bottom: var(--space-xl);
+.driver-admin-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
 }
 
-.admin-header {
+.driver-admin-card.status-active {
+  border-left: 4px solid var(--color-success);
+}
+
+.driver-admin-card.status-pending {
+  border-left: 4px solid var(--color-warning);
+}
+
+.driver-admin-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--space-lg);
-  flex-wrap: wrap;
   gap: var(--space-md);
+  margin-bottom: var(--space-md);
 }
 
-.admin-header h3 {
+.driver-admin-avatar {
+  width: 48px;
+  height: 48px;
+  background: var(--color-bg);
+  border-radius: var(--radius-circle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  font-weight: var(--font-weight-bold);
   color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.driver-admin-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.driver-admin-name {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  margin: 0 0 0.25rem 0;
+}
+
+.driver-admin-stats {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.driver-admin-details {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-md);
+}
+
+.driver-admin-details div {
+  margin-bottom: 0.25rem;
+}
+
+.driver-admin-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.driver-admin-actions .btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.8rem;
+  font-size: var(--font-size-xs);
+  border-radius: var(--radius-full);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  border: 1.5px solid transparent;
+}
+
+.driver-admin-actions .btn-approve {
+  background: var(--color-success);
+  color: var(--color-white);
+  border-color: var(--color-success);
+}
+
+.driver-admin-actions .btn-reject {
+  background: var(--color-error);
+  color: var(--color-white);
+  border-color: var(--color-error);
+}
+
+/* Settings Form */
+#admin-settings-form .form-group {
+  margin-bottom: var(--space-md);
+}
+
+#admin-settings-form label {
+  display: block;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+  margin-bottom: 0.4rem;
+  font-size: var(--font-size-base);
+}
+
+#admin-settings-form input {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
+  transition: all var(--transition-fast);
+}
+
+#admin-settings-form input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.1);
+}
+
+#admin-settings-form small {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* Empty State Admin */
+.admin-empty-state {
+  text-align: center;
+  padding: var(--space-3xl) var(--space-xl);
+  color: var(--color-text-secondary);
+}
+
+.admin-empty-icon {
+  font-size: 4rem;
+  margin-bottom: var(--space-md);
+  opacity: 0.5;
+}
+
+.admin-empty-state h3 {
+  color: var(--color-primary);
+  margin-bottom: var(--space-sm);
+  font-size: var(--font-size-xl);
+}
+
+.admin-empty-state p {
+  font-size: var(--font-size-base);
+  margin-bottom: var(--space-lg);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .admin-stats-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pending-stores-list {
+    grid-template-columns: 1fr;
+  }
+
+  .products-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-table th,
+  .admin-table td {
+    padding: var(--space-sm);
+    font-size: var(--font-size-sm);
+  }
+
+  .pending-store-actions,
+  .store-admin-actions,
+  .driver-admin-actions {
+    flex-direction: column;
+  }
+
+  .pending-store-actions .btn,
+  .store-admin-actions .btn,
+  .driver-admin-actions .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-stats-grid {
+    grid-template-columns: 1fr;
+  }
 }

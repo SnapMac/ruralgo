@@ -1,171 +1,507 @@
 <!-- ==========================================
-   ⚙️ VUE ADMIN (LAYOUT HORIZONTAL TABS)
+   ⚙️ VUE ADMIN
    ========================================== -->
-<div id="view-admin" class="view page-container">
+<div id="view-admin" class="view">
+
+  <!-- ==========================================
+       📊 DASHBOARD ADMIN
+       ========================================== -->
+  <section id="admin-dashboard-section" class="page-container" style="display:none;">
+
+    <!-- Bannière Hero Admin -->
+    <div class="page-banner page-banner-hero page-banner-admin">
+      <div class="hero-decoration">
+        <div class="floating-icon icon-1">⚙️</div>
+        <div class="floating-icon icon-2">📊</div>
+        <div class="floating-icon icon-3">👥</div>
+      </div>
+      <div class="page-banner-content">
+        <span class="hero-badge">⚙️ Administration</span>
+        <h1>Tableau de Bord Global 👋</h1>
+        <p class="hero-subtitle">Supervisez la plateforme, gérez les utilisateurs et consultez les statistiques en temps
+          réel.</p>
+      </div>
+    </div>
+
+    <!-- Header -->
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">Tableau de bord</h1>
+        <p class="page-subtitle">Gestion de ruralgo.ca, toutes les fonctionnalités administratives à portée de main.</p>
+      </div>
+    </header>
 
 
-  <!-- MAIN CONTENT AREA -->
-  <main class="app-main">
+    <!-- Corps -->
+    <main class="page-body">
 
-    <!-- Dashboard -->
-    <div id="admin-dashboard" class="admin-section page-container">
-      <!-- Bannière Admin -->
-      <div class="page-banner page-banner-hero page-banner-admin">
-        <div class="hero-decoration">
-          <div class="floating-icon icon-1">⚙️</div>
-          <div class="floating-icon icon-2">👥</div>
-          <div class="floating-icon icon-3">📈</div>
+      <!-- Stats Grid -->
+      <div class="admin-stats-grid">
+        <div class="stat-card">
+          <div class="stat-card-icon">💰</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">Revenus du mois</div>
+            <div class="stat-card-value" id="admin-stat-revenue">0.00 $</div>
+            <div class="stat-card-trend up" id="admin-revenue-trend">↑ 0%</div>
+          </div>
         </div>
-        <div class="page-banner-content">
-          <span class="hero-badge">⚙️ Administration</span>
-          <h1>Tableau de Bord Global 👋</h1>
-          <p class="hero-subtitle">Supervisez la plateforme, gérez les utilisateurs et consultez les statistiques.</p>
-          <div class="hero-actions">
-            <button class="btn-primary-hero"
-              onclick="adminTab('dashboard', document.querySelector('.admin-side li'))">📊 Vue d'ensemble</button>
-            <button class="btn-secondary-hero"
-              onclick="adminTab('orders', document.querySelectorAll('.admin-side li')[1])">📦 Commandes</button>
+
+        <div class="stat-card">
+          <div class="stat-card-icon">📦</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">Commandes actives</div>
+            <div class="stat-card-value" id="admin-stat-orders">0</div>
+            <div class="stat-card-trend warning" id="admin-pending-trend">0 en attente</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-card-icon">🏪</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">Commerces actifs</div>
+            <div class="stat-card-value" id="admin-stat-stores">0</div>
+            <div class="stat-card-trend" id="admin-pending-stores-trend">0 en attente</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-card-icon">👥</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">Utilisateurs</div>
+            <div class="stat-card-value" id="admin-stat-users">0</div>
+            <div class="stat-card-trend up" id="admin-users-trend">↑ 0 ce mois</div>
           </div>
         </div>
       </div>
-      <header class="page-header">
-        <div class="page-header-info">
-          <h2 class="page-title">Administration</h2>
-          <p class="page-subtitle">Gestion globale de la plateforme</p>
-        </div>
-        <!-- ✅ NOUVEAU STYLE - Tabs Admin -->
-        <div class="admin-tabs">
-          <button class="tab-btn active" onclick="adminTab('dashboard', this)">
-            <span class="tab-icon">📊</span>
-            Tableau de bord
+
+      <!-- Actions Rapides -->
+      <div class="quick-actions-container">
+        <h3 class="section-title">⚡ Actions rapides</h3>
+        <div class="quick-actions-grid">
+          <button class="quick-action-btn"
+            onclick="adminTab('pending-stores', document.querySelector('[data-tab=pending-stores]'))">
+            <span class="quick-action-icon">🏪</span>
+            <span class="quick-action-label">Approuver commerces</span>
           </button>
-          <button class="tab-btn" onclick="adminTab('orders', this)">
-            <span class="tab-icon">📦</span>
-            Commandes
-            <span class="tab-badge">8</span>
+          <button class="quick-action-btn" onclick="adminTab('drivers', document.querySelector('[data-tab=drivers]'))">
+            <span class="quick-action-icon">🚗</span>
+            <span class="quick-action-label">Gérer livreurs</span>
           </button>
-          <button class="tab-btn" onclick="adminTab('stores', this)">
-            <span class="tab-icon">🏪</span>
-            Commerces
+          <button class="quick-action-btn" onclick="adminTab('orders', document.querySelector('[data-tab=orders]'))">
+            <span class="quick-action-icon">📦</span>
+            <span class="quick-action-label">Voir commandes</span>
           </button>
-          <button class="tab-btn" onclick="adminTab('clients', this)">
-            <span class="tab-icon">👥</span>
-            Clients
-          </button>
-          <button class="tab-btn" onclick="adminTab('drivers', this)">
-            <span class="tab-icon">🚗</span>
-            Livreurs
-          </button>
-          <button class="tab-btn" onclick="adminTab('settings', this)">
-            <span class="tab-icon">⚙️</span>
-            Paramètres
+          <button class="quick-action-btn"
+            onclick="adminTab('settings', document.querySelector('[data-tab=settings]'))">
+            <span class="quick-action-icon">⚙️</span>
+            <span class="quick-action-label">Paramètres</span>
           </button>
         </div>
-      </header>
-      <main class="page-body">
-        <div class="content-grid" style="margin-bottom: 2rem;">
-          <div class="stat-card">
-            <div class="stat-card-label">Revenus</div>
-            <div class="stat-card-value" id="stat-revenue">0 $</div>
+      </div>
+
+      <!-- Commandes Récentes -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h3 class="section-title">📦 Commandes récentes</h3>
+          <button class="btn btn-sm btn-outline"
+            onclick="adminTab('orders', document.querySelector('[data-tab=orders]'))">
+            Voir tout →
+          </button>
+        </div>
+        <div id="admin-recent-orders" class="orders-list">
+          <!-- Injecté par JS -->
+        </div>
+      </div>
+
+      <!-- Commerces en Attente -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h3 class="section-title">🏪 Demandes de commerces</h3>
+          <button class="btn btn-sm btn-outline"
+            onclick="adminTab('pending-stores', document.querySelector('[data-tab=pending-stores]'))">
+            Gérer →
+          </button>
+        </div>
+        <div id="admin-pending-stores" class="pending-stores-list">
+          <!-- Injecté par JS -->
+        </div>
+      </div>
+
+    </main>
+
+  </section>
+
+
+
+
+
+
+
+  <!-- ==========================================
+       📦 GESTION DES COMMANDES
+       ========================================== -->
+  <section id="admin-orders-section" class="page-container" style="display:none;">
+
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">📦 Gestion des Commandes</h1>
+        <p class="page-subtitle">Supervisez toutes les commandes de la plateforme</p>
+      </div>
+    </header>
+
+
+    <!-- Corps -->
+    <main class="page-body">
+
+
+      <!-- Tabs de filtre -->
+      <div class="inventory-tabs" id="admin-orders-tabs">
+        <button class="inventory-tab active" data-filter="all" onclick="filterAdminOrders('all')">
+          📋 Toutes
+          <span class="tab-count" id="admin-orders-count-all">0</span>
+        </button>
+        <button class="inventory-tab" data-filter="pending" onclick="filterAdminOrders('pending')">
+          ⏳ En attente
+          <span class="tab-count" id="admin-orders-count-pending">0</span>
+        </button>
+        <button class="inventory-tab" data-filter="in_progress" onclick="filterAdminOrders('in_progress')">
+          🚚 En cours
+          <span class="tab-count" id="admin-orders-count-progress">0</span>
+        </button>
+        <button class="inventory-tab" data-filter="delivered" onclick="filterAdminOrders('delivered')">
+          ✅ Livrées
+          <span class="tab-count" id="admin-orders-count-delivered">0</span>
+        </button>
+        <button class="inventory-tab" data-filter="cancelled" onclick="filterAdminOrders('cancelled')">
+          ❌ Annulées
+          <span class="tab-count" id="admin-orders-count-cancelled">0</span>
+        </button>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="inventory-toolbar">
+        <div class="inventory-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="admin-orders-search" placeholder="Rechercher par ID, client ou commerce..."
+            oninput="searchAdminOrders()">
+        </div>
+        <div class="inventory-actions">
+          <button class="btn btn-sm btn-outline" onclick="exportAdminOrders()">📥 Exporter CSV</button>
+          <button class="btn btn-sm btn-outline" onclick="loadAdminOrders()">🔄 Actualiser</button>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="dashboard-section" style="padding:0; overflow:hidden;">
+        <div id="admin-orders-table-container">
+          <!-- Injecté par JS -->
+        </div>
+      </div>
+
+    </main>
+
+  </section>
+
+  <!-- ==========================================
+       🏪 GESTION DES COMMERCES
+       ========================================== -->
+  <section id="admin-stores-section" class="page-container" style="display:none;">
+
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">🏪 Gestion des Commerces</h1>
+        <p class="page-subtitle">Approuvez, suspendez et gérez les commerces partenaires</p>
+      </div>
+    </header>
+
+
+
+    <!-- Corps -->
+    <main class="page-body">
+
+
+      <div class="inventory-tabs" id="admin-stores-tabs">
+        <button class="inventory-tab active" data-filter="all" onclick="filterAdminStores('all')">
+          🏪 Tous
+          <span class="tab-count" id="admin-stores-count-all">0</span>
+        </button>
+        <button class="inventory-tab" data-filter="active" onclick="filterAdminStores('active')">
+          ✅ Actifs
+          <span class="tab-count" id="admin-stores-count-active">0</span>
+        </button>
+        <button class="inventory-tab" data-filter="pending" onclick="filterAdminStores('pending')">
+          ⏳ En attente
+          <span class="tab-count" id="admin-stores-count-pending">0</span>
+        </button>
+        <button class="inventory-tab" data-filter="suspended" onclick="filterAdminStores('suspended')">
+          ⚠️ Suspendus
+          <span class="tab-count" id="admin-stores-count-suspended">0</span>
+        </button>
+      </div>
+
+      <div class="inventory-toolbar">
+        <div class="inventory-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="admin-stores-search" placeholder="Rechercher un commerce..."
+            oninput="searchAdminStores()">
+        </div>
+        <div class="inventory-actions">
+          <button class="btn btn-sm btn-outline" onclick="exportAdminStores()">📥 Exporter CSV</button>
+        </div>
+      </div>
+
+      <div id="admin-stores-grid" class="products-grid">
+        <!-- Injecté par JS -->
+      </div>
+
+    </main>
+
+  </section>
+
+
+
+
+
+
+
+
+
+
+  <!-- ==========================================
+       👥 GESTION DES CLIENTS
+       ========================================== -->
+  <section id="admin-clients-section" class="page-container" style="display:none;">
+
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">👥 Gestion des Clients</h1>
+        <p class="page-subtitle">Consultez et gérez la base de clients</p>
+      </div>
+    </header>
+    <!-- Corps -->
+    <main class="page-body">
+
+    <div class="inventory-toolbar">
+      <div class="inventory-search">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="admin-clients-search" placeholder="Rechercher un client..."
+          oninput="searchAdminClients()">
+      </div>
+      <div class="inventory-actions">
+        <button class="btn btn-sm btn-outline" onclick="exportAdminClients()">📥 Exporter CSV</button>
+      </div>
+    </div>
+
+    <div id="admin-clients-table-container">
+      <!-- Injecté par JS -->
+    </div>
+
+    </main>
+
+  </section>
+
+
+
+
+
+
+  <!-- ==========================================
+       🚗 GESTION DES LIVREURS
+       ========================================== -->
+  <section id="admin-drivers-section" class="page-container" style="display:none;">
+
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">🚗 Gestion des Livreurs</h1>
+        <p class="page-subtitle">Approuvez et gérez les livreurs de la plateforme</p>
+      </div>
+    </header>
+
+    <!-- Corps -->
+    <main class="page-body">
+
+    <div class="admin-stats-grid" style="margin-bottom: var(--space-xl);">
+      <div class="stat-card">
+        <div class="stat-card-icon">🚗</div>
+        <div class="stat-card-content">
+          <div class="stat-card-label">Livreurs actifs</div>
+          <div class="stat-card-value" id="admin-drivers-active">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-icon">⏳</div>
+        <div class="stat-card-content">
+          <div class="stat-card-label">En attente</div>
+          <div class="stat-card-value" id="admin-drivers-pending">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-icon">📦</div>
+        <div class="stat-card-content">
+          <div class="stat-card-label">Livraisons totales</div>
+          <div class="stat-card-value" id="admin-drivers-deliveries">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="inventory-tabs" id="admin-drivers-tabs">
+      <button class="inventory-tab active" data-filter="all" onclick="filterAdminDrivers('all')">
+        🚗 Tous
+        <span class="tab-count" id="admin-drivers-count-all">0</span>
+      </button>
+      <button class="inventory-tab" data-filter="active" onclick="filterAdminDrivers('active')">
+        ✅ Actifs
+        <span class="tab-count" id="admin-drivers-count-active">0</span>
+      </button>
+      <button class="inventory-tab" data-filter="pending" onclick="filterAdminDrivers('pending')">
+        ⏳ En attente
+        <span class="tab-count" id="admin-drivers-count-pending">0</span>
+      </button>
+    </div>
+
+    <div class="inventory-toolbar">
+      <div class="inventory-search">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="admin-drivers-search" placeholder="Rechercher un livreur..."
+          oninput="searchAdminDrivers()">
+      </div>
+    </div>
+
+    <div id="admin-drivers-grid" class="products-grid">
+      <!-- Injecté par JS -->
+    </div>
+
+    </main>
+
+  </section>
+
+
+
+
+
+  <!-- ==========================================
+       ⏳ DEMANDES DE COMMERCES (PENDING)
+       ========================================== -->
+  <section id="admin-pending-stores-section" class="page-container" style="display:none;">
+
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">⏳ Demandes de Commerces</h1>
+        <p class="page-subtitle">Approuvez ou refusez les nouvelles demandes d'inscription</p>
+      </div>
+    </header>
+
+
+    <!-- Corps -->
+    <main class="page-body">
+
+
+      <div id="admin-pending-stores-list">
+        <!-- Injecté par JS -->
+      </div>
+
+    </main>
+
+  </section>
+
+
+
+
+
+
+
+  <!-- ==========================================
+       ⚙️ PARAMÈTRES
+       ========================================== -->
+  <section id="admin-settings-section" class="page-container" style="display:none;">
+
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">⚙️ Paramètres de la Plateforme</h1>
+        <p class="page-subtitle">Configurez les frais, taxes et commissions</p>
+      </div>
+    </header>
+
+    <!-- Corps -->
+    <main class="page-body">
+
+
+    <div class="dashboard-section">
+      <form id="admin-settings-form" onsubmit="saveAdminSettings(event)">
+
+        <h3 style="margin-bottom: var(--space-md); color: var(--color-primary);">💰 Frais de Livraison</h3>
+
+        <div class="form-group">
+          <label>Frais de base de livraison ($)</label>
+          <input type="number" id="setting-base-fee" step="0.50" min="0" required>
+          <small style="color: var(--color-text-muted);">Frais minimum pour toute livraison</small>
+        </div>
+
+        <div class="form-group">
+          <label>Prix par km ($)</label>
+          <input type="number" id="setting-per-km" step="0.10" min="0" required>
+          <small style="color: var(--color-text-muted);">Coût additionnel par kilomètre</small>
+        </div>
+
+        <div class="form-group">
+          <label>Distance maximale (km)</label>
+          <input type="number" id="setting-max-distance" step="1" min="1" required>
+          <small style="color: var(--color-text-muted);">Distance maximale de livraison</small>
+        </div>
+
+        <hr style="margin: var(--space-xl) 0; border: none; border-top: 1px solid var(--color-border);">
+
+        <h3 style="margin-bottom: var(--space-md); color: var(--color-primary);">📊 Taxes & Commissions</h3>
+
+        <div class="form-group">
+          <label>Taux de taxes (ex: 0.14975 = 14.975%)</label>
+          <input type="number" id="setting-tax-rate" step="0.00001" min="0" max="1" required>
+        </div>
+
+        <div class="form-group">
+          <label>Commission livreur (ex: 0.20 = 20%)</label>
+          <input type="number" id="setting-driver-commission" step="0.05" min="0" max="1" required>
+        </div>
+
+        <div class="form-group">
+          <label>Commission plateforme (ex: 0.10 = 10%)</label>
+          <input type="number" id="setting-platform-commission" step="0.05" min="0" max="1" required>
+        </div>
+
+        <hr style="margin: var(--space-xl) 0; border: none; border-top: 1px solid var(--color-border);">
+
+      </form>
+
+        <h3 style="margin-bottom: var(--space-md); color: var(--color-primary);">🏪 Forfaits Commerces</h3>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-md);">
+          <div class="form-group">
+            <label>Forfait Essai (produits max)</label>
+            <input type="number" id="setting-plan-trial" min="1" required>
           </div>
-          <div class="stat-card">
-            <div class="stat-card-label">Commandes</div>
-            <div class="stat-card-value" id="stat-orders">0</div>
+          <div class="form-group">
+            <label>Forfait Base (produits max)</label>
+            <input type="number" id="setting-plan-base" min="1" required>
           </div>
-          <div class="stat-card">
-            <div class="stat-card-label">Commerces</div>
-            <div class="stat-card-value" id="stat-stores">0</div>
+          <div class="form-group">
+            <label>Forfait Croissance (produits max)</label>
+            <input type="number" id="setting-plan-growth" min="1" required>
           </div>
-          <div class="stat-card">
-            <div class="stat-card-label">En attente</div>
-            <div class="stat-card-value" id="stat-pending">0</div>
+          <div class="form-group">
+            <label>Forfait Partenaire (produits max)</label>
+            <input type="number" id="setting-plan-partner" min="1" required>
           </div>
         </div>
-        <h3 style="margin-bottom: 1rem; color: var(--color-primary);">Commandes Récentes</h3>
-        <div id="admin-recent-orders"></div>
-      </main>
+
+        <div style="margin-top: var(--space-xl); display: flex; gap: var(--space-sm); justify-content: flex-end;">
+          <button type="button" class="btn btn-outline" onclick="loadAdminSettings()">↩️ Annuler</button>
+          <button type="submit" class="btn btn-primary">💾 Enregistrer les paramètres</button>
+        </div>
+
+      </form>
     </div>
 
-    <!-- Orders -->
-    <div id="admin-orders" class="admin-section page-container" style="display:none;">
-      <header class="page-header">
-        <div class="page-header-info">
-          <h2 class="page-title">Gestion des Commandes</h2>
-        </div>
-        <div class="page-header-actions">
-          <button class="btn btn-sm" onclick="filterAdminOrders('all')">Toutes</button>
-          <button class="btn btn-sm btn-outline" onclick="filterAdminOrders('pending')">En attente</button>
-          <button class="btn btn-sm btn-outline" onclick="filterAdminOrders('in-progress')">En cours</button>
-        </div>
-      </header>
-      <main class="page-body">
-        <div id="admin-orders-list"></div>
-      </main>
-    </div>
+    </main>
+  </section>
 
-    <!-- Stores -->
-    <div id="admin-stores" class="admin-section page-container" style="display:none;">
-      <header class="page-header">
-        <div class="page-header-info">
-          <h2 class="page-title">Commerces Actifs</h2>
-        </div>
-        <div class="page-header-actions">
-          <button class="btn btn-primary" onclick="openStoreModal()">➕ Ajouter un commerce</button>
-        </div>
-      </header>
-      <main class="page-body">
-        <div id="stores-table-container"></div>
-      </main>
-    </div>
-
-    <!-- Pending Stores -->
-    <div id="admin-pending-stores" class="admin-section page-container" style="display:none;">
-      <header class="page-header">
-        <div class="page-header-info">
-          <h2 class="page-title">Demandes d'inscription</h2>
-          <p class="page-subtitle">Approuver ou refuser les nouveaux commerces</p>
-        </div>
-      </header>
-      <main class="page-body">
-        <div id="pending-stores-container"></div>
-      </main>
-    </div>
-
-    <!-- Clients -->
-    <div id="admin-clients" class="admin-section page-container" style="display:none;">
-      <header class="page-header">
-        <div class="page-header-info">
-          <h2 class="page-title">Base Clients</h2>
-        </div>
-      </header>
-      <main class="page-body">
-        <div id="clients-table-container"></div>
-      </main>
-    </div>
-
-    <!-- Drivers -->
-    <div id="admin-drivers" class="admin-section page-container" style="display:none;">
-      <header class="page-header">
-        <div class="page-header-info">
-          <h2 class="page-title">Gestion des Livreurs</h2>
-        </div>
-      </header>
-      <main class="page-body">
-        <div id="drivers-table-container"></div>
-      </main>
-    </div>
-
-    <!-- Settings -->
-    <div id="admin-settings" class="admin-section page-container" style="display:none;">
-      <header class="page-header">
-        <div class="page-header-info">
-          <h2 class="page-title">Paramètres Plateforme</h2>
-        </div>
-      </header>
-      <main class="page-body">
-        <div id="admin-settings-content"></div>
-      </main>
-    </div>
-
-  </main>
 </div>
