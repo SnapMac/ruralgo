@@ -6,6 +6,30 @@
 
 console.log("🔄 [07-store.js] Chargement du dashboard commerce...");
 
+
+// ==========================================
+// 🛡️ HELPERS SÉCURISÉS
+// ==========================================
+
+function getStores() {
+  return window.appData?.stores || window.stores || [];
+}
+
+function getProducts() {
+  return window.appData?.products || window.products || [];
+}
+
+function getCategories() {
+  return window.appData?.categories || window.categories || [];
+}
+
+function getCurrentUser() {
+  return window.currentUser;
+}
+
+
+
+
 // ==========================================
 // 🧭 NAVIGATION PRINCIPALE
 // ==========================================
@@ -996,7 +1020,7 @@ function exportProducts() {
 // ==========================================
 
 function openStoreProductModal(productId = null) {
-  const myStore = window.appData.stores.find(s => String(s.owner_id) === String(window.currentUser?.id));
+  const myStore = getStores().find(s => String(s.owner_id) === String(getCurrentUser()?.id));
   if (!myStore) {
     showToast('❌ Commerce introuvable');
     return;

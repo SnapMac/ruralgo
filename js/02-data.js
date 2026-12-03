@@ -7,26 +7,34 @@
 
 console.log("🔄 [02-data.js] Chargement des données par défaut...");
 
+// ==========================================
+// 🛡️ INITIALISATION SÉCURISÉE (À PLACER EN TOUT PREMIER)
+// ==========================================
 
-// ==========================================
-// 💾 INITIALISATION SÉCURISÉE DU CACHE
-// ==========================================
-(function initAppData() {
+(function initGlobalVariables() {
+  // Variables globales legacy (rétrocompatibilité)
+  if (typeof window.stores === 'undefined') window.stores = [];
+  if (typeof window.products === 'undefined') window.products = [];
+  if (typeof window.categories === 'undefined') window.categories = [];
+  if (typeof window.orders === 'undefined') window.orders = [];
+  if (typeof window.profiles === 'undefined') window.profiles = [];
+  
+  // Cache principal
   if (!window.appData) {
     window.appData = {
-      stores: [],
-      products: [],
-      categories: [],
-      orders: [],
-      profiles: [],
+      stores: window.stores,
+      products: window.products,
+      categories: window.categories,
+      orders: window.orders,
+      profiles: window.profiles,
       lastUpdate: 0,
       cacheTTL: 30000,
       initialized: false
     };
   }
+  
+  console.log('🛡️ [DATA] Variables globales initialisées');
 })();
-
-
 
 
 
@@ -117,59 +125,79 @@ console.log("   - " + products.length + " produits");
 // ==========================================
 async function loadStoresFromDB(forceRefresh = false) {
   if (!window.appData) {
-    window.appData = {
-      stores: [], products: [], categories: [],
-      orders: [], profiles: [],
-      lastUpdate: 0, cacheTTL: 30000, initialized: false
-    };
+    window.appData = { stores: [], products: [], categories: [], orders: [], profiles: [], lastUpdate: 0, cacheTTL: 30000 };
   }
 
   const now = Date.now();
   
-  if (!forceRefresh && 
-      window.appData.stores.length > 0 && 
-      (now - window.appData.lastUpdate) < window.appData.cacheTTL) {
-    console.log("⚡ [DATA] Stores chargés depuis le cache");
+  if (!forceRefresh && window.appData.stores.length > 0 && (now - window.appData.lastUpdate) < window.appData.cacheTTL) {
     return window.appData.stores;
   }
 
   try {
-    console.log("🔄 [DATA] Chargement des commerces depuis Supabase...");
-    
     const { data: dbStores, error } = await supabaseClient
       .from('stores')
       .select('*')
       .order('created_at', { ascending: false });
 
-    if (error) {
-      console.error("❌ [DATA] Erreur Supabase stores:", error);
-      throw error;
-    }
+    if (error) throw error;
 
-    // ✅ FILTRAGE RÉSILIENT : gérer l'absence de colonne 'status'
-    const filteredStores = (dbStores || []).filter(s => {
-      // Si la colonne 'status' existe, l'utiliser
-      if ('status' in s) {
-        return s.status === 'active' || s.status === 'approved';
-      }
-      // Sinon, accepter tous les stores (table sans colonne status)
-      return true;
-    });
+    const filteredStores = (dbStores || []).filter(s => 
+      !s.status || s.status === 'active' || s.status === 'approved'
+    );
 
+    // ✅ SYNC : Mettre à jour les DEUX sources
     window.appData.stores = filteredStores;
-    window.stores = filteredStores;
+    window.stores = filteredStores;  // Rétrocompatibilité
 
     window.appData.lastUpdate = now;
     window.appData.initialized = true;
-    console.log(`✅ [DATA] ${window.appData.stores.length} commerces chargés`);
+    console.log(`✅ [DATA] ${filteredStores.length} commerces chargés`);
 
-    return window.appData.stores;
-
+    return filteredStores;
   } catch (error) {
-    console.error("❌ [DATA] Erreur critique loadStoresFromDB:", error);
+    console.error("❌ [DATA] Erreur loadStoresFromDB:", error);
     return window.appData.stores;
   }
 }
+
+async function loadProductsFromDB(forceRefresh = false) {
+  if (!window.appData) {
+    window.appData = { stores: [], products: [], categories: [], orders: [], profiles: [], lastUpdate: 0, cacheTTL: 30000 };
+  }
+
+  const now = Date.now();
+  
+  if (!forceRefresh && window.appData.products.length > 0 && (now - window.appData.lastUpdate) < window.appData.cacheTTL) {
+    return window.appData.products;
+  }
+
+  try {
+    const { data: dbProducts, error } = await supabaseClient
+      .from('products')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    const filteredProducts = (dbProducts || []).filter(p => {
+      if ('available' in p) return p.available === true;
+      if ('status' in p) return p.status === 'active' || p.status === 'published';
+      return true;
+    });
+
+    // ✅ SYNC
+    window.appData.products = filteredProducts;
+    window.products = filteredProducts;
+
+    console.log(`✅ [DATA] ${filteredProducts.length} produits chargés`);
+    return filteredProducts;
+  } catch (error) {
+    console.error("❌ [DATA] Erreur loadProductsFromDB:", error);
+    return window.appData.products;
+  }
+}
+
 
 
 
@@ -246,40 +274,29 @@ async function loadProductsFromDB(forceRefresh = false) {
 // ==========================================
 async function loadCategoriesFromDB(forceRefresh = false) {
   if (!window.appData) {
-    window.appData = {
-      stores: [], products: [], categories: [],
-      orders: [], profiles: [],
-      lastUpdate: 0, cacheTTL: 30000, initialized: false
-    };
+    window.appData = { stores: [], products: [], categories: [], orders: [], profiles: [], lastUpdate: 0, cacheTTL: 30000 };
   }
 
   const now = Date.now();
   
-  if (!forceRefresh && 
-      window.appData.categories.length > 0 && 
-      (now - window.appData.lastUpdate) < window.appData.cacheTTL) {
+  if (!forceRefresh && window.appData.categories.length > 0 && (now - window.appData.lastUpdate) < window.appData.cacheTTL) {
     return window.appData.categories;
   }
 
   try {
-    console.log("🔄 [DATA] Chargement des catégories depuis Supabase...");
-    
     const { data: dbCategories, error } = await supabaseClient
       .from('categories')
       .select('*')
       .order('name');
 
-    if (error) {
-      console.error("❌ [DATA] Erreur Supabase categories:", error);
-      throw error;
-    }
+    if (error) throw error;
 
+    // ✅ SYNC
     window.appData.categories = dbCategories || [];
-    window.categories = window.appData.categories;  // ✅ Synchronisation sécurisée
+    window.categories = window.appData.categories;
 
     console.log(`✅ [DATA] ${window.appData.categories.length} catégories chargées`);
     return window.appData.categories;
-
   } catch (error) {
     console.error("❌ [DATA] Erreur loadCategoriesFromDB:", error);
     return window.appData.categories;
