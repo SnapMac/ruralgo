@@ -18,6 +18,21 @@ header {
   /* ✅ CRUCIAL : permet au dropdown de déborder */
 }
 
+/* Pendant le chargement, le body ne doit PAS avoir de padding-top */
+body.loading header ~ *,
+body:not(.app-ready) header ~ *, 
+body:not(.app-ready) main {
+  padding-top: 0 !important;
+}
+
+/* Une fois l'app prête, on applique le padding */
+body.app-ready {
+  padding-top: 85px !important;
+}
+
+
+
+
 @keyframes gradient-shift {
   0% {
     background-position: 0% 50%;

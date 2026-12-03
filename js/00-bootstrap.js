@@ -223,7 +223,7 @@
     setLoaderStatus("Chargement des fragments HTML...");
 
     try {
-      // ✅ CHARGEMENT SÉQUENTIEL DANS L'ORDRE
+      // Charger les fragments SÉQUENTIELLEMENT
       await engine.loadInOrder(PAGE_FRAGMENTS.map(f => ({
         id: f.id,
         url: asset(f.url),
@@ -232,12 +232,11 @@
 
       console.log(`✅ [BOOTSTRAP] ${PAGE_FRAGMENTS.length} fragments chargés dans l'ordre`);
 
-      // ✅ VÉRIFICATION CRITIQUE : le header doit être présent
-      const header = document.querySelector('header');
-      if (!header) {
-        throw new Error("Le header n'a pas été injecté dans le DOM");
-      }
-      console.log('✅ [BOOTSTRAP] Header vérifié:', header.tagName);
+      // ✅ CRITIQUE : Appliquer les styles fixed AU HEADER IMMÉDIATEMENT
+      applyHeaderFixedStyles();
+
+      // ✅ CRITIQUE : Marquer le body comme prêt pour le padding-top
+      document.body.classList.add('app-ready');
 
     } catch (error) {
       console.error("[RuralGo] Erreur chargement fragments:", error);
@@ -274,6 +273,42 @@
 
     console.log("🚀 [BOOTSTRAP] Application démarrée avec succès");
   }
+
+  /**
+ * Applique les styles fixed au header immédiatement après injection
+ */
+function applyHeaderFixedStyles() {
+  const header = document.querySelector('header');
+  if (!header) {
+    console.warn('⚠️ [BOOTSTRAP] Header non trouvé, retry...');
+    setTimeout(applyHeaderFixedStyles, 100);
+    return;
+  }
+
+  console.log('✅ [BOOTSTRAP] Application des styles fixed au header');
+
+  // Forcer les styles
+  header.style.cssText = `
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    z-index: 10000 !important;
+    overflow: visible !important;
+  `;
+
+  // Appliquer le padding au body
+  document.body.style.paddingTop = '85px';
+  document.body.classList.add('app-ready');
+
+  // Forcer app-content
+  const appContent = document.getElementById('app-content');
+  if (appContent) {
+    appContent.style.height = 'auto';
+    appContent.style.overflow = 'visible';
+  }
+}
 
   function initializeDefaultState() {
     console.log('🎯 [BOOTSTRAP] Initialisation de l\'état par défaut...');
