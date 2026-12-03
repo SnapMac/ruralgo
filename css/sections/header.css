@@ -30,7 +30,15 @@ body.app-ready {
   padding-top: 85px !important;
 }
 
-
+/* Le loader doit être au-dessus de tout */
+.page-loader {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 99999 !important;
+}
 
 
 @keyframes gradient-shift {
