@@ -3,76 +3,224 @@
    ========================================== -->
 <div id="view-driver" class="view">
 
-  <!-- 1. TABLEAU DE BORD -->
+  <!-- ==========================================
+       1. TABLEAU DE BORD
+       ========================================== -->
   <section id="driver-dashboard-section" class="page-container">
-<!-- Bannière Livreur -->
-<div class="page-banner page-banner-hero page-banner-driver">
-  <div class="hero-decoration">
-    <div class="floating-icon icon-1">🚗</div>
-    <div class="floating-icon icon-2">📍</div>
-    <div class="floating-icon icon-3">💵</div>
-  </div>
-  <div class="page-banner-content">
-    <span class="hero-badge">🚗 Espace Livreur</span>
-    <h1>Bonjour, <span id="driver-name">Livreur</span> 👋</h1>
-    <p class="hero-subtitle">Consultez vos livraisons disponibles, suivez vos gains et gérez votre historique.</p>
-    <div class="hero-actions">
-      <button class="btn-primary-hero" onclick="showDriverDashboard()">📦 Commandes disponibles</button>
-      <button class="btn-secondary-hero" onclick="showDriverHistory()">📜 Historique</button>
+
+    <!-- Bannière Livreur -->
+    <div class="page-banner page-banner-hero page-banner-driver">
+      <div class="hero-decoration">
+        <div class="floating-icon icon-1">🚗</div>
+        <div class="floating-icon icon-2">📍</div>
+        <div class="floating-icon icon-3">💵</div>
+      </div>
+      <div class="page-banner-content">
+        <span class="hero-badge">🚗 Espace Livreur</span>
+        <h1>Bonjour, <span id="dashboard-driver-name">Livreur</span> 👋</h1>
+        <p class="hero-subtitle">Consultez vos livraisons disponibles, suivez vos gains et gérez votre historique.</p>
+        <div class="hero-actions">
+          <button class="btn-primary-hero" onclick="showDriverDashboard()">📦 Commandes disponibles</button>
+          <button class="btn-secondary-hero" onclick="showDriverHistory()">📜 Historique</button>
+        </div>
+      </div>
     </div>
-  </div>
-</div>
+
+    <!-- Header contextuel -->
     <header class="page-header">
       <div class="page-header-info">
         <h1 class="page-title">Tableau de Bord Livreur</h1>
-        <p class="page-subtitle">Commandes disponibles et en cours</p>
+        <p class="page-subtitle">Commandes disponibles, prêtes et en cours</p>
       </div>
       <div class="page-header-actions">
-        <button class="btn btn-outline" onclick="showDriverHistory()">📜 Historique</button>
+        <button class="btn btn-outline btn-sm" onclick="showDriverHistory()">📜 Historique</button>
       </div>
     </header>
+
     <main class="page-body">
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
-        <div class="stat-card"><div class="stat-card-label">Livraisons aujourd'hui</div><div class="stat-card-value" id="d-deliveries">0</div></div>
-        <div class="stat-card"><div class="stat-card-label">Gains du jour</div><div class="stat-card-value" id="d-earnings">0.00 $</div></div>
-        <div class="stat-card"><div class="stat-card-label">Total Livré</div><div class="stat-card-value" id="d-total">0</div></div>
+
+      <!-- STATS GRID (IDs conservés pour rétrocompatibilité) -->
+      <div class="driver-stats-grid">
+        <div class="driver-stat-card">
+          <div class="driver-stat-icon">🚗</div>
+          <div class="driver-stat-content">
+            <div class="driver-stat-label">Livraisons aujourd'hui</div>
+            <div class="driver-stat-value" id="d-deliveries">0</div>
+            <div class="driver-stat-trend up" id="d-deliveries-trend">↑ 0%</div>
+          </div>
+        </div>
+
+        <div class="driver-stat-card">
+          <div class="driver-stat-icon">💰</div>
+          <div class="driver-stat-content">
+            <div class="driver-stat-label">Gains du jour</div>
+            <div class="driver-stat-value" id="d-earnings">0.00 $</div>
+            <div class="driver-stat-trend up" id="d-earnings-trend">↑ 0%</div>
+          </div>
+        </div>
+
+        <div class="driver-stat-card">
+          <div class="driver-stat-icon">📦</div>
+          <div class="driver-stat-content">
+            <div class="driver-stat-label">Total Livré</div>
+            <div class="driver-stat-value" id="d-total">0</div>
+            <div class="driver-stat-trend">Ce mois</div>
+          </div>
+        </div>
+
+        <div class="driver-stat-card">
+          <div class="driver-stat-icon">⭐</div>
+          <div class="driver-stat-content">
+            <div class="driver-stat-label">Note moyenne</div>
+            <div class="driver-stat-value" id="d-rating">4.8</div>
+            <div class="driver-stat-trend up">Excellent</div>
+          </div>
+        </div>
       </div>
-      
-      <h3 style="margin-bottom: 1rem; color: var(--color-primary);">📦 Commandes Disponibles</h3>
-      <div id="driver-available-orders" class="content-grid" style="margin-bottom: 2rem;"></div>
-      
-      <h3 style="margin-bottom: 1rem; color: var(--color-primary);">🚚 En cours de livraison</h3>
-      <div id="driver-active-orders" class="content-grid"></div>
+
+      <!-- 🟢 COMMANDES DISPONIBLES -->
+      <div class="driver-section">
+        <div class="driver-section-header">
+          <h3 class="driver-section-title">
+            📦 Commandes Disponibles
+            <span class="driver-section-count" id="available-count">0</span>
+          </h3>
+        </div>
+        <div id="driver-available-orders" class="orders-list">
+          <!-- Injecté par JS -->
+        </div>
+      </div>
+
+      <!-- 🟡 COMMANDES PRÊTES (NOUVEAU) -->
+      <div class="driver-section">
+        <div class="driver-section-header">
+          <h3 class="driver-section-title">
+            🟡 Commandes Prêtes à Récupérer
+            <span class="driver-section-count" id="ready-count">0</span>
+          </h3>
+        </div>
+        <div id="driver-ready-orders" class="orders-list">
+          <!-- Injecté par JS -->
+        </div>
+      </div>
+
+      <!-- 🔵 LIVRAISON EN COURS (anciennement "En cours de livraison") -->
+      <div class="driver-section">
+        <div class="driver-section-header">
+          <h3 class="driver-section-title">
+            🔵 Livraison en Cours
+            <span class="driver-section-count" id="in-progress-count">0</span>
+          </h3>
+        </div>
+        <div id="driver-active-orders" class="orders-list">
+          <!-- Injecté par JS -->
+        </div>
+      </div>
+
     </main>
   </section>
 
-  <!-- 2. HISTORIQUE -->
+
+
+
+  <!-- ==========================================
+       2. HISTORIQUE (REDESIGN COMPLET)
+       ========================================== -->
   <section id="driver-history-section" class="page-container" style="display:none;">
+
+
+
+    <!-- Header -->
     <header class="page-header">
       <div class="page-header-info">
         <h1 class="page-title">Historique des Livraisons</h1>
+        <p class="page-subtitle">Consultez vos livraisons passées et vos gains</p>
       </div>
       <div class="page-header-actions">
-        <button class="btn btn-outline" onclick="showDriverDashboard()">← Retour</button>
+        <button class="btn btn-outline btn-sm" onclick="showDriverDashboard()">← Retour au dashboard</button>
       </div>
     </header>
+
+
+    <!-- Corps -->
     <main class="page-body">
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
-        <div class="stat-card"><div class="stat-card-label">Total Livré</div><div class="stat-card-value" id="d-history-total">0</div></div>
-        <div class="stat-card"><div class="stat-card-label">Gains Totaux</div><div class="stat-card-value" id="d-history-earnings">0.00 $</div></div>
+
+      <!-- Stats Historique -->
+      <div class="driver-stats-grid">
+        <div class="driver-stat-card">
+          <div class="driver-stat-icon">📦</div>
+          <div class="driver-stat-content">
+            <div class="driver-stat-label">Total Livré</div>
+            <div class="driver-stat-value" id="d-history-total">0</div>
+          </div>
+        </div>
+        <div class="driver-stat-card">
+          <div class="driver-stat-icon">💰</div>
+          <div class="driver-stat-content">
+            <div class="driver-stat-label">Gains Totaux</div>
+            <div class="driver-stat-value" id="d-history-earnings">0.00 $</div>
+          </div>
+        </div>
+        <div class="driver-stat-card">
+          <div class="driver-stat-icon">✅</div>
+          <div class="driver-stat-content">
+            <div class="driver-stat-label">Taux de réussite</div>
+            <div class="driver-stat-value" id="d-history-rate">100%</div>
+          </div>
+        </div>
       </div>
-      <div id="driver-history-list"></div>
+
+
+      <!-- Tabs de filtre -->
+      <div class="history-tabs" id="history-tabs">
+        <button class="history-tab active" data-filter="all" onclick="window.filterDriverHistory('all')">
+          📋 Toutes
+          <span class="tab-count" id="history-count-all">0</span>
+        </button>
+        <button class="history-tab" data-filter="delivered" onclick="window.filterDriverHistory('delivered')">
+          ✅ Livrées
+          <span class="tab-count" id="history-count-delivered">0</span>
+        </button>
+        <button class="history-tab" data-filter="cancelled" onclick="window.filterDriverHistory('cancelled')">
+          ❌ Annulées
+          <span class="tab-count" id="history-count-cancelled">0</span>
+        </button>
+      </div>
+
+      <!-- Toolbar : Recherche + Export -->
+      <div class="history-toolbar">
+        <div class="history-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="history-search" placeholder="Rechercher par numéro de commande ou commerce..."
+            oninput="window.searchDriverHistory()">
+        </div>
+        <div class="history-actions">
+          <button class="btn btn-sm btn-outline" onclick="window.exportDriverHistory()">
+            📥 Exporter CSV
+          </button>
+          <button class="btn btn-sm btn-outline" onclick="window.loadDriverHistory()">
+            🔄 Actualiser
+          </button>
+        </div>
+      </div>
+
+      <div id="driver-history-list">
+        <!-- Injecté par JS -->
+      </div>
     </main>
+
   </section>
 
-  <!-- 3. DÉTAIL COMMANDE -->
+  <!-- ==========================================
+       3. DÉTAIL COMMANDE
+       ========================================== -->
   <section id="driver-order-detail-section" class="page-container" style="display:none;">
     <header class="page-header">
       <div class="page-header-info">
         <h1 class="page-title">Détail de la Livraison</h1>
       </div>
       <div class="page-header-actions">
-        <button class="btn btn-outline" onclick="showDriverDashboard()">← Retour</button>
+        <button class="btn btn-outline btn-sm" onclick="showDriverDashboard()">← Retour</button>
       </div>
     </header>
     <main class="page-body">
