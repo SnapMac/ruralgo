@@ -4,38 +4,56 @@
 <div id="view-landing" class="view">
 
   <!-- Hero Section -->
-  <section class="hero-commercial">
-    <div class="hero-content">
-      <div class="hero-text">
-        <h1>La livraison <span class="highlight">rurale</span> réinventée</h1>
-        <p class="tagline">🌲 Connecter les commerces locaux aux clients</p>
-        <p class="subtitle">RuralGo permet aux commerces de Maniwaki et environs de livrer leurs produits directement chez vous.</p>
-        <div class="hero-buttons">
-          <button class="btn-primary-hero" onclick="openChooseTypeModal()">🚀 Commencer</button>
-          <button class="btn-secondary-hero" onclick="document.getElementById('stores-preview').scrollIntoView({behavior: 'smooth'})">🏪 Voir les commerces</button>
+  <section class="rg-hero">
+    <div class="rg-wrap">
+      <div class="rg-copy">
+        <div class="rg-eyebrow"><span class="rg-dot"></span>Livraison rurale · Maniwaki &amp; environs</div>
+        <h1>Vos essentiels <span class="rg-accent">livrés<svg viewBox="0 0 200 12" preserveAspectRatio="none"
+              aria-hidden="true">
+              <path d="M2 9 Q100 -2 198 7" fill="none" stroke="#f5a623" stroke-width="5" stroke-linecap="round" />
+            </svg></span><br>directement chez vous</h1>
+        <p class="rg-tagline">✨ Votre communauté, livrée.</p>
+        <p class="rg-sub">Le premier service de cueillette et livraison conçu spécialement pour les régions rurales du
+          Québec.</p>
+        <div class="rg-actions">
+          <button type="button" class="rg-btn rg-btn-primary"
+            onclick="if(typeof openChooseTypeModal==='function')openChooseTypeModal()">Commencer maintenant <span
+              class="rg-arrow">→</span></button>
+          <button type="button" class="rg-btn rg-btn-ghost"
+            onclick="if(typeof scrollToSection==='function')scrollToSection('how-section')">Comment ça marche ?</button>
         </div>
-        <div class="hero-trust">
-          <div>✅ Livraison rapide</div>
-          <div>💳 Paiement sécurisé</div>
-          <div>🌱 Soutien local</div>
+        <div class="rg-trust">
+          <span class="rg-chip">Paiement sécurisé</span>
+          <span class="rg-chip">7$ + 1$/km</span>
+          <span class="rg-chip">Rayon de 40 km</span>
         </div>
       </div>
-      <div class="hero-illustration">
-        <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
-          <rect x="50" y="100" width="300" height="150" fill="#f5a623" rx="10"/>
-          <circle cx="100" cy="250" r="30" fill="#2a2a2a"/>
-          <circle cx="300" cy="250" r="30" fill="#2a2a2a"/>
-          <rect x="80" y="120" width="100" height="80" fill="#87ceeb" rx="5"/>
-          <rect x="220" y="120" width="100" height="80" fill="#87ceeb" rx="5"/>
-          <text x="200" y="80" text-anchor="middle" font-size="24" fill="white" font-weight="bold">RuralGo</text>
-        </svg>
-        <div class="floating-badge badge-1">
-          <span class="badge-icon">📦</span>
-          <span>Commande livrée!</span>
+
+      <div class="rg-side">
+        <div class="rg-status">
+          <div class="rg-status-top">
+            <span class="rg-status-ico">📦</span>
+            <div><b>Livraison en cours</b><small>Maniwaki → Kazabazua</small></div>
+            <span class="rg-status-time">12 min</span>
+          </div>
+          <div class="rg-progress"><i></i></div>
+          <div class="rg-status-meta"><span>● Livreur en route</span><span>4,2 km</span></div>
         </div>
-        <div class="floating-badge badge-2">
-          <span class="badge-icon">⭐</span>
-          <span>5.0 / 5.0</span>
+
+        <div class="rg-status rg-mini">
+          <div class="rg-status-top">
+            <span class="rg-status-ico">🏷️</span>
+            <div><b>Tarif transparent</b><small>7$ de base + 1$/km</small></div>
+            <span class="rg-status-time">7$ + 1$/km</span>
+          </div>
+        </div>
+
+        <div class="rg-status rg-mini">
+          <div class="rg-status-top">
+            <span class="rg-status-ico">⭐</span>
+            <div><b>4.9/5</b><small>79+ clients satisfaits</small></div>
+            <span class="rg-stars" aria-label="5 étoiles">★★★★★</span>
+          </div>
         </div>
       </div>
     </div>
@@ -128,6 +146,85 @@
     </div>
   </section>
 
+
+
+<!-- ==========================================
+   🗺️ ZONE DESSERVIE
+   ========================================== -->
+<!-- ==========================================
+   🗺️ ZONE DESSERVIE
+   ========================================== -->
+<section class="delivery-zone-section" id="delivery-zone">
+  <div class="container">
+    <div class="delivery-zone-grid">
+      
+      <!-- Colonne gauche : Contenu -->
+      <div class="delivery-zone-content">
+        <div class="section-label">
+          <span class="label-line"></span>
+          <span class="label-text">ZONE DESSERVIE</span>
+        </div>
+        
+        <h2 class="section-title-large">
+          Nous livrons à <span class="highlight">Maniwaki</span> et environs
+        </h2>
+        
+        <p class="section-description">
+          Nos livreurs parcourent quotidiennement les routes de La Vallée-de-la-Gatineau 
+          pour vous apporter l'essentiel, directement chez vous.
+        </p>
+
+<ul class="zone-features">
+  <li class="zone-feature">
+    <span class="feature-text"><strong>Maniwaki et environs</strong></span>
+  </li>
+  <li class="zone-feature">
+    <span class="feature-text"><strong>Rayon de 40 km</strong></span>
+  </li>
+  <li class="zone-feature">
+    <span class="feature-text"><strong>Tarif : 7$ + 1$/km</strong></span>
+  </li>
+</ul>
+
+        <div class="expansion-card">
+          <div class="expansion-icon">🚀</div>
+          <div class="expansion-content">
+            <h4>Expansion à venir</h4>
+            <p>Nous travaillons activement pour étendre notre service à d'autres régions du Québec rural.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Colonne droite : Carte Leaflet -->
+      <div class="delivery-zone-map">
+        <div class="map-wrapper">
+          
+          <!-- Badge région (overlay) -->
+          <div class="map-badge map-badge-top">
+            <span class="map-badge-icon">📍</span>
+            <span>Région de Maniwaki, Québec</span>
+          </div>
+
+          <!-- Conteneur Leaflet -->
+          <div id="delivery-map" class="delivery-map"></div>
+
+          <!-- Badge centre de livraison (overlay) -->
+          <div class="map-badge map-badge-bottom">
+            <div class="map-badge-content">
+              <strong>Centre de livraison RuralGo</strong>
+              <span>Rayon de 40 km · 7$ + 1$/km</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+
   <!-- Pricing Section -->
   <section class="pricing-section">
     <div class="section-header">
@@ -213,7 +310,9 @@
       <p>Rejoignez la communauté RuralGo dès aujourd'hui</p>
       <div class="hero-buttons" style="justify-content: center;">
         <button class="btn-primary-hero" onclick="openChooseTypeModal()">🚀 Créer mon compte</button>
-        <button class="btn-secondary-hero" onclick="document.getElementById('stores-preview').scrollIntoView({behavior: 'smooth'})">🏪 Voir les commerces</button>
+        <button class="btn-secondary-hero"
+          onclick="document.getElementById('stores-preview').scrollIntoView({behavior: 'smooth'})">🏪 Voir les
+          commerces</button>
       </div>
     </div>
   </section>
