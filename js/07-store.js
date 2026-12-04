@@ -255,7 +255,11 @@ window.currentStoreOrders = [];
 window.currentStoreId = null;
 window.currentOrderFilter = 'all';
 
-window.loadStoreOrders = async function() {
+/**
+ * Charger les commandes du commerce depuis la DB
+ * ✅ Version autonome (ne dépend pas de 18-orders.js)
+ */
+async function loadStoreOrders() {
   const container = document.getElementById('store-orders-container');
   if (!container) {
     console.error("❌ [STORE] Conteneur 'store-orders-container' introuvable");
@@ -271,6 +275,7 @@ window.loadStoreOrders = async function() {
   `;
 
   try {
+    // 1. Trouver le store_id
     if (!window.currentStoreId && window.currentUser) {
       const { data: store, error: storeError } = await supabaseClient
         .from('stores')
@@ -279,10 +284,17 @@ window.loadStoreOrders = async function() {
         .maybeSingle();
 
       if (storeError) throw storeError;
-      if (!store) { window.renderNoStoreState(); return; }
+
+      if (!store) {
+        renderNoStoreState();
+        return;
+      }
+
       window.currentStoreId = store.id;
+      console.log("✅ [STORE] Store ID:", window.currentStoreId);
     }
 
+    // 2. Charger les commandes DIRECTEMENT depuis Supabase
     const { data: orders, error } = await supabaseClient
       .from('orders')
       .select('*')
@@ -292,12 +304,15 @@ window.loadStoreOrders = async function() {
     if (error) throw error;
 
     window.currentStoreOrders = orders || [];
-    window._storeOrders = window.currentStoreOrders;
+    window._storeOrders = window.currentStoreOrders; // Pour la facture
 
     console.log(`✅ [STORE] ${window.currentStoreOrders.length} commandes chargées`);
 
-    window.updateOrderTabCounts();
-    window.applyOrderFilter();
+    // 3. Mettre à jour les compteurs des tabs
+    updateOrderTabCounts();
+
+    // 4. Afficher
+    applyOrderFilter();
 
   } catch (error) {
     console.error("❌ [STORE] Erreur loadStoreOrders:", error);
@@ -306,11 +321,13 @@ window.loadStoreOrders = async function() {
         <div class="empty-state-icon">❌</div>
         <h3>Erreur de chargement</h3>
         <p>${error.message}</p>
-        <button class="btn btn-primary" onclick="window.loadStoreOrders()" style="margin-top:1rem;">🔄 Réessayer</button>
+        <button class="btn btn-primary" onclick="loadStoreOrders()" style="margin-top:1rem;">
+          🔄 Réessayer
+        </button>
       </div>
     `;
   }
-};
+}
 
 window.updateOrderTabCounts = function() {
   const counts = {

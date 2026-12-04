@@ -49,9 +49,7 @@ async function showClientStores() {
     window.setActiveNavItem('nav-client', 0);
 }
 
-// ==========================================
-// 🏪 GÉNÉRATION DES CARTES DE COMMERCES (AVEC STATUT & HORAIRES)
-// ==========================================
+
 // ==========================================
 // 🏪 GÉNÉRATION DES CARTES DE COMMERCES (VERSION SÉCURISÉE)
 // ==========================================
@@ -374,7 +372,7 @@ function addToCart(productId) {
       price: parseFloat(product.price || 0),
       qty: 1,
       icon: product.icon || '📦',
-      store_id: product.store_id,
+      store_id: storeId,
       store_name: product.store_name || 'Commerce'
     });
     showToast(`✅ ${product.name} ajouté au panier`);
@@ -1177,63 +1175,97 @@ function showClientOrderDetail(orderId) {
 // 🛒 PASSER LA COMMANDE
 // ==========================================
 async function placeOrder() {
-  console.log('💳 [PANIER] Passage de la commande...');
+  console.log("💳 [PANIER] Passage de la commande...");
 
-  if (!window.currentUser || !window.currentUser.id) {
-    showToast('🔑 Veuillez vous connecter pour commander');
-    openLoginModal();
+  // ==========================================
+  // 1. RÉCUPÉRATION DU STORE_ID (MULTIPLES SOURCES)
+  // ==========================================
+
+  // Source 1 : Depuis le panier (le plus fiable)
+  let storeId = window.cart?.store_id || window.cart?.storeId;
+
+  // Source 2 : Variable globale
+  if (!storeId) {
+    storeId = window.currentStoreId;
+  }
+
+  // Source 3 : Depuis appData
+  if (!storeId) {
+    storeId = window.appData?.currentStore?.id;
+  }
+
+  // Source 4 : Depuis le dernier commerce visité
+  if (!storeId && window.appData?.stores?.length > 0) {
+    // Prendre le premier store (fallback)
+    storeId = window.appData.stores[0].id;
+    console.warn("⚠️ [PANIER] Store ID non trouvé, utilisation du fallback:", storeId);
+  }
+
+  if (!storeId) {
+    showToast("❌ Commerce non sélectionné");
+    console.error("❌ [PANIER] Impossible de déterminer le store_id");
     return;
   }
 
-  if (!window.cart || window.cart.length === 0) {
-    showToast('🛒 Votre panier est vide');
+  // ==========================================
+  // 2. VALIDATION DU PANIER
+  // ==========================================
+
+  const cartItems = window.cart || [];
+
+  if (cartItems.length === 0) {
+    showToast("❌ Panier vide");
     return;
   }
 
-  try {
-    showToast('⏳ Création de la commande...');
+  // ==========================================
+  // 3. RÉCUPÉRATION DES INFOS CLIENT
+  // ==========================================
 
-    // Calculer les totaux
-    const subtotal = window.cart.reduce((sum, item) => sum + ((item.price || 0) * (item.qty || 1)), 0);
-    const deliveryFee = 7.00; // Frais de livraison fixes (à ajuster selon votre logique)
-    const taxRate = 0.14975;
-    const tax = subtotal * taxRate;
-    const total = subtotal + deliveryFee + tax;
+  const clientAddress = window.currentUser?.address || 'Adresse non spécifiée';
+  const clientLat = window.currentUser?.lat || null;
+  const clientLng = window.currentUser?.lng || null;
 
-    // Créer la commande
-    const { data: order, error } = await supabaseClient
-      .from('orders')
-      .insert({
-        client_id: window.currentUser.id,
-        store_id: window.cart[0].store_id, // Simplifié : prendre le premier store
-        items: window.cart,
-        subtotal: subtotal,
-        delivery_fee: deliveryFee,
-        tax: tax,
-        total: total,
-        status: 'pending',
-        client_address: window.currentUser.address || 'Adresse non spécifiée',
-        client_name: window.currentUser.name || 'Client',
-        created_at: new Date().toISOString()
-      })
-      .select()
-      .single();
+  // Distance de livraison (fallback à 5km)
+  const distance = window.currentDeliveryDistance || 5.0;
 
-    if (error) throw error;
+  // ==========================================
+  // 4. CRÉATION DE LA COMMANDE
+  // ==========================================
 
-    // Vider le panier
-    window.cart = [];
-    saveCartToStorage();
-    updateCart();
+  console.log("📦 [PANIER] Création commande:", {
+    storeId,
+    itemsCount: cartItems.length,
+    address: clientAddress
+  });
 
-    showToast('✅ Commande passée avec succès !');
-    
-    // Rediriger vers les commandes
+  const { order, error } = await window.createOrder({
+    store_id: storeId,
+    items: cartItems,
+    client_address: clientAddress,
+    client_lat: clientLat,
+    client_lng: clientLng,
+    delivery_distance_km: distance,
+    tip: window.cartTip || 0
+  });
+
+  if (error) {
+    console.error("❌ [PANIER] Erreur placeOrder:", error);
+    showToast("❌ " + (error.message || "Erreur lors de la commande"));
+    return;
+  }
+
+  // ==========================================
+  // 5. SUCCÈS
+  // ==========================================
+
+  showToast(`✅ Commande ${order.order_number} confirmée !`);
+
+  // Rediriger vers les commandes
+  if (typeof showClientOrders === 'function') {
     showClientOrders();
-
-  } catch (error) {
-    console.error('❌ [PANIER] Erreur placeOrder:', error);
-    showToast('❌ Erreur : ' + error.message);
+  } else if (typeof goToMyOrders === 'function') {
+    goToMyOrders();
   }
 }
 
