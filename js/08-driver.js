@@ -64,6 +64,7 @@ function showDriverDashboard() {
   if (dashboardSection) dashboardSection.style.display = 'block';
 
   window.loadDriverDashboard();
+  window.setActiveNavItem('nav-driver', 0);
 }
 
 function showDriverHistory() {
@@ -89,8 +90,8 @@ function showDriverHistory() {
 
   const historySection = document.getElementById('driver-history-section');
   if (historySection) historySection.style.display = 'block';
-
   window.loadDriverHistory();
+  window.setActiveNavItem('nav-driver', 1);
 }
 
 function showDriverOrderDetail(orderId) {
@@ -111,6 +112,7 @@ function showDriverOrderDetail(orderId) {
   const detailSection = document.getElementById('driver-order-detail-section');
   if (detailSection) detailSection.style.display = 'block';
 
+  window.setActiveNavItem('nav-driver', 2);
   window.renderDriverOrderDetail(orderId);
 }
 

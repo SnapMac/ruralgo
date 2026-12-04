@@ -405,3 +405,73 @@ header *,
 }
 
 
+/* ==========================================
+   🧭 NAVIGATION MENUS (CENTRE)
+   ========================================== */
+
+.nav-menus {
+  grid-column: 2;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+}
+
+.nav-menus nav {
+  display: none; /* Hidden by default, shown by role */
+}
+
+.nav-menus nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.nav-menus nav ul li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  position: relative;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nav-menus nav ul li a:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ✅ ACTIVE STATE */
+.nav-menus nav ul li a.active {
+  color: #ffffff;
+  background: rgba(245, 166, 35, 0.18);
+  font-weight: 700;
+}
+
+.nav-menus nav ul li a.active::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60%;
+  height: 2.5px;
+  background: #f5a623;
+  border-radius: 2px;
+}
+
+/* Responsive nav */
+@media (max-width: 900px) {
+  .nav-menus {
+    display: none;
+  }
+}

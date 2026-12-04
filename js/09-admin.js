@@ -15,45 +15,52 @@ console.log("🔄 [09-admin.js] Chargement du dashboard admin...");
 // ==========================================
 
 function showAdminDashboard() {
-  console.log("📊 [ADMIN] Navigation vers Dashboard");
+  console.log("[ADMIN] Navigation vers Dashboard");
   _navigateToAdminSection('dashboard', 'admin-dashboard-section');
   loadAdminDashboard();
+  window.setActiveNavItem('nav-admin', 0);
 }
 
 function showAdminOrders() {
-  console.log("📦 [ADMIN] Navigation vers Commandes");
+  console.log("[ADMIN] Navigation vers Commandes");
   _navigateToAdminSection('orders', 'admin-orders-section');
   loadAdminOrders();
+  window.setActiveNavItem('nav-admin', 1);
 }
 
 function showAdminStores() {
-  console.log("🏪 [ADMIN] Navigation vers Commerces");
+  console.log("[ADMIN] Navigation vers Commerces");
   _navigateToAdminSection('stores', 'admin-stores-section');
   loadAdminStores();
+  window.setActiveNavItem('nav-admin', 2);
 }
 
 function showAdminClients() {
-  console.log("👥 [ADMIN] Navigation vers Clients");
+  console.log("[ADMIN] Navigation vers Clients");
   _navigateToAdminSection('clients', 'admin-clients-section');
   loadAdminClients();
+  window.setActiveNavItem('nav-admin', 3);
 }
 
 function showAdminDrivers() {
-  console.log("🚗 [ADMIN] Navigation vers Livreurs");
+  console.log("[ADMIN] Navigation vers Livreurs");
   _navigateToAdminSection('drivers', 'admin-drivers-section');
   loadAdminDrivers();
+  window.setActiveNavItem('nav-admin', 4);
 }
 
 function showAdminPendingStores() {
-  console.log("⏳ [ADMIN] Navigation vers Demandes de commerces");
+  console.log("[ADMIN] Navigation vers Demandes de commerces");
   _navigateToAdminSection('pending-stores', 'admin-pending-stores-section');
   loadAdminPendingStores();
+  window.setActiveNavItem('nav-admin', 5);
 }
 
 function showAdminSettings() {
-  console.log("⚙️ [ADMIN] Navigation vers Paramètres");
+  console.log("[ADMIN] Navigation vers Paramètres");
   _navigateToAdminSection('settings', 'admin-settings-section');
   loadAdminSettings();
+  window.setActiveNavItem('nav-admin', 6);
 }
 
 /**

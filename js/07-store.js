@@ -42,6 +42,7 @@ function goToMyStore() {
     ['store-dashboard-section', 'store-inventory-section', 'store-orders-section'],
     'store-dashboard-section'
   );
+  window.setActiveNavItem('nav-store', 0);
   if (typeof showStoreDashboard === 'function') showStoreDashboard();
 }
 
@@ -58,6 +59,7 @@ function showStoreInventory() {
     'store-inventory-section'
   );
   switchInventoryTab('products');
+  window.setActiveNavItem('nav-store', 0); 
 }
 
 function showStoreOrders() {
@@ -80,6 +82,7 @@ function showStoreOrders() {
   const searchInput = document.getElementById('order-search');
   if (searchInput) searchInput.value = '';
 
+  window.setActiveNavItem('nav-store', 2);
   window.loadStoreOrders();
 }
 

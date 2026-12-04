@@ -46,6 +46,7 @@ async function showClientStores() {
 
   // 3. Afficher les commerces
   await afficherCommerces('stores-grid', 'openStoreDetail');
+    window.setActiveNavItem('nav-client', 0);
 }
 
 // ==========================================
@@ -611,6 +612,7 @@ function scrollToCart() {
   setTimeout(() => {
     document.getElementById('cart-section').scrollIntoView({ behavior: 'smooth' });
   }, 100);
+  window.setActiveNavItem('nav-client', 2);
 }
 
 // ==========================================
@@ -689,6 +691,7 @@ function showClientOrders() {
   ordersSection.style.display = 'block';
 
   renderClientOrders();
+  window.setActiveNavItem('nav-client', 1);
 }
 
 async function renderClientOrders() {
