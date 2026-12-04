@@ -25,11 +25,12 @@
       </div>
     </div>
 
+
     <!-- Header contextuel -->
     <header class="page-header">
       <div class="page-header-info">
-        <h1 class="page-title">Commerces Partenaires</h1>
-        <p class="page-subtitle">Découvrez les meilleurs produits de votre région</p>
+        <h1 class="page-title">Tableau de bord</h1>
+        <p class="page-subtitle">Magazinez aisément vos produits préférés</p>
       </div>
       <div class="page-header-actions">
         <input type="text" id="global-search" placeholder="🔍 Rechercher..."
@@ -38,9 +39,150 @@
     </header>
 
     <main class="page-body">
-      <div id="stores-grid" class="content-grid"></div>
+
+
+
+
+      <!-- ✅ 2. STATS GRID -->
+      <div class="stats-grid" id="client-stats-grid">
+        <div class="stat-card">
+          <div class="stat-card-icon">📦</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">Commandes totales</div>
+            <div class="stat-card-value" id="client-stat-orders">0</div>
+            <div class="stat-card-trend up" id="client-stat-orders-trend">0 ce mois</div>
+          </div>
+        </div>
+
+
+        <div class="stat-card" id="stats-card">
+          <div class="stat-card-icon">💰</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">Total dépensé</div>
+            <div class="stat-card-value" id="client-stat-spent">0.00 $</div>
+            <div class="stat-card-trend" id="client-stat-spent-trend">Tous temps</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-card-icon">💳</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">Solde wallet</div>
+            <div class="stat-card-value" id="client-stat-wallet">0.00 $</div>
+            <div class="stat-card-trend up" id="client-stat-wallet-trend">Disponible</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-card-icon">⭐</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">Produits commandés</div>
+            <div class="stat-card-value" id="client-stat-products">0</div>
+            <div class="stat-card-trend" id="client-stat-products-trend">Articles uniques</div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ✅ 3. QUICK ACTIONS -->
+      <div class="quick-actions-container">
+        <h3 class="section-title">⚡ Actions rapides</h3>
+        <div class="quick-actions-grid">
+          <button class="quick-action-btn" onclick="showClientStores()">
+            <span class="quick-action-icon">🏪</span>
+            <span class="quick-action-label">Commander</span>
+          </button>
+          <button class="quick-action-btn" onclick="scrollToCart()">
+            <span class="quick-action-icon">🛒</span>
+            <span class="quick-action-label">Mon panier (<span id="quick-cart-count">0</span>)</span>
+          </button>
+          <button class="quick-action-btn" onclick="showClientOrders()">
+            <span class="quick-action-icon">📦</span>
+            <span class="quick-action-label">Mes commandes</span>
+          </button>
+          <button class="quick-action-btn" onclick="openDepositModal()">
+            <span class="quick-action-icon">💳</span>
+            <span class="quick-action-label">Recharger</span>
+          </button>
+        </div>
+      </div>
+
+
+      <!-- ✅ 1. LIVRAISON EN COURS (Active Order) -->
+      <div id="client-active-delivery-container" class="dashboard-section">
+        <div class="section-header">
+          <h3 class="section-title">🚚 Livraison en cours</h3>
+        </div>
+        <div id="client-active-delivery">
+          <!-- Injecté par JS -->
+        </div>
+      </div>
+
+
+
+
+      <!-- ✅ 4. PRODUITS RÉCEMMENT COMMANDÉS -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h3 class="section-title">🛒 Produits récemment commandés</h3>
+          <button class="btn btn-sm btn-outline" onclick="showClientOrders()">
+            Voir mes commandes →
+          </button>
+        </div>
+        <div id="client-recent-products" class="products-grid">
+          <!-- Injecté par JS -->
+        </div>
+      </div>
+
+
+
+
+
+      <!-- ✅ 2. COMMERCES PARTENAIRES -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h3 class="section-title">🏪 Commerces partenaires</h3>
+          <button class="btn btn-sm btn-outline" onclick="showClientStores()">
+            Voir tous les commerces →
+          </button>
+        </div>
+        <div id="stores-grid" class="content-grid">
+          <!-- Injecté par JS -->
+        </div>
+      </div>
+
+
+
     </main>
   </section>
+
+
+
+
+  <!-- ==========================================
+   📋 DÉTAIL COMMANDE CLIENT
+   ========================================== -->
+  <section id="client-order-detail-section" class="page-container" style="display:none;">
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">📋 Détail de la commande</h1>
+        <p class="page-subtitle" id="client-order-detail-subtitle">Commande #—</p>
+      </div>
+      <div class="page-header-actions">
+        <button class="btn btn-outline" onclick="showClientOrders()">← Retour aux commandes</button>
+      </div>
+    </header>
+
+    <main class="page-body">
+      <div id="client-order-detail-content">
+        <!-- Injecté par JS -->
+      </div>
+    </main>
+  </section>
+
+
+
+
 
   <!-- 2. DÉTAIL COMMERCE -->
   <section id="store-detail-section" class="page-container" style="display:none;">
