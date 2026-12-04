@@ -1226,3 +1226,308 @@
     width: 180px;
   }
 }
+
+
+
+
+/* ==========================================
+   🚀 CTA FINAL — "PRÊT À SIMPLIFIER"
+   ========================================== */
+
+.cta-final-section {
+  position: relative;
+  background: #0a1929;
+  padding: 6rem 2rem;
+  overflow: hidden;
+  text-align: center;
+}
+
+/* Glow orange subtil en haut à droite */
+.cta-glow {
+  position: absolute;
+  top: -120px;
+  right: -80px;
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(
+    circle,
+    rgba(245, 166, 35, 0.18) 0%,
+    rgba(245, 166, 35, 0.08) 35%,
+    transparent 70%
+  );
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cta-content {
+  position: relative;
+  z-index: 2;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.cta-title {
+  font-size: 3rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 1rem 0;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+
+.cta-subtitle {
+  font-size: 1.1rem;
+  color: rgba(255, 255, 255, 0.7);
+  margin: 0 0 2.5rem 0;
+  line-height: 1.5;
+}
+
+.cta-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+/* ==========================================
+   BOUTONS CTA
+   ========================================== */
+
+.cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem 1.75rem;
+  border-radius: 50px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  border: 2px solid transparent;
+  transition: transform 0.25s ease,
+              box-shadow 0.25s ease,
+              background 0.25s ease,
+              border-color 0.25s ease;
+}
+
+/* Primaire : orange avec halo en dessous */
+.cta-btn-primary {
+  background: linear-gradient(135deg, #f5a623 0%, #f7b733 100%);
+  color: #0a1929;
+  border-color: #f5a623;
+  box-shadow:
+    0 8px 24px rgba(245, 166, 35, 0.45),
+    0 0 0 0 rgba(245, 166, 35, 0);
+}
+
+.cta-btn-primary:hover {
+  background: linear-gradient(135deg, #e6951a 0%, #f5a623 100%);
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 32px rgba(245, 166, 35, 0.6),
+    0 0 0 4px rgba(245, 166, 35, 0.15);
+}
+
+.cta-btn-primary:active {
+  transform: translateY(0);
+  box-shadow: 0 6px 18px rgba(245, 166, 35, 0.4);
+}
+
+/* Secondaire : ghost outline */
+.cta-btn-secondary {
+  background: transparent;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.cta-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.9);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+
+.cta-btn-secondary:active {
+  transform: translateY(0);
+}
+
+/* Focus accessible */
+.cta-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   📱 RESPONSIVE
+   ========================================== */
+
+@media (max-width: 768px) {
+  .cta-final-section {
+    padding: 4rem 1.5rem;
+  }
+
+  .cta-title {
+    font-size: 2.25rem;
+  }
+
+  .cta-subtitle {
+    font-size: 1rem;
+  }
+
+  .cta-glow {
+    width: 280px;
+    height: 280px;
+    top: -80px;
+    right: -60px;
+  }
+
+  .cta-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .cta-btn {
+    width: 100%;
+    max-width: 320px;
+  }
+}
+
+@media (max-width: 480px) {
+  .cta-title {
+    font-size: 1.75rem;
+  }
+
+  .cta-btn {
+    padding: 0.75rem 1.4rem;
+    font-size: 0.95rem;
+  }
+}
+
+
+
+/* ==========================================
+   ℹ️ PRICING INFO — "INFORMATIONS GÉNÉRALES"
+   ========================================== */
+
+.pricing-info-section {
+  padding: 3rem 0 4rem;
+}
+
+.pricing-info-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 2.5rem 3rem;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 3rem;
+  align-items: start;
+}
+
+/* --- Colonne gauche --- */
+.pricing-info-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0a1929;
+  margin: 0 0 1rem 0;
+}
+
+.pricing-info-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.pricing-info-list li {
+  position: relative;
+  padding-left: 1.1rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: #4b5563;
+}
+
+/* Puce orange */
+.pricing-info-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.6rem;
+  width: 5px;
+  height: 5px;
+  background: #f5a623;
+  border-radius: 50%;
+}
+
+.pricing-info-list li strong {
+  color: #0a1929;
+  font-weight: 600;
+}
+
+/* --- Colonne droite --- */
+.pricing-info-right {
+  text-align: right;
+  padding-top: 0.25rem;
+}
+
+.pricing-info-brand {
+  font-size: 1rem;
+  color: #0a1929;
+  margin: 0 0 0.5rem 0;
+  line-height: 1.4;
+}
+
+.pricing-info-brand strong {
+  font-weight: 800;
+}
+
+.pricing-info-tagline {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #f5a623;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* ==========================================
+   📱 RESPONSIVE
+   ========================================== */
+
+@media (max-width: 768px) {
+  .pricing-info-section {
+    padding: 2rem 0 3rem;
+  }
+
+  .pricing-info-card {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding: 1.75rem;
+  }
+
+  .pricing-info-right {
+    text-align: left;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+  }
+}
+
+@media (max-width: 480px) {
+  .pricing-info-card {
+    padding: 1.25rem;
+  }
+
+  .pricing-info-title {
+    font-size: 1.1rem;
+  }
+
+  .pricing-info-list li {
+    font-size: 0.88rem;
+  }
+}

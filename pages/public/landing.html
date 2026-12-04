@@ -291,30 +291,55 @@
         <button class="pricing-btn" onclick="openChooseTypeModal()">Nous contacter</button>
       </div>
     </div>
-    <div class="pricing-info">
-      <h3>💡 Pourquoi choisir RuralGo ?</h3>
-      <ul>
-        <li>Aucun frais de transaction sur vos ventes</li>
-        <li>Vous gardez le contrôle de vos prix et inventaire</li>
-        <li>Les frais de livraison sont payés par le client</li>
-        <li>Support technique inclus dans tous les forfaits</li>
-      </ul>
-      <p class="slogan">🌲 Ensemble, dynamisons le commerce rural !</p>
+<!-- ==========================================
+   ℹ️ INFORMATIONS GÉNÉRALES (PRICING INFO)
+   ========================================== -->
+<section class="pricing-info-section" id="pricing-info">
+  <div class="container">
+    <div class="pricing-info-card">
+      
+      <!-- Colonne gauche : Informations -->
+      <div class="pricing-info-left">
+        <h3 class="pricing-info-title">Informations générales</h3>
+        <ul class="pricing-info-list">
+          <li>Les forfaits sont facturés mensuellement.</li>
+          <li>Prix en <strong>dollars canadiens, avant taxes</strong>.</li>
+          <li>Les modalités précises du service d'ajout et de modification d'articles, du soutien prioritaire et des statistiques seront définies par RuralGo.</li>
+        </ul>
+      </div>
+
+      <!-- Colonne droite : Signature marque -->
+      <div class="pricing-info-right">
+        <p class="pricing-info-brand">
+          <strong>RuralGo</strong> — Cueillette et livraison en milieu rural.
+        </p>
+        <p class="pricing-info-tagline">Votre communauté, livrée.</p>
+      </div>
+
     </div>
+  </div>
+</section>
   </section>
 
-  <!-- CTA Section -->
-  <section class="cta-section">
-    <div class="cta-content">
-      <h2>Prêt à commencer ?</h2>
-      <p>Rejoignez la communauté RuralGo dès aujourd'hui</p>
-      <div class="hero-buttons" style="justify-content: center;">
-        <button class="btn-primary-hero" onclick="openChooseTypeModal()">🚀 Créer mon compte</button>
-        <button class="btn-secondary-hero"
-          onclick="document.getElementById('stores-preview').scrollIntoView({behavior: 'smooth'})">🏪 Voir les
-          commerces</button>
-      </div>
+<!-- ==========================================
+   🚀 SECTION CTA
+   ========================================== -->
+<section class="cta-final-section" id="cta-final">
+  <div class="cta-glow"></div>
+  <div class="container cta-content">
+    <h2 class="cta-title">Prêt à simplifier vos courses ?</h2>
+    <p class="cta-subtitle">
+      Rejoignez des centaines de clients satisfaits dans la région de Maniwaki !
+    </p>
+    <div class="cta-actions">
+      <button class="cta-btn cta-btn-primary" onclick="openChooseTypeModal()">
+        Créer mon compte
+      </button>
+      <button class="cta-btn cta-btn-secondary" onclick="openLoginModal()">
+        J'ai déjà un compte
+      </button>
     </div>
-  </section>
+  </div>
+</section>
 
 </div>
