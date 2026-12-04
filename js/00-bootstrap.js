@@ -1,80 +1,184 @@
 // ==========================================
-// 🚀 FICHIER 00 : BOOTSTRAP + TEMPLATE ENGINE
+// 🚀 BOOTSTRAP RURALGO
+// ==========================================
+// Moteur de templates : js/00-template-engine.js (ne pas redéfinir)
+// Styles du header : css/sections/header.css (aucun forçage JS)
 // ==========================================
 
 (function () {
+  'use strict';
+
   // ==========================================
-  // 🧩 TEMPLATE ENGINE (SANS WRAPPER)
+  // 🧭 ÉTAT ACTIF DE LA NAVIGATION
+  // Installé en premier : disponible avant tout appel.
   // ==========================================
-  class TemplateEngine {
-    constructor() {
-      this.registry = new Map();
-      this.loading = new Set();
+  if (!window.__ruralGoNavInstalled) {
+    window.__ruralGoNavInstalled = true;
+
+    const NAV_SELECTOR = '.nav-menus a, .nav-menus button, header nav a, header nav button, [data-nav], [data-nav-key]';
+
+    const SYNONYMS = {
+      stores: ['stores', 'store', 'commerces', 'commerce', 'boutiques', 'shop', 'shops', 'magasins'],
+      cart: ['cart', 'panier', 'mycart', 'basket'],
+      orders: ['orders', 'order', 'commandes', 'commande', 'mescommandes'],
+      profile: ['profile', 'profil', 'monprofil', 'account', 'compte'],
+      dashboard: ['dashboard', 'tableau', 'tableaudebord', 'accueil', 'home', 'landing'],
+      history: ['history', 'historique'],
+      wallet: ['wallet', 'portefeuille', 'solde', 'balance'],
+      products: ['products', 'produits', 'inventory', 'inventaire', 'mesproduits'],
+      categories: ['categories', 'categorie'],
+      drivers: ['drivers', 'driver', 'livreur', 'livreurs', 'livraisons'],
+      admin: ['admin', 'administration', 'admins'],
+      users: ['users', 'utilisateurs', 'clients', 'user'],
+      settings: ['settings', 'parametres', 'reglages'],
+      notifications: ['notifications', 'notification', 'notif'],
+      tracking: ['tracking', 'suivi', 'map', 'carte']
+    };
+
+    let lastKey = null;
+
+    function slug(value) {
+      return String(value || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\(.*?\)/g, '')
+        .replace(/[^a-z0-9]/g, '');
     }
 
-    async load(id, url, containerId = 'app-content', position = 'beforeend', forceReload = false) {
-      if (this.loading.has(id)) {
-        console.log(`⏳ [TEMPLATE] ${id} déjà en cours, skip`);
-        return;
+    function canonical(raw) {
+      const key = slug(raw);
+      if (!key) return null;
+      for (const group in SYNONYMS) {
+        if (SYNONYMS[group].indexOf(key) !== -1) return group;
       }
-      if (!forceReload && this.registry.has(id)) {
-        console.log(`✅ [TEMPLATE] ${id} déjà chargé, skip`);
-        return;
+      return key;
+    }
+
+    function keysOf(el) {
+      const keys = [];
+      const push = (v) => { const c = canonical(v); if (c) keys.push(c); };
+
+      push(el.getAttribute('data-nav'));
+      push(el.getAttribute('data-nav-key'));
+      push(el.getAttribute('data-section'));
+      push(el.getAttribute('data-view'));
+
+      const href = el.getAttribute('href');
+      if (href && href.charAt(0) === '#') push(href.slice(1));
+
+      const onclick = el.getAttribute('onclick');
+      if (onclick) {
+        (onclick.match(/[A-Za-z_$][\w$]*\s*\(/g) || [])
+          .forEach((fn) => push(fn.replace(/\s*\($/, '').replace(/^show/, '')));
+        (onclick.match(/['"][^'"]+['"]/g) || [])
+          .forEach((a) => push(a.replace(/['"]/g, '')));
       }
 
-      this.loading.add(id);
-      try {
-        const container = document.getElementById(containerId);
-        if (!container) throw new Error(`Conteneur #${containerId} introuvable`);
+      if (!keys.length) push(el.textContent);
+      return keys;
+    }
 
-        const response = await fetch(url + '?v=' + Date.now(), { cache: 'no-store' });
-        if (!response.ok) throw new Error(`HTTP ${response.status} pour ${url}`);
+    function siteHeader() {
+      return document.querySelector('#app-content > header');
+    }
 
-        const html = await response.text();
+    function navItems() {
+      const header = siteHeader();
+      if (!header) return [];
+      return Array.prototype.filter.call(
+        header.querySelectorAll(NAV_SELECTOR),
+        (el) => !el.closest('#auth-section') && !el.closest('.user-dropdown')
+      );
+    }
 
-        // ✅ INJECTION DIRECTE SANS WRAPPER
-        const temp = document.createElement('div');
-        temp.innerHTML = html;
+    function apply(key) {
+      const items = navItems();
+      if (!items.length) return false;
+      const target = canonical(key);
+      let matched = false;
 
-        while (temp.firstChild) {
-          container.appendChild(temp.firstChild);
+      items.forEach((el) => {
+        const isMatch = !!target && keysOf(el).indexOf(target) !== -1;
+        el.classList.toggle('active', isMatch);
+        if (isMatch) {
+          el.setAttribute('aria-current', 'page');
+          matched = true;
+        } else {
+          el.removeAttribute('aria-current');
         }
+      });
+      return matched;
+    }
 
-        this.registry.set(id, { url, containerId, position, loadedAt: Date.now() });
-        console.log(`✅ [TEMPLATE] ${id} injecté (${position})`);
-      } catch (error) {
-        console.error(`❌ [TEMPLATE] Erreur ${id}:`, error);
-        throw error;
-      } finally {
-        this.loading.delete(id);
+    window.setActiveNavItem = function (key, sectionId) {
+      try {
+        let requested = key;
+        if (requested && typeof requested === 'object' && requested.nodeType === 1) {
+          const own = keysOf(requested);
+          requested = own.length ? own[0] : null;
+        }
+        if (sectionId) requested = sectionId;
+        if (requested === null || requested === undefined || requested === '') requested = lastKey;
+        lastKey = canonical(requested) || lastKey;
+        return apply(lastKey);
+      } catch (err) {
+        console.warn('[NAV] setActiveNavItem ignoré :', err && err.message);
+        return false;
       }
-    }
+    };
 
-    async loadInOrder(templates) {
-      for (const t of templates) {
-        await this.load(t.id, t.url, t.containerId || 'app-content', t.position || 'beforeend');
+    window.RuralGoNav = {
+      set: window.setActiveNavItem,
+      refresh: () => apply(lastKey),
+      current: () => lastKey,
+      clear: () => {
+        lastKey = null;
+        navItems().forEach((el) => {
+          el.classList.remove('active');
+          el.removeAttribute('aria-current');
+        });
       }
+    };
+
+    function wrapNav(name) {
+      const original = window[name];
+      if (typeof original !== 'function' || original.__navWrapped) return;
+      const wrapped = function (viewId, sectionId) {
+        const result = original.apply(this, arguments);
+        window.setActiveNavItem(sectionId || viewId);
+        return result;
+      };
+      wrapped.__navWrapped = true;
+      window[name] = wrapped;
     }
 
-    async loadMultiple(templates) {
-      await Promise.all(templates.map(t =>
-        this.load(t.id, t.url, t.containerId || 'app-content', t.position || 'beforeend')
-      ));
-    }
+    document.addEventListener('click', (event) => {
+      const el = event.target.closest && event.target.closest(NAV_SELECTOR);
+      if (!el) return;
+      const header = siteHeader();
+      if (!header || !header.contains(el)) return;
+      const keys = keysOf(el);
+      if (keys.length) window.setActiveNavItem(keys[0]);
+    }, true);
 
-    isLoaded(id) { return this.registry.has(id); }
+    document.addEventListener('app:ready', () => {
+      wrapNav('switchView');
+      wrapNav('goHome');
+      if (!lastKey) {
+        const view = document.querySelector('.view.active');
+        lastKey = canonical(view && view.id) || 'stores';
+      }
+      apply(lastKey);
+    }, { once: true });
+
+    console.log('✅ [NAV] setActiveNavItem installé');
   }
 
-  window.TemplateEngine = TemplateEngine;
-  window.templateEngine = new TemplateEngine();
-  console.log('✅ [TEMPLATE ENGINE] Initialisé');
-
   // ==========================================
-  // 🎭 SYSTÈME DE NAVIGATION UNIFIÉ
+  // 🎭 NAVIGATION
   // ==========================================
   window.switchView = function (viewId, sectionId = null) {
-    console.log(`🎭 [NAV] Switch → ${viewId}${sectionId ? '/' + sectionId : ''}`);
-
     document.querySelectorAll('.view').forEach(v => {
       v.style.display = 'none';
       v.classList.remove('active');
@@ -90,9 +194,7 @@
 
     if (sectionId) {
       const targetSection = document.getElementById(sectionId);
-      if (targetSection) {
-        targetSection.style.display = 'block';
-      }
+      if (targetSection) targetSection.style.display = 'block';
     }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -100,8 +202,6 @@
   };
 
   window.goHome = function () {
-    console.log('🏠 [NAV] Retour à l\'accueil');
-
     if (window.currentUser) {
       const roleDashboards = {
         'client': { view: 'view-client', section: 'stores-section' },
@@ -110,32 +210,30 @@
         'livreur': { view: 'view-driver', section: 'driver-dashboard-section' },
         'admin': { view: 'view-admin', section: null }
       };
-
       const dashboard = roleDashboards[window.currentUser.role];
       if (dashboard) {
-        switchView(dashboard.view, dashboard.section);
+        window.switchView(dashboard.view, dashboard.section);
+        return;
       }
-    } else {
-      switchView('view-landing');
     }
+    window.switchView('view-landing');
   };
 
   // ==========================================
-  // 🚀 BOOTSTRAP PRINCIPAL
+  // 🚀 BOOTSTRAP
   // ==========================================
   const bootErrors = [];
-  let rootHref = new URL("./", window.location.href).href;
+  let rootHref = new URL('./', window.location.href).href;
 
   try {
     const bootstrapScript = document.currentScript || document.querySelector('script[src*="00-bootstrap.js"]');
-    if (bootstrapScript?.src) rootHref = new URL("../", bootstrapScript.src).href;
+    if (bootstrapScript && bootstrapScript.src) rootHref = new URL('../', bootstrapScript.src).href;
   } catch (error) {
-    console.warn("[RuralGo] Impossible de déterminer la racine :", error);
+    console.warn('[RuralGo] Racine indéterminée :', error);
   }
 
   function asset(path) { return new URL(path, rootHref).href; }
 
-  // ✅ ORDRE EXPLICITE AVEC POSITIONS
   const PAGE_FRAGMENTS = [
     { id: 'header', url: 'pages/shared/header.html', position: 'afterbegin' },
     { id: 'landing', url: 'pages/public/landing.html', position: 'beforeend' },
@@ -149,170 +247,141 @@
   ];
 
   const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-  const configFile = isLocalhost ? "js/local-config.js" : "js/01-config.js";
+  const configFile = isLocalhost ? 'js/local-config.js' : 'js/01-config.js';
 
   const APP_SCRIPTS = [
-    configFile, "js/02-data.js", "js/03-utils.js", "js/04-auth.js",
-    "js/05-notifications.js", "js/06-client.js", "js/07-store.js",
-    "js/08-driver.js", "js/09-admin.js", "js/10-payment.js",
-    "js/11-one-store.js", "js/12-init.js", "js/13-commerce-router.js",
-    "js/14-commerce-public.js", "js/15-client-order-cards.js",
-    "js/16-commerce-dashboard-orders.js", "js/17-session-restore.js","js/18-orders.js"
+    configFile, 'js/02-data.js', 'js/03-utils.js', 'js/04-auth.js',
+    'js/05-notifications.js', 'js/06-client.js', 'js/07-store.js',
+    'js/08-driver.js', 'js/09-admin.js', 'js/10-payment.js',
+    'js/11-one-store.js', 'js/12-init.js', 'js/13-commerce-router.js',
+    'js/14-commerce-public.js', 'js/15-client-order-cards.js',
+    'js/16-commerce-dashboard-orders.js', 'js/17-session-restore.js',
+    'js/18-orders.js', 'js/19-cart.js'
   ];
 
-  function getLoader() { return document.getElementById("page-loader"); }
+  function getLoader() { return document.getElementById('page-loader'); }
 
   function setLoaderStatus(message, isError = false) {
     const loader = getLoader();
     if (!loader) return;
-    let status = document.getElementById("page-loader-status");
+    let status = document.getElementById('page-loader-status');
     if (!status) {
-      status = document.createElement("div");
-      status.id = "page-loader-status";
-      status.style.cssText = "margin-top: 1rem; font-size: 0.85rem; max-width: 650px; text-align: center; word-break: break-word; padding: 0 1rem;";
+      status = document.createElement('div');
+      status.id = 'page-loader-status';
+      status.style.cssText = 'margin-top:1rem;font-size:0.85rem;max-width:650px;text-align:center;word-break:break-word;padding:0 1rem;';
       loader.appendChild(status);
     }
-    status.style.color = isError ? "#ef4444" : "#6b7280";
+    status.style.color = isError ? '#ef4444' : 'rgba(255,255,255,0.72)';
     status.textContent = message;
   }
 
   function showFatal(lines) {
     const errorLines = Array.isArray(lines) ? lines : [String(lines)];
-    console.error("[RuralGo] Erreur fatale :", errorLines);
+    console.error('[RuralGo] Erreur fatale :', errorLines);
     const loader = getLoader();
-    if (!loader) { alert(errorLines.join("\n")); return; }
-    loader.style.setProperty("display", "flex", "important");
+    if (!loader) { alert(errorLines.join('\n')); return; }
+    loader.style.setProperty('display', 'flex', 'important');
     loader.innerHTML = `
-      <div style="max-width:750px; padding:2rem; text-align:center;">
-        <div style="font-size:2.5rem; margin-bottom:1rem;">❌</div>
-        <h2 style="color:#ef4444; margin-bottom:1rem;">RuralGo n'a pas pu démarrer</h2>
-        <div style="background:white; border:1px solid #fecaca; border-radius:10px; padding:1.25rem; color:#111827; text-align:left;">
-          ${errorLines.map(l => `<div style="margin-bottom:0.5rem; font-size:0.9rem;">• ${l}</div>`).join("")}
+      <div style="max-width:750px;padding:2rem;text-align:center;">
+        <div style="font-size:2.5rem;margin-bottom:1rem;">❌</div>
+        <h2 style="color:#ef4444;margin-bottom:1rem;">RuralGo n'a pas pu démarrer</h2>
+        <div style="background:white;border:1px solid #fecaca;border-radius:10px;padding:1.25rem;color:#111827;text-align:left;">
+          ${errorLines.map(l => `<div style="margin-bottom:0.5rem;font-size:0.9rem;">• ${l}</div>`).join('')}
         </div>
-        <button onclick="window.location.reload()" style="margin-top:1.25rem; background:#0a1929; color:white; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-weight:bold;">🔄 Recharger</button>
+        <button onclick="window.location.reload()" style="margin-top:1.25rem;background:#0a1929;color:white;border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-weight:bold;">🔄 Recharger</button>
       </div>`;
   }
 
-  window.addEventListener("error", (event) => {
-    bootErrors.push(event.message || "Erreur JS inconnue");
-    console.error("[RuralGo] Erreur JS :", event);
+  window.addEventListener('error', (event) => {
+    bootErrors.push(event.message || 'Erreur JS inconnue');
     setLoaderStatus(`❌ ${event.message}`, true);
   });
 
-  window.addEventListener("unhandledrejection", (event) => {
-    const message = event.reason?.message || String(event.reason || "Promise rejetée");
+  window.addEventListener('unhandledrejection', (event) => {
+    const message = (event.reason && event.reason.message) || String(event.reason || 'Promise rejetée');
     bootErrors.push(message);
-    console.error("[RuralGo] Promise rejetée :", event.reason);
+    console.error('[RuralGo] Promise rejetée :', event.reason);
     setLoaderStatus(`❌ ${message}`, true);
   });
 
-  if (window.location.protocol === "file:") {
-    showFatal(["RuralGo ne peut pas charger avec file://.", "Utilisez un serveur local (npx serve ou Live Server)."]);
+  if (window.location.protocol === 'file:') {
+    showFatal(['RuralGo ne peut pas charger avec file://.', 'Utilisez un serveur local (npx serve ou Live Server).']);
     return;
   }
 
-  async function bootstrap() {
-    const appContent = document.getElementById("app-content");
-    if (!appContent) {
-      showFatal(["Le conteneur #app-content est introuvable dans index.html."]);
-      return;
-    }
-
-    const engine = window.templateEngine;
-
-    setLoaderStatus("Chargement des fragments HTML...");
-
-    try {
-      // Charger les fragments SÉQUENTIELLEMENT
-      await engine.loadInOrder(PAGE_FRAGMENTS.map(f => ({
-        id: f.id,
-        url: asset(f.url),
-        position: f.position
-      })));
-
-      console.log(`✅ [BOOTSTRAP] ${PAGE_FRAGMENTS.length} fragments chargés dans l'ordre`);
-
-      // ✅ CRITIQUE : Appliquer les styles fixed AU HEADER IMMÉDIATEMENT
-      applyHeaderFixedStyles();
-
-      // ✅ CRITIQUE : Marquer le body comme prêt pour le padding-top
-      document.body.classList.add('app-ready');
-
-    } catch (error) {
-      console.error("[RuralGo] Erreur chargement fragments:", error);
-      showFatal([`Erreur chargement : ${error.message}`, "Vérifiez que pages/shared/header.html existe"]);
-      return;
-    }
-
-    setLoaderStatus("Chargement des scripts JavaScript...");
-    for (const scriptPath of APP_SCRIPTS) {
-      const src = asset(scriptPath);
-      try {
-        await new Promise((resolve, reject) => {
-          const script = document.createElement("script");
-          script.src = src;
-          script.async = false;
-          script.onload = () => resolve();
-          script.onerror = () => reject(new Error(`Fichier introuvable: ${scriptPath}`));
-          document.head.appendChild(script);
-        });
-      } catch (error) {
-        showFatal([`Le fichier JavaScript n'a pas pu être chargé: ${scriptPath}`, error.message]);
-        return;
-      }
-    }
-
-    // Initialiser l'état par défaut
-    initializeDefaultState();
-
-    window.APP_READY = true;
-    document.dispatchEvent(new CustomEvent("app:ready", { detail: { bootErrors } }));
-
-    const loader = getLoader();
-    if (loader) loader.style.setProperty("display", "none", "important");
-
-    console.log("🚀 [BOOTSTRAP] Application démarrée avec succès");
+  // ==========================================
+  // 📐 HEADER : marquage + hauteur mesurée + scroll
+  // Aucun style inline n'est forcé.
+  // ==========================================
+  function tagSiteHeader() {
+    const header = document.querySelector('#app-content > header');
+    if (!header) return null;
+    if (!header.id) header.id = 'app-header';
+    header.classList.add('site-header');
+    header.setAttribute('role', 'banner');
+    return header;
   }
 
-  /**
- * Applique les styles fixed au header immédiatement après injection
- */
-  function applyHeaderFixedStyles() {
-    const header = document.querySelector('header');
-    if (!header) {
-      console.warn('⚠️ [BOOTSTRAP] Header non trouvé, retry...');
-      setTimeout(applyHeaderFixedStyles, 100);
-      return;
+  function syncHeaderHeight(header) {
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const h = Math.ceil(header.getBoundingClientRect().height);
+      if (h > 0) document.documentElement.style.setProperty('--header-height', h + 'px');
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+
+    measure();
+
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(schedule).observe(header);
+    } else {
+      window.addEventListener('resize', schedule, { passive: true });
     }
+    window.addEventListener('orientationchange', schedule, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule).catch(() => {});
+  }
 
-    console.log('✅ [BOOTSTRAP] Application des styles fixed au header');
+  function bindHeaderScroll(header) {
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      header.classList.toggle('scrolled', window.scrollY > 24);
+    };
+    window.addEventListener('scroll', () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    update();
+  }
 
-    // Forcer les styles
-    header.style.cssText = `
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    width: 100% !important;
-    z-index: 10000 !important;
-    overflow: visible !important;
-  `;
-
-    // Appliquer le padding au body
-    document.body.style.paddingTop = '85px';
-    document.body.classList.add('app-ready');
-
-    // Forcer app-content
-    const appContent = document.getElementById('app-content');
-    if (appContent) {
-      appContent.style.height = 'auto';
-      appContent.style.overflow = 'visible';
-    }
+  // ==========================================
+  // ⚡ CHARGEMENT DES SCRIPTS
+  // Téléchargement parallèle, exécution ordonnée.
+  // ==========================================
+  function loadScripts(paths) {
+    if (!paths.length) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      let remaining = paths.length;
+      let failure = null;
+      const done = () => {
+        remaining -= 1;
+        if (remaining === 0) (failure ? reject(failure) : resolve());
+      };
+      paths.forEach((path) => {
+        const script = document.createElement('script');
+        script.src = asset(path);
+        script.async = false;
+        script.onload = done;
+        script.onerror = () => {
+          if (!failure) failure = new Error(`Fichier introuvable: ${path}`);
+          done();
+        };
+        document.head.appendChild(script);
+      });
+    });
   }
 
   function initializeDefaultState() {
-    console.log('🎯 [BOOTSTRAP] Initialisation de l\'état par défaut...');
-
     document.querySelectorAll('.view').forEach(v => {
       v.style.display = 'none';
       v.classList.remove('active');
@@ -333,89 +402,69 @@
 
     const storesSection = document.getElementById('stores-section');
     if (storesSection) storesSection.style.display = 'block';
-
-    console.log('✅ [BOOTSTRAP] État par défaut initialisé');
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => bootstrap().catch(showFatal));
+  async function bootstrap() {
+    const appContent = document.getElementById('app-content');
+    if (!appContent) {
+      showFatal(['Le conteneur #app-content est introuvable dans index.html.']);
+      return;
+    }
+
+    const engine = window.templateEngine;
+    if (!engine || typeof engine.loadInOrder !== 'function' || typeof engine.remove !== 'function') {
+      showFatal([
+        'Moteur de templates invalide ou dupliqué.',
+        'Vérifiez que js/00-template-engine.js (version unifiée) est chargé AVANT js/00-bootstrap.js.'
+      ]);
+      return;
+    }
+
+    setLoaderStatus('Chargement des fragments HTML...');
+
+    try {
+      await engine.loadInOrder(PAGE_FRAGMENTS.map(f => ({
+        id: f.id,
+        url: asset(f.url),
+        position: f.position
+      })));
+    } catch (error) {
+      showFatal([`Erreur chargement : ${error.message}`, 'Vérifiez que pages/shared/header.html existe']);
+      return;
+    }
+
+    const header = tagSiteHeader();
+    if (header) {
+      syncHeaderHeight(header);
+      bindHeaderScroll(header);
+    } else {
+      console.warn('[RuralGo] Header global absent de #app-content');
+    }
+
+    document.body.classList.add('app-ready');
+
+    setLoaderStatus('Chargement des scripts JavaScript...');
+    try {
+      await loadScripts(APP_SCRIPTS);
+    } catch (error) {
+      showFatal(['Un fichier JavaScript n’a pas pu être chargé.', error.message]);
+      return;
+    }
+
+    initializeDefaultState();
+
+    window.APP_READY = true;
+    document.dispatchEvent(new CustomEvent('app:ready', { detail: { bootErrors } }));
+
+    const loader = getLoader();
+    if (loader) loader.style.setProperty('display', 'none', 'important');
+
+    console.log('🚀 [BOOTSTRAP] Application démarrée');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => bootstrap().catch(showFatal));
   } else {
     bootstrap().catch(showFatal);
   }
 })();
-
-// ==========================================
-// 📜 EFFET HEADER AU SCROLL
-// ==========================================
-window.addEventListener('scroll', () => {
-  const header = document.querySelector('header');
-  if (header) {
-    if (window.scrollY > 50) {
-      header.classList.add('scrolled');
-    } else {
-      header.classList.remove('scrolled');
-    }
-  }
-}, { passive: true });
-
-// ==========================================
-// 🔝 FORCER LE HEADER FIXED (AVEC TIMEOUT)
-// ==========================================
-(function forceHeaderFixed() {
-  const header = document.querySelector('header');
-
-  if (!header) {
-    console.warn('⚠️ [HEADER] Header non trouvé, attente de app:ready...');
-    document.addEventListener('app:ready', () => {
-      setTimeout(forceHeaderFixed, 100);
-    }, { once: true });
-    return;
-  }
-
-  console.log('✅ [HEADER] Application des styles fixed...');
-
-  header.style.cssText = `
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    width: 100% !important;
-    z-index: 10000 !important;
-    overflow: visible !important;
-  `;
-
-  document.body.style.paddingTop = '85px';
-
-  const appContent = document.getElementById('app-content');
-  if (appContent) {
-    appContent.style.height = 'auto';
-    appContent.style.overflow = 'visible';
-  }
-
-  console.log('✅ [HEADER] Styles fixed appliqués');
-})();
-
-
-  // ==========================================
-  // 🎯 ACTIVE STATE NAVIGATION
-  // ==========================================
-  /**
-   * Met en surbrillance l'élément de menu actif dans le header
-   * @param {string} navId - ID du nav (nav-client, nav-store, nav-driver, nav-admin)
-   * @param {number} index - Index du lien à activer (0-based)
-   */
-  window.setActiveNavItem = function(navId, index) {
-    // Retirer active de tous les liens de tous les navs
-    document.querySelectorAll('.nav-menus nav ul li a').forEach(a => {
-      a.classList.remove('active');
-    });
-
-    // Activer le lien cible
-    const nav = document.getElementById(navId);
-    if (nav) {
-      const links = nav.querySelectorAll('ul li a');
-      if (links[index]) {
-        links[index].classList.add('active');
-      }
-    }
-  };

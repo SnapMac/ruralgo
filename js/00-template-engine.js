@@ -1,178 +1,111 @@
 // ==========================================
-// 🧩 MOTEUR DE TEMPLATES — VERSION ROBUSTE
+// 🧩 MOTEUR DE TEMPLATES RURALGO — VERSION UNIFIÉE
 // ==========================================
-// Garantit qu'un template n'est jamais dupliqué
-// et fournit une API cohérente pour le chargement
+// ⚠️ CE FICHIER EST LE SEUL MOTEUR DE TEMPLATES.
+// Ne jamais redéfinir window.templateEngine ailleurs.
+// ==========================================
 
 (function () {
   'use strict';
 
-  // Registry des templates chargés
-  const loadedTemplates = new Map();
-
-  // ==========================================
-  // CLASSE TemplateEngine
-  // ==========================================
   class TemplateEngine {
     constructor() {
       this.registry = new Map();
       this.loading = new Set();
     }
 
-    /**
-     * Charge un fragment HTML de manière idempotente
-     * @param {string} id - Identifiant unique du template
-     * @param {string} url - URL du fichier HTML
-     * @param {string} containerId - ID du conteneur cible
-     * @param {boolean} forceReload - Force le rechargement
-     * @returns {Promise<void>}
-     */
-    async load(id, url, containerId = 'app-content', forceReload = false) {
-      // 1. Vérifier si déjà en cours de chargement
+    async load(id, url, containerId = 'app-content', position = 'beforeend', forceReload = false) {
       if (this.loading.has(id)) {
-        console.log(`⏳ [TEMPLATE] ${id} déjà en cours de chargement, skip`);
+        console.log(`⏳ [TEMPLATE] ${id} déjà en cours, skip`);
         return;
       }
 
-      // 2. Vérifier si déjà chargé (sauf si forceReload)
       if (!forceReload && this.registry.has(id)) {
         console.log(`✅ [TEMPLATE] ${id} déjà chargé, skip`);
         return;
       }
 
-      // 3. Marquer comme en cours de chargement
       this.loading.add(id);
 
       try {
         const container = document.getElementById(containerId);
-        if (!container) {
-          throw new Error(`Conteneur #${containerId} introuvable`);
+        if (!container) throw new Error(`Conteneur #${containerId} introuvable`);
+
+        // Anti-doublon : retirer les anciens noeuds si rechargement
+        if (this.registry.has(id)) {
+          this.remove(id);
         }
 
-        // 4. NETTOYER le conteneur avant insertion (clé de la robustesse)
-        // Supprime tout contenu existant avec le même ID de template
-        const existingTemplate = container.querySelector(`[data-template-id="${id}"]`);
-        if (existingTemplate) {
-          console.log(`🧹 [TEMPLATE] Nettoyage de l'ancien template ${id}`);
-          existingTemplate.remove();
-        }
-
-        // 5. Fetch le HTML
         const response = await fetch(url + '?v=' + Date.now(), { cache: 'no-store' });
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status} pour ${url}`);
-        }
-
+        if (!response.ok) throw new Error(`HTTP ${response.status} pour ${url}`);
         const html = await response.text();
 
-        // 6. Parser et envelopper avec l'ID de template
-        const wrapper = document.createElement('div');
-        wrapper.setAttribute('data-template-id', id);
-        wrapper.setAttribute('data-template-url', url);
-        wrapper.setAttribute('data-template-loaded', new Date().toISOString());
-        wrapper.innerHTML = html;
+        const temp = document.createElement('div');
+        temp.innerHTML = html;
 
-        // 7. Insérer dans le conteneur
-        container.appendChild(wrapper);
+        const nodes = Array.from(temp.childNodes);
 
-        // 8. Enregistrer dans le registry
-        this.registry.set(id, {
-          url,
-          containerId,
-          element: wrapper,
-          loadedAt: Date.now()
-        });
+        if (position === 'afterbegin') {
+          const reference = container.firstChild;
+          nodes.forEach(node => container.insertBefore(node, reference));
+        } else {
+          nodes.forEach(node => container.appendChild(node));
+        }
 
-        console.log(`✅ [TEMPLATE] ${id} chargé avec succès`);
+        this.registry.set(id, { url, containerId, position, nodes, loadedAt: Date.now() });
+        console.log(`✅ [TEMPLATE] ${id} injecté (${position})`);
 
       } catch (error) {
-        console.error(`❌ [TEMPLATE] Erreur chargement ${id}:`, error);
+        console.error(`❌ [TEMPLATE] Erreur ${id}:`, error);
         throw error;
       } finally {
-        // 9. Retirer de l'ensemble de chargement
         this.loading.delete(id);
       }
     }
 
-    /**
-     * Charge plusieurs templates en parallèle
-     * @param {Array<{id: string, url: string, containerId?: string}>} templates
-     * @returns {Promise<void>}
-     */
-    async loadMultiple(templates) {
-      const promises = templates.map(t => 
-        this.load(t.id, t.url, t.containerId || 'app-content')
-      );
-      await Promise.all(promises);
+    async loadInOrder(templates) {
+      for (const t of templates) {
+        await this.load(t.id, t.url, t.containerId || 'app-content', t.position || 'beforeend');
+      }
     }
 
-    /**
-     * Supprime un template spécifique
-     * @param {string} id - ID du template à supprimer
-     * @returns {boolean}
-     */
+    async loadMultiple(templates) {
+      await Promise.all(templates.map(t =>
+        this.load(t.id, t.url, t.containerId || 'app-content', t.position || 'beforeend')
+      ));
+    }
+
     remove(id) {
       const entry = this.registry.get(id);
-      if (entry && entry.element) {
-        entry.element.remove();
-        this.registry.delete(id);
-        console.log(`🗑️ [TEMPLATE] ${id} supprimé`);
-        return true;
-      }
-      return false;
-    }
-
-    /**
-     * Supprime TOUS les templates (reset complet)
-     * @returns {void}
-     */
-    clearAll() {
-      this.registry.forEach((entry, id) => {
-        if (entry.element) entry.element.remove();
+      if (!entry) return false;
+      (entry.nodes || []).forEach(node => {
+        if (node && node.parentNode) node.parentNode.removeChild(node);
       });
-      this.registry.clear();
-      console.log('🧹 [TEMPLATE] Tous les templates supprimés');
+      this.registry.delete(id);
+      console.log(`🗑️ [TEMPLATE] ${id} retiré`);
+      return true;
     }
 
-    /**
-     * Vérifie si un template est chargé
-     * @param {string} id
-     * @returns {boolean}
-     */
-    isLoaded(id) {
-      return this.registry.has(id);
+    clearAll() {
+      Array.from(this.registry.keys()).forEach(id => this.remove(id));
+      console.log('🧹 [TEMPLATE] Tous les templates retirés');
     }
 
-    /**
-     * Recharge un template (force reload)
-     * @param {string} id
-     * @param {string} url
-     * @param {string} containerId
-     * @returns {Promise<void>}
-     */
-    async reload(id, url, containerId = 'app-content') {
-      return this.load(id, url, containerId, true);
+    async reload(id, url, containerId = 'app-content', position = 'beforeend') {
+      return this.load(id, url, containerId, position, true);
     }
 
-    /**
-     * Liste tous les templates chargés
-     * @returns {Array}
-     */
+    isLoaded(id) { return this.registry.has(id); }
+
     list() {
       return Array.from(this.registry.entries()).map(([id, data]) => ({
-        id,
-        url: data.url,
-        containerId: data.containerId,
-        loadedAt: data.loadedAt
+        id, url: data.url, position: data.position, loadedAt: data.loadedAt
       }));
     }
   }
 
-  // ==========================================
-  // EXPORT GLOBAL
-  // ==========================================
   window.TemplateEngine = TemplateEngine;
   window.templateEngine = new TemplateEngine();
 
-  console.log('✅ [TEMPLATE ENGINE] Initialisé');
+  console.log('✅ [TEMPLATE ENGINE] Initialisé (version unifiée)');
 })();
