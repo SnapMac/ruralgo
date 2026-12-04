@@ -223,3 +223,448 @@
   // Override the original client order renderer.
   window.renderClientOrders = renderClientOrdersUnified;
 })();
+
+
+
+
+
+// ==========================================
+// 🚚 CARTES DE COMMANDE CLIENT — TRACKING
+// ==========================================
+
+/**
+ * Mapping des statuts → progression, ETA, distance, libellé
+ */
+function getOrderTrackingMeta(order) {
+  const status = order.status;
+
+  // Progression par statut (0 à 100)
+  const progressMap = {
+    'pending': 10,
+    'confirmed': 25,
+    'searching_driver': 40,
+    'driver_assigned': 50,
+    'driver_to_store': 60,
+    'at_store': 70,
+    'picked_up': 80,
+    'driver_to_client': 90,
+    'delivered': 100,
+    'completed': 100,
+    'cancelled': 0
+  };
+
+  // Libellé du titre
+  const titleMap = {
+    'pending': 'Commande en attente',
+    'confirmed': 'Commande confirmée',
+    'searching_driver': 'Recherche d\'un livreur',
+    'driver_assigned': 'Livreur assigné',
+    'driver_to_store': 'Livreur en route (commerce)',
+    'at_store': 'Livreur au commerce',
+    'picked_up': 'Commande récupérée',
+    'driver_to_client': 'Livraison en cours',
+    'delivered': 'Commande livrée',
+    'completed': 'Commande livrée',
+    'cancelled': 'Commande annulée'
+  };
+
+  // Libellé du statut (footer)
+  const statusLabelMap = {
+    'pending': 'En attente de confirmation',
+    'confirmed': 'Confirmée par le commerce',
+    'searching_driver': 'Recherche d\'un livreur...',
+    'driver_assigned': 'Livreur assigné',
+    'driver_to_store': 'Livreur en route vers le commerce',
+    'at_store': 'Livreur en train de récupérer',
+    'picked_up': 'Commande récupérée',
+    'driver_to_client': 'Livreur en route',
+    'delivered': 'Livrée ✅',
+    'completed': 'Livrée ✅',
+    'cancelled': 'Annulée'
+  };
+
+  // Couleur du point de statut
+  const dotColorMap = {
+    'pending': 'warning',
+    'confirmed': 'info',
+    'searching_driver': 'info',
+    'driver_assigned': 'info',
+    'driver_to_store': 'info',
+    'at_store': 'warning',
+    'picked_up': 'warning',
+    'driver_to_client': '', // success (vert par défaut)
+    'delivered': 'success',
+    'completed': 'success',
+    'cancelled': 'error'
+  };
+
+  // Icône
+  const iconMap = {
+    'pending': '⏳',
+    'confirmed': '✅',
+    'searching_driver': '🔍',
+    'driver_assigned': '🚗',
+    'driver_to_store': '🚗',
+    'at_store': '🏪',
+    'picked_up': '📦',
+    'driver_to_client': '📦',
+    'delivered': '🎉',
+    'completed': '🎉',
+    'cancelled': '❌'
+  };
+
+  return {
+    progress: progressMap[status] ?? 50,
+    title: titleMap[status] ?? 'Commande',
+    statusLabel: statusLabelMap[status] ?? 'En cours',
+    dotColor: dotColorMap[status] ?? 'info',
+    icon: iconMap[status] ?? '📦'
+  };
+}
+
+/**
+ * Calcule l'ETA (temps estimé restant) en minutes
+ */
+function calculateOrderETA(order) {
+  const status = order.status;
+
+  // Estimation par statut (minutes restantes)
+  const etaMap = {
+    'pending': 30,
+    'confirmed': 25,
+    'searching_driver': 20,
+    'driver_assigned': 18,
+    'driver_to_store': 15,
+    'at_store': 10,
+    'picked_up': 8,
+    'driver_to_client': 12,
+    'delivered': 0,
+    'completed': 0,
+    'cancelled': null
+  };
+
+  if (status === 'delivered' || status === 'completed') return 'Livrée';
+  if (status === 'cancelled') return '—';
+
+  const minutes = etaMap[status] ?? 15;
+  return `${minutes} min`;
+}
+
+/**
+ * Calcule la distance restante (km)
+ */
+function calculateRemainingDistance(order) {
+  const status = order.status;
+  const totalDistance = parseFloat(order.delivery_distance_km || 5.2);
+
+  const distanceMap = {
+    'pending': totalDistance,
+    'confirmed': totalDistance,
+    'searching_driver': totalDistance,
+    'driver_assigned': totalDistance,
+    'driver_to_store': totalDistance * 0.8,
+    'at_store': totalDistance * 0.6,
+    'picked_up': totalDistance * 0.5,
+    'driver_to_client': totalDistance * 0.3,
+    'delivered': 0,
+    'completed': 0,
+    'cancelled': 0
+  };
+
+  const remaining = distanceMap[status] ?? totalDistance;
+  return `${remaining.toFixed(1).replace('.', ',')} km`;
+}
+
+/**
+ * Génère la carte de suivi de commande
+ */
+function renderClientOrderTrackingCard(order) {
+  const meta = getOrderTrackingMeta(order);
+  const eta = calculateOrderETA(order);
+  const distance = calculateRemainingDistance(order);
+  const progress = meta.progress;
+
+  const storeName = order.store_name || 'Commerce';
+  const clientCity = extractCityFromAddress(order.client_address) || 'Chez vous';
+  const route = `${storeName} → ${clientCity}`;
+
+  const orderNum = order.order_number || String(order.id).slice(0, 8).toUpperCase();
+  const isDelivered = ['delivered', 'completed'].includes(order.status);
+  const isCancelled = order.status === 'cancelled';
+
+  // Actions selon le statut
+  let actionsHTML = '';
+  if (!isDelivered && !isCancelled) {
+    actionsHTML = `
+      <div class="otc-actions">
+        <button class="btn btn-track" onclick="trackOrderOnMap('${order.id}')">
+          📍 Suivre sur la carte
+        </button>
+        <button class="btn btn-details" onclick="showClientOrderDetail('${order.id}')">
+          👁️ Détails
+        </button>
+      </div>
+    `;
+  } else if (isDelivered) {
+    actionsHTML = `
+      <div class="otc-actions">
+        <button class="btn btn-details" onclick="openOrderInvoiceModal(window._clientOrders.find(o => String(o.id) === String('${order.id}')))">
+          🖨️ Facture
+        </button>
+        <button class="btn btn-track" onclick="reorderFromOrder('${order.id}')">
+          🔄 Commander à nouveau
+        </button>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="order-tracking-card" data-status="${order.status}" data-order-id="${order.id}">
+      <div class="otc-header">
+        <div class="otc-icon">${meta.icon}</div>
+        <div class="otc-title-group">
+          <h4 class="otc-title">${meta.title}</h4>
+          <p class="otc-route">
+            <span>${escapeHtml(route)}</span>
+          </p>
+        </div>
+        <div class="otc-eta">
+          <div class="otc-eta-value">${eta}</div>
+          <div class="otc-eta-label">#${orderNum}</div>
+        </div>
+      </div>
+
+      <div class="otc-progress">
+        <div class="otc-progress-fill" style="width: ${progress}%"></div>
+      </div>
+
+      <div class="otc-footer">
+        <div class="otc-status">
+          <span class="otc-status-dot ${meta.dotColor}"></span>
+          <span>${meta.statusLabel}</span>
+        </div>
+        <div class="otc-distance">${distance}</div>
+      </div>
+
+      ${actionsHTML}
+    </div>
+  `;
+}
+
+/**
+ * Rendu de la liste complète des commandes client
+ */
+function renderClientOrdersList(orders) {
+  const container = document.getElementById('client-orders-list');
+  if (!container) return;
+
+  // Sauvegarder pour les actions
+  window._clientOrders = orders;
+
+  // Séparer les commandes actives et livrées
+  const activeOrders = orders.filter(o => !['delivered', 'completed', 'cancelled'].includes(o.status));
+  const pastOrders = orders.filter(o => ['delivered', 'completed', 'cancelled'].includes(o.status));
+
+  let html = '';
+
+  if (activeOrders.length > 0) {
+    html += `
+      <h3 style="margin: 0 0 var(--space-md) 0; color: var(--color-primary); font-size: var(--font-size-xl);">
+        🚗 En cours (${activeOrders.length})
+      </h3>
+      <div class="orders-tracking-list" style="margin-bottom: var(--space-xl);">
+        ${activeOrders.map(o => renderClientOrderTrackingCard(o)).join('')}
+      </div>
+    `;
+  }
+
+  if (pastOrders.length > 0) {
+    html += `
+      <h3 style="margin: 0 0 var(--space-md) 0; color: var(--color-primary); font-size: var(--font-size-xl);">
+        📜 Historique (${pastOrders.length})
+      </h3>
+      <div class="orders-tracking-list">
+        ${pastOrders.map(o => renderClientOrderTrackingCard(o)).join('')}
+      </div>
+    `;
+  }
+
+  if (orders.length === 0) {
+    html = `
+      <div class="empty-state">
+        <div class="empty-state-icon">📭</div>
+        <h3>Aucune commande</h3>
+        <p>Vos commandes passées apparaîtront ici.</p>
+        <button class="btn btn-primary" onclick="showClientStores()" style="margin-top:1rem;">
+          🏪 Découvrir les commerces
+        </button>
+      </div>
+    `;
+  }
+
+  container.innerHTML = html;
+}
+
+// ==========================================
+// 🛠️ HELPERS
+// ==========================================
+
+/**
+ * Extrait la ville d'une adresse (pour le label "route")
+ */
+function extractCityFromAddress(address) {
+  if (!address) return null;
+  const parts = address.split(',');
+  return parts[parts.length - 1].trim();
+}
+
+/**
+ * Échappe les caractères HTML (sécurité)
+ */
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// ==========================================
+// 🎯 ACTIONS
+// ==========================================
+
+/**
+ * Suivre la commande sur la carte (Leaflet)
+ */
+function trackOrderOnMap(orderId) {
+  const order = (window._clientOrders || []).find(o => String(o.id) === String(orderId));
+  if (!order) {
+    showToast('❌ Commande introuvable');
+    return;
+  }
+
+  if (!order.client_lat || !order.client_lng) {
+    showToast('⚠️ Position du livreur non disponible');
+    return;
+  }
+
+  // Ouvrir une modale avec la carte Leaflet
+  openOrderTrackingMap(order);
+}
+
+/**
+ * Commander à nouveau (re-remplit le panier)
+ */
+async function reorderFromOrder(orderId) {
+  const order = (window._clientOrders || []).find(o => String(o.id) === String(orderId));
+  if (!order || !order.items) {
+    showToast('❌ Impossible de reproduire la commande');
+    return;
+  }
+
+  // Charger le commerce
+  window.currentStoreId = order.store_id;
+  window.cart = order.items.map(item => ({
+    id: item.id || item.product_id,
+    name: item.name,
+    price: item.price,
+    qty: item.qty,
+    icon: item.icon,
+    store_id: order.store_id
+  }));
+  window.cart.store_id = order.store_id;
+
+  localStorage.setItem('cart', JSON.stringify(window.cart));
+
+  showToast('🔄 Articles ajoutés au panier');
+
+  // Rediriger vers le commerce
+  if (typeof showStoreDetail === 'function') {
+    showStoreDetail(order.store_id);
+  } else if (typeof goToStore === 'function') {
+    goToStore(order.store_id);
+  }
+}
+
+/**
+ * Ouvrir la carte de suivi Leaflet
+ */
+function openOrderTrackingMap(order) {
+  let modal = document.getElementById('order-tracking-modal');
+  if (modal) modal.remove();
+
+  modal = document.createElement('div');
+  modal.id = 'order-tracking-modal';
+  modal.className = 'modal-bg show';
+  modal.style.zIndex = '99999';
+  modal.innerHTML = `
+    <div class="modal" style="max-width: 600px; padding: 0; overflow: hidden;">
+      <div style="background: var(--color-primary); color: white; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin: 0; font-size: 1.1rem;">📍 Suivi commande #${order.order_number || 'N/A'}</h3>
+        <button onclick="document.getElementById('order-tracking-modal').remove()" 
+                style="background: transparent; border: none; color: white; font-size: 1.5rem; cursor: pointer;">✕</button>
+      </div>
+      <div id="tracking-map-container" style="height: 350px; width: 100%;"></div>
+      <div style="padding: 1rem 1.5rem; background: #f9fafb; border-top: 1px solid var(--color-border);">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <div style="font-weight: 700; color: var(--color-primary);">${order.driver_name || 'Livreur'}</div>
+            <div style="font-size: 0.85rem; color: var(--color-text-secondary);">Statut : ${order.status}</div>
+          </div>
+          ${order.driver_phone ? `
+            <a href="tel:${order.driver_phone}" class="btn btn-sm btn-primary">
+              📞 Appeler
+            </a>
+          ` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  // Initialiser Leaflet
+  setTimeout(() => {
+    if (typeof L === 'undefined') {
+      document.getElementById('tracking-map-container').innerHTML = 
+        '<div style="padding: 2rem; text-align: center; color: #6b7280;">Carte non disponible</div>';
+      return;
+    }
+
+    const map = L.map('tracking-map-container').setView([order.client_lat, order.client_lng], 13);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap',
+      maxZoom: 19
+    }).addTo(map);
+
+    // Marqueur client
+    L.marker([order.client_lat, order.client_lng]).addTo(map)
+      .bindPopup('🏠 Destination');
+
+    // Marqueur commerce (si coordonnées disponibles)
+    const store = (window.appData.stores || []).find(s => String(s.id) === String(order.store_id));
+    if (store?.lat && store?.lng) {
+      L.marker([store.lat, store.lng]).addTo(map)
+        .bindPopup('🏪 Commerce');
+
+      // Ligne entre les deux
+      L.polyline([[store.lat, store.lng], [order.client_lat, order.client_lng]], {
+        color: '#f5a623',
+        weight: 3,
+        dashArray: '8, 8'
+      }).addTo(map);
+    }
+  }, 100);
+}
+
+// ==========================================
+// 🚀 EXPOSITION GLOBALE
+// ==========================================
+
+window.renderClientOrderTrackingCard = renderClientOrderTrackingCard;
+window.renderClientOrdersList = renderClientOrdersList;
+window.trackOrderOnMap = trackOrderOnMap;
+window.reorderFromOrder = reorderFromOrder;
+window.openOrderTrackingMap = openOrderTrackingMap;
+window.getOrderTrackingMeta = getOrderTrackingMeta;

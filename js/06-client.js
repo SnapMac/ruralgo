@@ -1613,3 +1613,718 @@ function getClientOrderStatusMeta(status) {
 
 
 
+// ==========================================
+// 👤 DASHBOARD CLIENT — ENRICHIS
+// ==========================================
+
+/**
+ * Point d'entrée : charge tout le dashboard client
+ * Appelé par showClientStores() / goHome()
+ */
+async function loadClientDashboard() {
+  console.log("👤 [CLIENT] Chargement du dashboard...");
+
+  if (!window.currentUser || !window.currentUser.id) return;
+
+  // Nom dans la bannière
+  const nameEl = document.getElementById('client-dashboard-name');
+  if (nameEl) nameEl.textContent = window.currentUser.name || 'Client';
+
+  try {
+    // Charger les données (fallback autonome si 18-orders.js absent)
+    let orders = [];
+    if (typeof window.getClientOrders === 'function') {
+      const result = await window.getClientOrders(window.currentUser.id);
+      orders = result.data || [];
+    } else {
+      const { data } = await supabaseClient
+        .from('orders')
+        .select('*')
+        .eq('client_id', window.currentUser.id)
+        .order('created_at', { ascending: false });
+      orders = data || [];
+    }
+
+    window._clientOrders = orders;
+
+    // Rendu des 4 blocs
+    renderClientActiveDelivery(orders);
+    renderClientStats(orders);
+    renderClientRecentProducts(orders);
+    updateQuickCartCount();
+
+    console.log("✅ [CLIENT] Dashboard chargé:", orders.length, "commandes");
+
+  } catch (err) {
+    console.error("❌ [CLIENT] Erreur dashboard:", err);
+  }
+}
+
+// ==========================================
+// 🚚 1. LIVRAISON EN COURS
+// ==========================================
+
+const ACTIVE_STATUSES = [
+  'confirmed', 'searching_driver', 'driver_assigned',
+  'driver_to_store', 'at_store', 'picked_up', 'driver_to_client'
+];
+
+function renderClientActiveDelivery(orders) {
+  const container = document.getElementById('client-active-delivery');
+  const section = document.getElementById('client-active-delivery-container');
+  if (!container) return;
+
+  const active = orders.find(o => ACTIVE_STATUSES.includes(o.status));
+
+  // Masquer la section si aucune commande active
+  if (!active) {
+    if (section) section.style.display = 'none';
+    return;
+  }
+  if (section) section.style.display = 'block';
+
+  const progress = computeDeliveryProgress(active.status);
+  const eta = computeDeliveryETA(active);
+  const route = `${active.store_name || 'Commerce'} → ${shortenAddress(active.client_address)}`;
+  const statusLabel = getDeliveryStatusLabel(active.status);
+  const distance = active.delivery_distance_km ? `${active.delivery_distance_km} km` : '—';
+
+  container.innerHTML = `
+    <div class="active-delivery-card" data-order-id="${active.id}">
+      <div class="active-delivery-top">
+        <div class="active-delivery-icon">📦</div>
+        <div class="active-delivery-title-group">
+          <h4 class="active-delivery-title">Livraison en cours</h4>
+          <p class="active-delivery-route">${route}</p>
+        </div>
+        <div class="active-delivery-eta">${eta}</div>
+      </div>
+
+      <div class="active-delivery-progress">
+        <div class="active-delivery-progress-bar" style="width: ${progress}%;"></div>
+      </div>
+
+      <div class="active-delivery-bottom">
+        <div class="active-delivery-status">
+          <span class="active-delivery-status-dot"></span>
+          ${statusLabel}
+        </div>
+        <div class="active-delivery-distance">${distance}</div>
+      </div>
+
+      <div class="active-delivery-actions">
+        <button class="btn btn-sm btn-outline" onclick="showClientOrderDetail('${active.id}')">
+          👁️ Détails
+        </button>
+        ${active.driver_name ? `
+          <a class="btn btn-sm btn-primary" href="tel:${active.client_phone || ''}" style="text-decoration:none;">
+            📞 Livreur
+          </a>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Progression selon le statut (0-100%)
+ */
+function computeDeliveryProgress(status) {
+  const map = {
+    'confirmed': 15,
+    'searching_driver': 30,
+    'driver_assigned': 45,
+    'driver_to_store': 60,
+    'at_store': 70,
+    'picked_up': 80,
+    'driver_to_client': 92
+  };
+  return map[status] || 10;
+}
+
+/**
+ * ETA estimée (vitesse rurale ~40 km/h + 10 min préparation)
+ */
+function computeDeliveryETA(order) {
+  const km = parseFloat(order.delivery_distance_km || 0);
+  const speedKmh = 40;
+  const prepMin = order.status === 'driver_to_client' ? 5 : 15;
+  const travelMin = Math.round((km / speedKmh) * 60);
+  const total = Math.max(1, travelMin + prepMin);
+  return `${total} min`;
+}
+
+function getDeliveryStatusLabel(status) {
+  const map = {
+    'confirmed': 'Commande confirmée',
+    'searching_driver': 'Recherche d\'un livreur',
+    'driver_assigned': 'Livreur assigné',
+    'driver_to_store': 'Livreur vers le commerce',
+    'at_store': 'Livreur au commerce',
+    'picked_up': 'Commande récupérée',
+    'driver_to_client': 'Livreur en route'
+  };
+  return map[status] || 'En cours';
+}
+
+function shortenAddress(addr) {
+  if (!addr) return 'Destination';
+  // Extraire la ville (dernier mot significatif)
+  const parts = addr.split(',');
+  return parts[parts.length - 1].trim() || addr;
+}
+
+// ==========================================
+// 📊 2. STATS
+// ==========================================
+
+function renderClientStats(orders) {
+  const now = new Date();
+  const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  // ✅ Toutes les commandes livrées/complétées (tous temps)
+  const delivered = orders.filter(o => ['delivered', 'completed'].includes(o.status));
+  
+  // ✅ Commandes du mois en cours (tous statuts)
+  const monthly = orders.filter(o => new Date(o.created_at) >= firstOfMonth);
+  
+  // ✅ Total dépensé : somme de TOUTES les commandes livrées
+  const totalSpent = delivered.reduce((sum, o) => {
+    return sum + parseFloat(o.total || 0);
+  }, 0);
+
+  // Produits uniques commandés
+  const uniqueProducts = new Set();
+  delivered.forEach(o => (o.items || []).forEach(i => uniqueProducts.add(i.id || i.name)));
+
+  const wallet = parseFloat(window.currentUser.wallet_balance || 0);
+
+  // Mise à jour des éléments
+  setText('client-stat-orders', orders.length);
+  setText('client-stat-orders-trend', `${monthly.length} ce mois`);
+  setText('client-stat-spent', `${totalSpent.toFixed(2)} $`);
+  setText('client-stat-spent-trend', 'Tous temps'); // ✅ Label explicite
+  setText('client-stat-wallet', `${wallet.toFixed(2)} $`);
+  setText('client-stat-products', uniqueProducts.size);
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+// ==========================================
+// 🛒 3. PRODUITS RÉCEMMENT COMMANDÉS
+// ==========================================
+
+function renderClientRecentProducts(orders) {
+  const container = document.getElementById('client-recent-products');
+  if (!container) return;
+
+  // Agréger les items des commandes livrées, dédupliquer, garder les 8 derniers
+  const delivered = orders.filter(o => ['delivered', 'completed'].includes(o.status));
+  const seen = new Set();
+  const recent = [];
+
+  delivered.forEach(o => {
+    (o.items || []).forEach(item => {
+      const key = item.id || item.name;
+      if (!seen.has(key)) {
+        seen.add(key);
+        recent.push({ ...item, order_id: o.id, store_id: o.store_id });
+      }
+    });
+  });
+
+  const top = recent.slice(0, 8);
+
+  if (top.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state" style="grid-column: 1/-1;">
+        <div class="empty-state-icon">🛒</div>
+        <h3>Aucun produit commandé</h3>
+        <p>Vos produits récemment commandés apparaîtront ici.</p>
+        <button class="btn btn-primary" onclick="showClientStores()" style="margin-top:1rem;">
+          🏪 Explorer les commerces
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = top.map(item => `
+    <div class="recent-product-card" onclick="reorderProduct('${item.id}','${item.store_id}')">
+      <div class="recent-product-icon">${item.icon || '📦'}</div>
+      <h4 class="recent-product-name">${item.name || 'Produit'}</h4>
+      <p class="recent-product-meta">Commandé récemment</p>
+      <div class="recent-product-footer">
+        <span class="recent-product-price">${(item.price || 0).toFixed(2)} $</span>
+        <span class="recent-product-reorder">🔄 Commander</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+/**
+ * Re-commande rapide d'un produit
+ */
+async function reorderProduct(productId, storeId) {
+  console.log("🔄 [CLIENT] Re-commande:", productId, "store:", storeId);
+
+  // Charger le produit s'il n'est pas en cache
+  let product = (window.appData.products || []).find(p => String(p.id) === String(productId));
+
+  if (!product) {
+    const { data } = await supabaseClient
+      .from('products')
+      .select('*')
+      .eq('id', productId)
+      .maybeSingle();
+    product = data;
+  }
+
+  if (!product) {
+    showToast("❌ Produit introuvable");
+    return;
+  }
+
+  if (product.available === false) {
+    showToast("⚠️ Ce produit n'est plus disponible");
+    return;
+  }
+
+  // Ajouter au panier
+  window.currentStoreId = storeId;
+  if (typeof addToCart === 'function') {
+    addToCart(product, storeId);
+  }
+
+  // Ouvrir le panier
+  if (typeof scrollToCart === 'function') {
+    scrollToCart();
+  }
+}
+
+// ==========================================
+// 🛒 Quick action : compteur panier
+// ==========================================
+
+function updateQuickCartCount() {
+  const count = (window.cart || []).reduce((s, i) => s + (parseInt(i.qty || 1)), 0);
+  const el = document.getElementById('quick-cart-count');
+  if (el) el.textContent = count;
+}
+
+// ==========================================
+// 🔗 Hook : charger le dashboard à l'ouverture
+// ==========================================
+
+// Enrouler showClientStores existant sans casser le code
+(function hookClientDashboard() {
+  const original = window.showClientStores;
+  window.showClientStores = function (...args) {
+    const result = original ? original.apply(this, args) : undefined;
+    // Charger le dashboard enrichi
+    setTimeout(() => loadClientDashboard(), 50);
+    return result;
+  };
+})();
+
+// Exposer
+window.loadClientDashboard = loadClientDashboard;
+window.reorderProduct = reorderProduct;
+
+
+function renderClientActiveDelivery(orders) {
+  const container = document.getElementById('client-active-delivery');
+  const section = document.getElementById('client-active-delivery-container');
+  if (!container) return;
+
+  const active = orders.find(o => ACTIVE_STATUSES.includes(o.status));
+
+  if (!active) {
+    if (section) section.style.display = 'none';
+    return;
+  }
+  if (section) section.style.display = 'block';
+
+  const progress = computeDeliveryProgress(active.status);
+  const eta = computeDeliveryETA(active);
+  const route = `${active.store_name || 'Commerce'} → ${shortenAddress(active.client_address)}`;
+  const statusLabel = getDeliveryStatusLabel(active.status);
+  const distance = active.delivery_distance_km ? `${active.delivery_distance_km} km` : '—';
+
+  // ✅ Classe CSS dynamique selon le statut
+  const statusClass = `status-${active.status}`;
+
+  container.innerHTML = `
+    <div class="active-delivery-card ${statusClass}" 
+         data-order-id="${active.id}"
+         onclick="showClientOrderDetail('${active.id}')">
+      <div class="active-delivery-top">
+        <div class="active-delivery-icon">📦</div>
+        <div class="active-delivery-title-group">
+          <h4 class="active-delivery-title">Livraison en cours</h4>
+          <p class="active-delivery-route">${route}</p>
+        </div>
+        <div class="active-delivery-eta">${eta}</div>
+      </div>
+
+      <div class="active-delivery-progress">
+        <div class="active-delivery-progress-bar" style="width: ${progress}%;"></div>
+      </div>
+
+      <div class="active-delivery-bottom">
+        <div class="active-delivery-status">
+          <span class="active-delivery-status-dot"></span>
+          ${statusLabel}
+        </div>
+        <div class="active-delivery-distance">${distance}</div>
+      </div>
+
+      <div class="active-delivery-actions">
+        ${active.driver_name ? `
+          <a class="btn btn-sm btn-primary" 
+             href="tel:${active.driver_phone || active.client_phone || ''}" 
+             onclick="event.stopPropagation()" 
+             style="text-decoration:none;">
+            📞 Contacter le livreur
+          </a>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+
+// ==========================================
+// 📋 DÉTAIL COMMANDE CLIENT
+// ==========================================
+
+/**
+ * Affiche les détails d'une commande spécifique
+ */
+async function showClientOrderDetail(orderId) {
+  console.log("📋 [CLIENT] Affichage détail commande:", orderId);
+
+  if (!orderId) {
+    showToast("❌ ID de commande manquant");
+    return;
+  }
+
+  // Afficher la section
+  document.querySelectorAll('.view').forEach(v => {
+    v.style.display = 'none';
+    v.classList.remove('active');
+  });
+
+  const clientView = document.getElementById('view-client');
+  if (!clientView) return;
+  clientView.style.display = 'block';
+  clientView.classList.add('active');
+
+  clientView.querySelectorAll('section[id]').forEach(s => s.style.display = 'none');
+
+  const detailSection = document.getElementById('client-order-detail-section');
+  if (detailSection) detailSection.style.display = 'block';
+
+  // Charger les détails
+  await renderClientOrderDetail(orderId);
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/**
+ * Rendu du détail de commande
+ */
+async function renderClientOrderDetail(orderId) {
+  const container = document.getElementById('client-order-detail-content');
+  const subtitle = document.getElementById('client-order-detail-subtitle');
+  if (!container) return;
+
+  container.innerHTML = `
+    <div class="empty-state">
+      <div class="empty-state-icon">⏳</div>
+      <h3>Chargement...</h3>
+    </div>
+  `;
+
+  try {
+    // Récupérer la commande
+    let order;
+    if (typeof window.getOrderById === 'function') {
+      const result = await window.getOrderById(orderId);
+      order = result.data;
+    } else {
+      const { data } = await supabaseClient
+        .from('orders')
+        .select('*')
+        .eq('id', orderId)
+        .single();
+      order = data;
+    }
+
+    if (!order) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">❌</div>
+          <h3>Commande introuvable</h3>
+          <button class="btn btn-primary" onclick="showClientOrders()" style="margin-top:1rem;">
+            ← Retour aux commandes
+          </button>
+        </div>
+      `;
+      return;
+    }
+
+    // Mettre à jour le sous-titre
+    if (subtitle) {
+      subtitle.textContent = `Commande ${order.order_number || order.id.slice(0, 8).toUpperCase()}`;
+    }
+
+    // Statut et couleurs
+    const statusMeta = getClientOrderStatusMeta(order.status);
+    const date = new Date(order.created_at).toLocaleString('fr-CA', {
+      year: 'numeric', month: 'long', day: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+
+    // Articles
+    const items = order.items || [];
+    const itemsHTML = items.map(item => `
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid var(--color-border-light);">
+        <div style="display: flex; align-items: center; gap: 1rem; flex: 1;">
+          <div style="width: 48px; height: 48px; background: var(--color-bg); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+            ${item.icon || '📦'}
+          </div>
+          <div>
+            <strong style="color: var(--color-primary);">${item.name || 'Produit'}</strong>
+            ${item.remarque ? `<div style="font-size: 0.85rem; color: var(--color-text-secondary); margin-top: 0.25rem;">💬 ${item.remarque}</div>` : ''}
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-weight: 600;">${item.qty || 1} × ${(item.price || 0).toFixed(2)} $</div>
+          <div style="font-weight: 700; color: var(--color-accent); margin-top: 0.25rem;">
+            ${((item.price || 0) * (item.qty || 1)).toFixed(2)} $
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    // Historique des statuts
+    const history = order.status_history || [];
+    const historyHTML = history.map(h => `
+      <div style="display: flex; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--color-border-light);">
+        <div style="width: 32px; height: 32px; background: var(--color-bg); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;">
+          ${getStatusIcon(h.status)}
+        </div>
+        <div style="flex: 1;">
+          <div style="font-weight: 600; color: var(--color-primary);">${getStatusLabel(h.status)}</div>
+          <div style="font-size: 0.85rem; color: var(--color-text-secondary); margin-top: 0.25rem;">
+            ${new Date(h.time).toLocaleString('fr-CA')}
+            ${h.note ? `<br><em>${h.note}</em>` : ''}
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    // Adresse de livraison
+    const addressHTML = order.client_address ? `
+      <div style="background: var(--color-bg); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+        <div style="font-weight: 600; margin-bottom: 0.5rem;">📍 Adresse de livraison</div>
+        <div style="color: var(--color-text-secondary);">${order.client_address}</div>
+      </div>
+    ` : '';
+
+    // Informations livreur (si assigné)
+    const driverHTML = order.driver_name ? `
+      <div style="background: #eff6ff; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid var(--color-info);">
+        <div style="font-weight: 600; margin-bottom: 0.5rem;">🚗 Livreur assigné</div>
+        <div style="color: var(--color-text);">${order.driver_name}</div>
+        ${order.driver_phone ? `<div style="font-size: 0.85rem; color: var(--color-text-secondary); margin-top: 0.5rem;">📞 ${order.driver_phone}</div>` : ''}
+      </div>
+    ` : '';
+
+    container.innerHTML = `
+      <div style="background: var(--color-white); border-radius: 12px; padding: 1.5rem; box-shadow: var(--shadow-sm); border: 1px solid var(--color-border);">
+        
+        <!-- En-tête -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 2px solid var(--color-border-light);">
+          <div>
+            <h2 style="margin: 0 0 0.5rem 0; color: var(--color-primary); font-size: 1.5rem;">
+              Commande ${order.order_number || order.id.slice(0, 8).toUpperCase()}
+            </h2>
+            <div style="font-size: 0.9rem; color: var(--color-text-secondary);">📅 ${date}</div>
+          </div>
+          <span class="badge" style="background: ${statusMeta.color}; color: white; padding: 0.5rem 1rem; border-radius: 20px; font-weight: 700; font-size: 0.9rem;">
+            ${statusMeta.label}
+          </span>
+        </div>
+
+        <!-- Adresse -->
+        ${addressHTML}
+
+        <!-- Livreur -->
+        ${driverHTML}
+
+        <!-- Articles -->
+        <h3 style="margin: 1.5rem 0 1rem 0; color: var(--color-primary); font-size: 1.1rem;">🛒 Articles commandés</h3>
+        <div style="border: 1px solid var(--color-border); border-radius: 8px; overflow: hidden;">
+          ${itemsHTML}
+        </div>
+
+        <!-- Totaux -->
+        <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 2px solid var(--color-border-light);">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+            <span style="color: var(--color-text-secondary);">Sous-total</span>
+            <span style="font-weight: 600;">${(order.subtotal || 0).toFixed(2)} $</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+            <span style="color: var(--color-text-secondary);">Livraison</span>
+            <span style="font-weight: 600;">${(order.delivery_fee || 0).toFixed(2)} $</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+            <span style="color: var(--color-text-secondary);">Taxes</span>
+            <span style="font-weight: 600;">${(order.tax || 0).toFixed(2)} $</span>
+          </div>
+          ${order.tip > 0 ? `
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+              <span style="color: var(--color-text-secondary);">Pourboire</span>
+              <span style="font-weight: 600;">${(order.tip || 0).toFixed(2)} $</span>
+            </div>
+          ` : ''}
+          <div style="display: flex; justify-content: space-between; margin-top: 1rem; padding-top: 1rem; border-top: 2px solid var(--color-border-light);">
+            <span style="font-size: 1.1rem; font-weight: 700; color: var(--color-primary);">Total</span>
+            <span style="font-size: 1.25rem; font-weight: 700; color: var(--color-accent);">${(order.total || 0).toFixed(2)} $</span>
+          </div>
+        </div>
+
+        <!-- Historique -->
+        <h3 style="margin: 1.5rem 0 1rem 0; color: var(--color-primary); font-size: 1.1rem;">📜 Historique</h3>
+        <div style="border: 1px solid var(--color-border); border-radius: 8px; padding: 1rem;">
+          ${historyHTML || '<div style="color: var(--color-text-secondary); text-align: center; padding: 1rem;">Aucun historique disponible</div>'}
+        </div>
+
+        <!-- Actions -->
+        <div style="margin-top: 1.5rem; display: flex; gap: 0.5rem;">
+          ${['pending', 'confirmed', 'searching_driver'].includes(order.status) ? `
+            <button class="btn btn-danger" onclick="cancelClientOrder('${order.id}')">
+              ❌ Annuler la commande
+            </button>
+          ` : ''}
+          <button class="btn btn-outline" onclick="showClientOrders()">
+            ← Retour aux commandes
+          </button>
+        </div>
+
+      </div>
+    `;
+
+  } catch (error) {
+    console.error("❌ [CLIENT] Erreur renderClientOrderDetail:", error);
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">❌</div>
+        <h3>Erreur de chargement</h3>
+        <p>${error.message}</p>
+        <button class="btn btn-primary" onclick="showClientOrders()" style="margin-top:1rem;">
+          ← Retour aux commandes
+        </button>
+      </div>
+    `;
+  }
+}
+
+/**
+ * Annulation de commande par le client
+ */
+async function cancelClientOrder(orderId) {
+  if (!confirm('Voulez-vous vraiment annuler cette commande ?')) return;
+
+  try {
+    showToast('⏳ Annulation en cours...');
+
+    let result;
+    if (typeof window.cancelOrder === 'function') {
+      result = await window.cancelOrder(orderId, 'Annulée par le client');
+    } else {
+      const { error } = await supabaseClient
+        .from('orders')
+        .update({ status: 'cancelled' })
+        .eq('id', orderId);
+      result = { success: !error, error };
+    }
+
+    if (result.success) {
+      showToast('✅ Commande annulée');
+      showClientOrders();
+    } else {
+      showToast('❌ Erreur : ' + (result.error?.message || 'Inconnue'));
+    }
+
+  } catch (err) {
+    console.error("❌ [CLIENT] Erreur cancelClientOrder:", err);
+    showToast('❌ Erreur : ' + err.message);
+  }
+}
+
+// ==========================================
+// HELPERS STATUT
+// ==========================================
+
+function getClientOrderStatusMeta(status) {
+  const statuses = {
+    'pending':          { label: '⏳ En attente',     color: '#f59e0b' },
+    'confirmed':        { label: '✅ Confirmée',      color: '#3b82f6' },
+    'searching_driver': { label: '🔍 Recherche livreur', color: '#f59e0b' },
+    'driver_assigned':  { label: '🚗 Livreur assigné', color: '#8b5cf6' },
+    'driver_to_store':  { label: '🚗 Vers commerce',  color: '#8b5cf6' },
+    'at_store':         { label: '🏪 Au commerce',    color: '#8b5cf6' },
+    'picked_up':        { label: '📦 Récupérée',      color: '#6366f1' },
+    'driver_to_client': { label: '🚗 En route',       color: '#10b981' },
+    'delivered':        { label: '✅ Livrée',         color: '#10b981' },
+    'cancelled':        { label: '❌ Annulée',        color: '#ef4444' }
+  };
+  return statuses[status] || { label: '❓ Inconnu', color: '#6b7280' };
+}
+
+function getStatusIcon(status) {
+  const icons = {
+    'pending': '⏳',
+    'confirmed': '✅',
+    'searching_driver': '🔍',
+    'driver_assigned': '🚗',
+    'driver_to_store': '🚗',
+    'at_store': '🏪',
+    'picked_up': '📦',
+    'driver_to_client': '🚗',
+    'delivered': '✅',
+    'cancelled': '❌'
+  };
+  return icons[status] || '📋';
+}
+
+function getStatusLabel(status) {
+  const labels = {
+    'pending': 'En attente',
+    'confirmed': 'Confirmée',
+    'searching_driver': 'Recherche de livreur',
+    'driver_assigned': 'Livreur assigné',
+    'driver_to_store': 'Livreur vers le commerce',
+    'at_store': 'Livreur au commerce',
+    'picked_up': 'Commande récupérée',
+    'driver_to_client': 'Livreur en route',
+    'delivered': 'Livrée',
+    'cancelled': 'Annulée'
+  };
+  return labels[status] || status;
+}
+
+// Exposer globalement
+window.showClientOrderDetail = showClientOrderDetail;
+window.cancelClientOrder = cancelClientOrder;
