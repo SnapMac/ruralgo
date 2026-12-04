@@ -413,3 +413,80 @@ function getStoreStatus(store) {
     return { isOpen: false, statusText: `Fermé (Ouvre à ${store.opening_time})`, color: "#ef4444", badge: "🔴 Fermé" };
   }
 }
+
+// ==========================================
+// 🎯 HELPERS DE NAVIGATION STANDARDISÉS
+// ==========================================
+
+/**
+ * Cache toutes les vues de l'application
+ */
+function hideAllViews() {
+  document.querySelectorAll('.view').forEach(v => {
+    v.style.display = 'none';
+    v.classList.remove('active');
+  });
+}
+
+/**
+ * Affiche une vue spécifique
+ * @param {string} viewId - ID de la vue à afficher
+ * @returns {HTMLElement|null}
+ */
+function showView(viewId) {
+  const view = document.getElementById(viewId);
+  if (!view) {
+    console.warn(`⚠️ [ROUTER] Vue introuvable: ${viewId}`);
+    return null;
+  }
+  view.style.display = 'block';
+  view.classList.add('active');
+  return view;
+}
+
+/**
+ * Gère l'affichage des sections à l'intérieur d'une vue
+ * @param {string[]} sectionIds - Liste des IDs de sections
+ * @param {string} activeId - ID de la section à afficher
+ */
+function showSection(sectionIds, activeId) {
+  if (!sectionIds || sectionIds.length === 0) return;
+  
+  sectionIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.style.display = (id === activeId) ? 'block' : 'none';
+    }
+  });
+}
+
+/**
+ * Cache toutes les sections admin
+ */
+function hideAllAdminSections() {
+  document.querySelectorAll('.admin-section').forEach(el => {
+    el.style.display = 'none';
+  });
+}
+
+/**
+ * Affiche une section admin spécifique
+ * @param {string} tabName - Nom de l'onglet (dashboard, orders, etc.)
+ */
+function showAdminSection(tabName) {
+  const section = document.getElementById(`admin-${tabName}`);
+  if (section) {
+    section.style.display = 'block';
+  } else {
+    console.warn(`⚠️ [ADMIN] Section introuvable: admin-${tabName}`);
+  }
+}
+
+/**
+ * Switch de vue (rétro-compatible)
+ * @param {string} viewId
+ */
+function switchView(viewId) {
+  hideAllViews();
+  showView(viewId);
+}

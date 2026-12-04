@@ -1,3 +1,47 @@
-  <section id="store-detail-section" style="background:#f5f1e8;display:none">
-    <div class="container" id="store-detail-content"></div>
-  </section>
+<!-- ==========================================
+   🏪 VUE PUBLIQUE COMMERCE (Page visible par les clients)
+   ========================================== -->
+<div id="view-store-public" class="view">
+
+  <!-- Bannière du commerce -->
+  <div class="page-banner page-banner-image" id="store-public-banner" style="background-image: url('');">
+    <div class="page-banner-content">
+      <h2 class="page-banner-title" id="store-public-name">Nom du Commerce</h2>
+      <p class="page-banner-subtitle" id="store-public-type">Type de commerce</p>
+    </div>
+  </div>
+
+  <!-- Header contextuel -->
+  <header class="page-header">
+    <div class="page-header-info">
+      <h1 class="page-title" id="store-public-title">Produits Disponibles</h1>
+      <p class="page-subtitle" id="store-public-address">Adresse du commerce</p>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-outline" onclick="showClientStores()">← Retour aux commerces</button>
+    </div>
+  </header>
+
+  <!-- Catégories -->
+  <div class="page-body" style="padding-bottom: 0;">
+    <div class="categories-bar" id="store-public-categories">
+      <!-- Catégories injectées ici -->
+    </div>
+  </div>
+
+  <!-- Produits -->
+  <main class="page-body">
+    <div id="products-grid-detail" class="content-grid"></div>
+  </main>
+
+  <!-- Footer avec panier -->
+  <footer class="page-footer" id="store-public-footer" style="display:none;">
+    <div class="page-footer-info">
+      <span id="store-public-cart-count">0</span> article(s) dans le panier
+    </div>
+    <div class="page-footer-actions">
+      <button class="btn btn-primary" onclick="showMyCartProperly()">🛒 Voir le panier</button>
+    </div>
+  </footer>
+
+</div>

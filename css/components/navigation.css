@@ -1,0 +1,285 @@
+/* ==========================================
+   🧭 NAVIGATION
+   ========================================== */
+
+/* ==========================================
+   NAVIGATION LATÉRALE (SIDEBAR)
+   ========================================== */
+
+.admin-side {
+  background: var(--color-white);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  height: fit-content;
+}
+
+.admin-side ul {
+  list-style: none;
+}
+
+.admin-side li {
+  padding: 0.8rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  margin-bottom: 0.3rem;
+  transition: all var(--transition-base);
+}
+
+.admin-side li:hover {
+  background: var(--color-bg);
+  transform: translateX(5px);
+}
+
+.admin-side li.active {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+
+/* ==========================================
+   NAVIGATION PAR ONGLETS (TABS)
+   ========================================== */
+
+/* ==========================================
+   🧭 NAVIGATION PAR ONGLETS (TABS)
+   ========================================== */
+
+/* Conteneur des tabs */
+.admin-tabs,
+.tabs-container {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0;
+  margin-bottom: var(--space-lg);
+  border-bottom: 2px solid var(--color-border);
+}
+
+/* Bouton de tab individuel */
+.tab-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+  margin-bottom: -2px; /* Pour chevaucher la bordure du conteneur */
+  position: relative;
+}
+
+.tab-btn:hover {
+  background: var(--color-border-light);
+  color: var(--color-primary);
+  border-bottom-color: var(--color-accent);
+}
+
+/* Tab actif */
+.tab-btn.active {
+  background: var(--color-primary);
+  color: var(--color-white);
+  border-bottom-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.tab-btn.active:hover {
+  background: var(--color-primary-light);
+  color: var(--color-white);
+}
+
+/* ==========================================
+   📱 TABS VERTICAUX (Inventaire Commerce)
+   ========================================== */
+
+.tabs-vertical {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: var(--space-lg);
+  border-bottom: 2px solid var(--color-border);
+}
+
+.tabs-vertical .tab-btn {
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+}
+
+.tabs-vertical .tab-btn.active {
+  border-bottom-color: var(--color-accent);
+  background: transparent;
+  color: var(--color-accent);
+}
+
+/* ==========================================
+   🎨 VARIANTES DE TABS
+   ========================================== */
+
+/* Tabs avec icônes */
+.tab-btn .tab-icon {
+  margin-right: 0.5rem;
+  font-size: 1.1rem;
+}
+
+/* Tabs avec badge de compteur */
+.tab-btn .tab-badge {
+  background: var(--color-accent);
+  color: var(--color-primary);
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  margin-left: 0.5rem;
+}
+
+.tab-btn.active .tab-badge {
+  background: var(--color-white);
+  color: var(--color-primary);
+}
+
+/* ==========================================
+   📱 RESPONSIVE
+   ========================================== */
+
+@media (max-width: 768px) {
+  .admin-tabs,
+  .tabs-container {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .admin-tabs::-webkit-scrollbar,
+  .tabs-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-btn {
+    padding: 0.6rem 1rem;
+    font-size: var(--font-size-sm);
+  }
+}
+
+/* ==========================================
+   NAVIGATION HORIZONTALE (HEADER)
+   ========================================== */
+
+.nav-menus ul {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.nav-menus a {
+  position: relative;
+  display: inline-block;
+  padding: 8px 14px;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-light);
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.nav-menus a:hover {
+  color: var(--color-white);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.nav-menus a::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 2px;
+  background-color: var(--color-accent);
+  transition: width var(--transition-base);
+}
+
+.nav-menus a:hover::after {
+  width: 40%;
+}
+
+.nav-menus a.nav-active {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+}
+
+.nav-menus a.nav-active::after {
+  width: 80%;
+}
+
+/* ==========================================
+   BOUTONS DE CATÉGORIE
+   ========================================== */
+
+.categories-bar {
+  display: flex;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-xl);
+  padding: var(--space-md);
+  background: var(--color-white);
+  border-radius: var(--radius-md);
+}
+
+.cat-btn,
+.category-pill {
+  padding: 0.5rem var(--space-md);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  cursor: pointer;
+  font-weight: var(--font-weight-bold);
+  transition: all var(--transition-base);
+  font-size: var(--font-size-base);
+}
+
+.cat-btn:hover,
+.category-pill:hover {
+  transform: translateY(-2px);
+  background: var(--color-border-light);
+}
+
+.cat-btn.active,
+.category-pill.active {
+  background: var(--color-primary);
+  color: var(--color-white);
+  border-color: var(--color-primary);
+}
+
+.category-filter-container {
+  display: flex;
+  gap: 0.8rem;
+  overflow-x: auto;
+  padding: 0.5rem 0 var(--space-lg) 0;
+  margin-bottom: var(--space-md);
+  scrollbar-width: none;
+}
+
+.category-filter-container::-webkit-scrollbar {
+  display: none;
+}
+
+.category-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0.6rem 1.2rem;
+  background: var(--color-border-light);
+  border: 1px solid var(--color-border);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-medium);
+  color: #4b5563;
+  white-space: nowrap;
+}
+
+.category-pill.active {
+  background: var(--color-primary);
+  color: var(--color-white);
+  border-color: var(--color-primary);
+  box-shadow: 0 4px 12px rgba(10, 25, 41, 0.2);
+}

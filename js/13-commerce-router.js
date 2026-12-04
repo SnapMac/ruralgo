@@ -53,3 +53,39 @@
     getCommerceSlugFromQuery
   };
 })();
+
+
+// ==========================================
+// 🛒 ROUTEUR COMMERCE PUBLIC (DB)
+// ==========================================
+async function showStorePublic(store_id) {
+  console.log("🏪 [PUBLIC] Affichage du commerce:", store_id);
+
+  // ✅ Charger les données fraîches
+  await loadStoresFromDB(true);
+  await loadProductsFromDB(true);
+  await loadCategoriesFromDB(true);
+
+  const store = window.appData.stores.find(s => String(s.id) === String(store_id));
+  if (!store) {
+    showToast('❌ Commerce introuvable');
+    return;
+  }
+
+  // Afficher la vue
+  document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+  const publicView = document.getElementById('view-store-public');
+  if (publicView) {
+    publicView.style.display = 'block';
+    publicView.classList.add('active');
+  }
+
+  // Remplir les infos
+  document.getElementById('store-public-name').textContent = store.name;
+  document.getElementById('store-public-type').textContent = store.type || 'Commerce';
+  document.getElementById('store-public-address').textContent = store.address || 'Adresse non spécifiée';
+
+  // Charger les produits
+  const storeProducts = window.appData.products.filter(p => String(p.store_id) === String(store.id));
+  renderPublicProducts(store.id, storeProducts);
+}

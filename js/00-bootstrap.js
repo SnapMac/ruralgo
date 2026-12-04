@@ -1,488 +1,396 @@
 // ==========================================
-// 🚀 FICHIER 00 : BOOTSTRAP SÉCURISÉ
-// ==========================================
-// Rôle :
-// - charger les fragments HTML par domaine,
-// - charger les fichiers JS dans le bon ordre,
-// - afficher les erreurs de démarrage à l'écran,
-// - éviter que le loader reste bloqué sans message.
-// - détecter automatiquement l'environnement (local vs production)
+// 🚀 FICHIER 00 : BOOTSTRAP + TEMPLATE ENGINE
 // ==========================================
 
 (function () {
-  const bootErrors = [];
+  // ==========================================
+  // 🧩 TEMPLATE ENGINE (SANS WRAPPER)
+  // ==========================================
+  class TemplateEngine {
+    constructor() {
+      this.registry = new Map();
+      this.loading = new Set();
+    }
 
-  // ------------------------------------------
-  // 1. Déterminer la racine du site
-  // ------------------------------------------
-  // Important si le site est servi depuis un sous-dossier
-  // ou depuis une URL comme /commerce/slug/.
+    async load(id, url, containerId = 'app-content', position = 'beforeend', forceReload = false) {
+      if (this.loading.has(id)) {
+        console.log(`⏳ [TEMPLATE] ${id} déjà en cours, skip`);
+        return;
+      }
+      if (!forceReload && this.registry.has(id)) {
+        console.log(`✅ [TEMPLATE] ${id} déjà chargé, skip`);
+        return;
+      }
+
+      this.loading.add(id);
+      try {
+        const container = document.getElementById(containerId);
+        if (!container) throw new Error(`Conteneur #${containerId} introuvable`);
+
+        const response = await fetch(url + '?v=' + Date.now(), { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status} pour ${url}`);
+
+        const html = await response.text();
+
+        // ✅ INJECTION DIRECTE SANS WRAPPER
+        const temp = document.createElement('div');
+        temp.innerHTML = html;
+
+        while (temp.firstChild) {
+          container.appendChild(temp.firstChild);
+        }
+
+        this.registry.set(id, { url, containerId, position, loadedAt: Date.now() });
+        console.log(`✅ [TEMPLATE] ${id} injecté (${position})`);
+      } catch (error) {
+        console.error(`❌ [TEMPLATE] Erreur ${id}:`, error);
+        throw error;
+      } finally {
+        this.loading.delete(id);
+      }
+    }
+
+    async loadInOrder(templates) {
+      for (const t of templates) {
+        await this.load(t.id, t.url, t.containerId || 'app-content', t.position || 'beforeend');
+      }
+    }
+
+    async loadMultiple(templates) {
+      await Promise.all(templates.map(t =>
+        this.load(t.id, t.url, t.containerId || 'app-content', t.position || 'beforeend')
+      ));
+    }
+
+    isLoaded(id) { return this.registry.has(id); }
+  }
+
+  window.TemplateEngine = TemplateEngine;
+  window.templateEngine = new TemplateEngine();
+  console.log('✅ [TEMPLATE ENGINE] Initialisé');
+
+  // ==========================================
+  // 🎭 SYSTÈME DE NAVIGATION UNIFIÉ
+  // ==========================================
+  window.switchView = function (viewId, sectionId = null) {
+    console.log(`🎭 [NAV] Switch → ${viewId}${sectionId ? '/' + sectionId : ''}`);
+
+    document.querySelectorAll('.view').forEach(v => {
+      v.style.display = 'none';
+      v.classList.remove('active');
+    });
+
+    const targetView = document.getElementById(viewId);
+    if (!targetView) {
+      console.error(`❌ [NAV] Vue "${viewId}" introuvable`);
+      return false;
+    }
+    targetView.style.display = 'block';
+    targetView.classList.add('active');
+
+    if (sectionId) {
+      const targetSection = document.getElementById(sectionId);
+      if (targetSection) {
+        targetSection.style.display = 'block';
+      }
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return true;
+  };
+
+  window.goHome = function () {
+    console.log('🏠 [NAV] Retour à l\'accueil');
+
+    if (window.currentUser) {
+      const roleDashboards = {
+        'client': { view: 'view-client', section: 'stores-section' },
+        'store': { view: 'view-store', section: 'store-dashboard-section' },
+        'driver': { view: 'view-driver', section: 'driver-dashboard-section' },
+        'livreur': { view: 'view-driver', section: 'driver-dashboard-section' },
+        'admin': { view: 'view-admin', section: null }
+      };
+
+      const dashboard = roleDashboards[window.currentUser.role];
+      if (dashboard) {
+        switchView(dashboard.view, dashboard.section);
+      }
+    } else {
+      switchView('view-landing');
+    }
+  };
+
+  // ==========================================
+  // 🚀 BOOTSTRAP PRINCIPAL
+  // ==========================================
+  const bootErrors = [];
   let rootHref = new URL("./", window.location.href).href;
 
   try {
-    const bootstrapScript =
-      document.currentScript ||
-      document.querySelector('script[src*="00-bootstrap.js"]');
-
-    if (bootstrapScript && bootstrapScript.src) {
-      // Le bootstrap est dans /js/00-bootstrap.js
-      // Donc la racine est le dossier parent de /js/
-      rootHref = new URL("../", bootstrapScript.src).href;
-    }
+    const bootstrapScript = document.currentScript || document.querySelector('script[src*="00-bootstrap.js"]');
+    if (bootstrapScript?.src) rootHref = new URL("../", bootstrapScript.src).href;
   } catch (error) {
     console.warn("[RuralGo] Impossible de déterminer la racine :", error);
   }
 
-  function asset(path) {
-    return new URL(path, rootHref).href;
-  }
+  function asset(path) { return new URL(path, rootHref).href; }
 
-  // ------------------------------------------
-  // 2. Fragments HTML et scripts JS
-  // ------------------------------------------
-
+  // ✅ ORDRE EXPLICITE AVEC POSITIONS
   const PAGE_FRAGMENTS = [
-    "pages/shared/header.html",
-    "pages/public/landing.html",
-    "pages/client/client.html",
-    "pages/driver/driver.html",
-    "pages/commerce/dashboard.html",
-    "pages/commerce/public.html",
-    "pages/admin/admin.html",
-    "pages/shared/footer.html",
-    "pages/shared/modals.html"
+    { id: 'header', url: 'pages/shared/header.html', position: 'afterbegin' },
+    { id: 'landing', url: 'pages/public/landing.html', position: 'beforeend' },
+    { id: 'client-view', url: 'pages/client/client.html', position: 'beforeend' },
+    { id: 'driver-view', url: 'pages/driver/driver.html', position: 'beforeend' },
+    { id: 'store-view', url: 'pages/commerce/dashboard.html', position: 'beforeend' },
+    { id: 'store-public', url: 'pages/commerce/public.html', position: 'beforeend' },
+    { id: 'admin-view', url: 'pages/admin/admin.html', position: 'beforeend' },
+    { id: 'modals', url: 'pages/shared/modals.html', position: 'beforeend' },
+    { id: 'footer', url: 'pages/shared/footer.html', position: 'beforeend' }
   ];
 
-  // 🔥 DÉTECTION AUTOMATIQUE DE L'ENVIRONNEMENT
-  // Si on est en local (Live Server), on charge local-config.js
-  // Sinon, on charge 01-config.js (généré par Netlify en production)
-  const isLocalhost =
-    window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1' ||
-    window.location.hostname === '[::1]';
-
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   const configFile = isLocalhost ? "js/local-config.js" : "js/01-config.js";
 
-  console.log(`🌍 [RuralGo] Source de configuration : ${isLocalhost ? 'LOCAL (Live Server)' : 'BUILD NETLIFY'}`);
-  console.log(`📄 [RuralGo] Fichier de configuration chargé : ${configFile}`);
-
   const APP_SCRIPTS = [
-    configFile, // 🔥 Remplace dynamiquement 01-config.js par local-config.js en local
-    "js/02-data.js",
-    "js/03-utils.js",
-    "js/04-auth.js",
-    "js/05-notifications.js",
-    "js/06-client.js",
-    "js/07-store.js",
-    "js/08-driver.js",
-    "js/09-admin.js",
-    "js/10-payment.js",
-    "js/11-one-store.js",
-    "js/12-init.js",
-    "js/13-commerce-router.js",
-    "js/14-commerce-public.js",
-    "js/15-client-order-cards.js",
-    "js/16-commerce-dashboard-orders.js",
-    "js/17-session-restore.js"
+    configFile, "js/02-data.js", "js/03-utils.js", "js/04-auth.js",
+    "js/05-notifications.js", "js/06-client.js", "js/07-store.js",
+    "js/08-driver.js", "js/09-admin.js", "js/10-payment.js",
+    "js/11-one-store.js", "js/12-init.js", "js/13-commerce-router.js",
+    "js/14-commerce-public.js", "js/15-client-order-cards.js",
+    "js/16-commerce-dashboard-orders.js", "js/17-session-restore.js"
   ];
 
-  // ------------------------------------------
-  // 3. Helpers visuels
-  // ------------------------------------------
-
-  function getLoader() {
-    return document.getElementById("page-loader");
-  }
+  function getLoader() { return document.getElementById("page-loader"); }
 
   function setLoaderStatus(message, isError = false) {
     const loader = getLoader();
-
     if (!loader) return;
-
     let status = document.getElementById("page-loader-status");
-
     if (!status) {
       status = document.createElement("div");
       status.id = "page-loader-status";
-      status.style.cssText = `
-        margin-top: 1rem;
-        font-size: 0.85rem;
-        max-width: 650px;
-        text-align: center;
-        word-break: break-word;
-        padding: 0 1rem;
-      `;
+      status.style.cssText = "margin-top: 1rem; font-size: 0.85rem; max-width: 650px; text-align: center; word-break: break-word; padding: 0 1rem;";
       loader.appendChild(status);
     }
-
     status.style.color = isError ? "#ef4444" : "#6b7280";
     status.textContent = message;
   }
 
-  function applyEnvBadge() {
-    const env = window.APP_ENV || 'unknown';
-    const badge = document.getElementById('env-badge');
-    const bannerText = document.getElementById('env-banner-text');
-    const banner = document.getElementById('env-banner');
-
-    if (env === 'prod') {
-      if (badge) { badge.textContent = 'ENV: PROD'; badge.style.background = '#10b981'; }
-      if (bannerText) bannerText.innerHTML = 'Bienvenue sur RuralGo !';
-      if (banner) banner.style.background = 'linear-gradient(135deg,#0a1929,#123047)';
-    } else if (env === 'local') {
-      if (badge) { badge.textContent = 'ENV: LOCAL'; badge.style.background = '#3b82f6'; }
-      if (bannerText) bannerText.innerHTML = '🛠️ <strong>Environnement local</strong> — Bienvenue sur RuralGo !';
-    } else {
-      if (badge) { badge.textContent = 'ENV: DEV'; badge.style.background = '#ef4444'; }
-      if (bannerText) bannerText.innerHTML = '🚧 <strong>Site en phase de développement</strong> — Bienvenue sur RuralGo !';
-    }
-  }
-
-
   function showFatal(lines) {
     const errorLines = Array.isArray(lines) ? lines : [String(lines)];
-
     console.error("[RuralGo] Erreur fatale :", errorLines);
-
     const loader = getLoader();
-
-    if (!loader) {
-      alert(errorLines.join("\n"));
-      return;
-    }
-
+    if (!loader) { alert(errorLines.join("\n")); return; }
     loader.style.setProperty("display", "flex", "important");
-    loader.style.setProperty("flex-direction", "column", "important");
-    loader.style.setProperty("justify-content", "center", "important");
-    loader.style.setProperty("align-items", "center", "important");
-
     loader.innerHTML = `
       <div style="max-width:750px; padding:2rem; text-align:center;">
         <div style="font-size:2.5rem; margin-bottom:1rem;">❌</div>
-
-        <h2 style="color:#ef4444; margin-bottom:1rem;">
-          RuralGo n'a pas pu démarrer
-        </h2>
-
+        <h2 style="color:#ef4444; margin-bottom:1rem;">RuralGo n'a pas pu démarrer</h2>
         <div style="background:white; border:1px solid #fecaca; border-radius:10px; padding:1.25rem; color:#111827; text-align:left;">
-          ${errorLines
-        .map(
-          (line) => `
-                <div style="margin-bottom:0.5rem; font-size:0.9rem; word-break:break-word;">
-                  • ${line}
-                </div>
-              `
-        )
-        .join("")}
+          ${errorLines.map(l => `<div style="margin-bottom:0.5rem; font-size:0.9rem;">• ${l}</div>`).join("")}
         </div>
-
-        <p style="margin-top:1rem; font-size:0.85rem; color:#6b7280;">
-          Racine détectée : <code>${rootHref}</code>
-        </p>
-
-        <button
-          onclick="window.location.reload()"
-          style="
-            margin-top:1.25rem;
-            background:#0a1929;
-            color:white;
-            border:none;
-            padding:10px 18px;
-            border-radius:8px;
-            cursor:pointer;
-            font-weight:bold;
-          "
-        >
-          🔄 Recharger
-        </button>
-      </div>
-    `;
+        <button onclick="window.location.reload()" style="margin-top:1.25rem; background:#0a1929; color:white; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-weight:bold;">🔄 Recharger</button>
+      </div>`;
   }
 
-  // ------------------------------------------
-  // 4. Capture globale des erreurs
-  // ------------------------------------------
-
   window.addEventListener("error", (event) => {
-    const message = event.message || "Erreur JavaScript inconnue";
-
-    bootErrors.push(message);
-
-    console.error("[RuralGo] Erreur JS :", {
-      message: event.message,
-      filename: event.filename,
-      lineno: event.lineno,
-      colno: event.colno,
-      error: event.error
-    });
-
-    setLoaderStatus(`❌ ${message}`, true);
+    bootErrors.push(event.message || "Erreur JS inconnue");
+    console.error("[RuralGo] Erreur JS :", event);
+    setLoaderStatus(`❌ ${event.message}`, true);
   });
 
   window.addEventListener("unhandledrejection", (event) => {
-    const message =
-      event.reason && event.reason.message
-        ? event.reason.message
-        : String(event.reason || "Promise rejetée");
-
+    const message = event.reason?.message || String(event.reason || "Promise rejetée");
     bootErrors.push(message);
-
     console.error("[RuralGo] Promise rejetée :", event.reason);
-
     setLoaderStatus(`❌ ${message}`, true);
   });
 
-  // ------------------------------------------
-  // 5. Bloquer le mode file://
-  // ------------------------------------------
-
   if (window.location.protocol === "file:") {
-    showFatal([
-      "RuralGo ne peut pas charger les pages HTML avec le protocole file://.",
-      "Les navigateurs bloquent fetch() lorsque le site est ouvert directement depuis le disque.",
-      "",
-      "Solution : démarrer un serveur local.",
-      "Exemple : npx serve",
-      "Ou utiliser Live Server dans VS Code."
-    ]);
-
+    showFatal(["RuralGo ne peut pas charger avec file://.", "Utilisez un serveur local (npx serve ou Live Server)."]);
     return;
   }
 
-  // ------------------------------------------
-  // 6. Timeout helper
-  // ------------------------------------------
-
-  function withTimeout(ms, promise, label) {
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        reject(new Error(`Délai dépassé (${ms}ms) pour ${label}`));
-      }, ms);
-
-      promise
-        .then((value) => {
-          clearTimeout(timer);
-          resolve(value);
-        })
-        .catch((error) => {
-          clearTimeout(timer);
-          reject(error);
-        });
-    });
-  }
-
-  // ------------------------------------------
-  // 7. Chargement des fragments HTML
-  // ------------------------------------------
-
-  async function fetchFragment(src) {
-    const response = await fetch(src + '?v=' + Date.now(), { cache: 'no-store' });
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    return response.text();
-  }
-
-  // ------------------------------------------
-  // 8. Chargement des scripts JS
-  // ------------------------------------------
-
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-
-      script.src = src;
-      script.async = false;
-
-      script.onload = () => resolve();
-
-      script.onerror = () => {
-        reject(new Error("Fichier introuvable ou erreur réseau"));
-      };
-
-      document.head.appendChild(script);
-    });
-  }
-
-  // ------------------------------------------
-  // 9. Bootstrap principal
-  // ------------------------------------------
-
   async function bootstrap() {
     const appContent = document.getElementById("app-content");
-
     if (!appContent) {
-      showFatal([
-        "Le conteneur #app-content est introuvable dans index.html.",
-        "Vérifiez que index.html contient bien :",
-        '<div id="app-content"></div>'
-      ]);
-
+      showFatal(["Le conteneur #app-content est introuvable dans index.html."]);
       return;
     }
 
-    const failedFragments = [];
-    let loadedFragments = 0;
+    const engine = window.templateEngine;
 
-    // Charger les fragments HTML.
-    for (const fragmentPath of PAGE_FRAGMENTS) {
-      const src = asset(fragmentPath);
+    setLoaderStatus("Chargement des fragments HTML...");
 
-      setLoaderStatus(`Chargement de ${fragmentPath}...`);
+    try {
+      // Charger les fragments SÉQUENTIELLEMENT
+      await engine.loadInOrder(PAGE_FRAGMENTS.map(f => ({
+        id: f.id,
+        url: asset(f.url),
+        position: f.position
+      })));
 
-      try {
-        const html = await withTimeout(
-          15000,
-          fetchFragment(src),
-          fragmentPath
-        );
+      console.log(`✅ [BOOTSTRAP] ${PAGE_FRAGMENTS.length} fragments chargés dans l'ordre`);
 
-        appContent.insertAdjacentHTML("beforeend", html);
-        loadedFragments += 1;
-      } catch (error) {
-        failedFragments.push(`${fragmentPath} — ${error.message}`);
+      // ✅ CRITIQUE : Appliquer les styles fixed AU HEADER IMMÉDIATEMENT
+      applyHeaderFixedStyles();
 
-        console.warn(
-          `[RuralGo] Fragment non chargé : ${fragmentPath}`,
-          error
-        );
+      // ✅ CRITIQUE : Marquer le body comme prêt pour le padding-top
+      document.body.classList.add('app-ready');
 
-        setLoaderStatus(`⚠️ Fragment manquant : ${fragmentPath}`, true);
-      }
-    }
-
-    // Si aucun fragment n'a chargé, le problème est global.
-    if (loadedFragments === 0) {
-      showFatal([
-        "Aucun fragment HTML n'a pu être chargé.",
-        ...failedFragments,
-        "",
-        "Vérifiez :",
-        "1. que le dossier pages/ existe,",
-        "2. que les fichiers HTML sont bien dedans,",
-        "3. que le site est ouvert via HTTP, pas file://."
-      ]);
-
+    } catch (error) {
+      console.error("[RuralGo] Erreur chargement fragments:", error);
+      showFatal([`Erreur chargement : ${error.message}`, "Vérifiez que pages/shared/header.html existe"]);
       return;
     }
 
-    // Charger les fichiers JavaScript.
+    setLoaderStatus("Chargement des scripts JavaScript...");
     for (const scriptPath of APP_SCRIPTS) {
       const src = asset(scriptPath);
-
-      setLoaderStatus(`Chargement de ${scriptPath}...`);
-
       try {
-        await withTimeout(20000, loadScript(src), scriptPath);
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = src;
+          script.async = false;
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error(`Fichier introuvable: ${scriptPath}`));
+          document.head.appendChild(script);
+        });
       } catch (error) {
-        showFatal([
-          `Le fichier JavaScript n'a pas pu être chargé : ${scriptPath}`,
-          error.message,
-          "",
-          "Vérifiez que ce fichier existe bien dans /js."
-        ]);
-
+        showFatal([`Le fichier JavaScript n'a pas pu être chargé: ${scriptPath}`, error.message]);
         return;
       }
     }
 
+    // Initialiser l'état par défaut
+    initializeDefaultState();
 
-    applyEnvBadge();
-    console.log(`🌍 [RuralGo] Environnement applicatif : ${window.APP_ENV || 'inconnu'}`);
-    // Application prête.
     window.APP_READY = true;
+    document.dispatchEvent(new CustomEvent("app:ready", { detail: { bootErrors } }));
 
-    // Important :
-    // On ne déclenche PAS un faux DOMContentLoaded ici.
-    // Cela peut provoquer des doubles initialisations
-    // ou des rechargements en boucle.
-    try {
-      document.dispatchEvent(
-        new CustomEvent("app:ready", {
-          detail: {
-            bootErrors,
-            failedFragments
-          }
-        })
-      );
-    } catch (error) {
-      console.error("[RuralGo] Erreur pendant app:ready :", error);
-    }
-
-    // Toujours cacher le loader, même si un listener app:ready échoue.
     const loader = getLoader();
+    if (loader) loader.style.setProperty("display", "none", "important");
 
-    if (loader) {
-      loader.style.setProperty("display", "none", "important");
-    }
-
-    if (failedFragments.length > 0) {
-      console.warn("[RuralGo] Fragments manquants :", failedFragments);
-    }
-
-    if (bootErrors.length > 0) {
-      console.warn("[RuralGo] Erreurs détectées pendant le démarrage :", bootErrors);
-    }
+    console.log("🚀 [BOOTSTRAP] Application démarrée avec succès");
   }
 
-  // ------------------------------------------
-  // 10. Démarrage
-  // ------------------------------------------
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      bootstrap().catch((error) => {
-        console.error("[RuralGo] Erreur bootstrap :", error);
-
-        showFatal([
-          error.message || String(error),
-          "",
-          "Ouvrez la console développeur pour plus de détails."
-        ]);
-      });
-    });
-  } else {
-    bootstrap().catch((error) => {
-      console.error("[RuralGo] Erreur bootstrap :", error);
-
-      showFatal([
-        error.message || String(error),
-        "",
-        "Ouvrez la console développeur pour plus de détails."
-      ]);
-    });
-  }
-})();
-// Effet header au scroll (transparence + blur)
-window.addEventListener('scroll', () => {
+  /**
+ * Applique les styles fixed au header immédiatement après injection
+ */
+function applyHeaderFixedStyles() {
   const header = document.querySelector('header');
-  if (window.scrollY > 50) {
-    header.classList.add('scrolled');
-  } else {
-    header.classList.remove('scrolled');
-  }
-});
-
-
-async function loadFragment(url, containerId) {
-  const container = document.getElementById(containerId);
-  if (!container) return;
-
-  // ✅ VÉRIFICATION : si le fragment est déjà chargé, on ne recharge pas
-  if (container.dataset.loaded === 'true') {
-    console.log(`✅ [FRAGMENT] ${containerId} déjà chargé, skip`);
+  if (!header) {
+    console.warn('⚠️ [BOOTSTRAP] Header non trouvé, retry...');
+    setTimeout(applyHeaderFixedStyles, 100);
     return;
   }
 
-  try {
-    const response = await fetch(url + '?v=' + Date.now(), { cache: 'no-store' });
-    const html = await response.text();
-    container.innerHTML = html;
-    container.dataset.loaded = 'true'; // ✅ Marquer comme chargé
-    console.log(`✅ [FRAGMENT] ${containerId} chargé`);
-  } catch (error) {
-    console.error(`❌ [FRAGMENT] Erreur chargement ${containerId}:`, error);
+  console.log('✅ [BOOTSTRAP] Application des styles fixed au header');
+
+  // Forcer les styles
+  header.style.cssText = `
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    z-index: 10000 !important;
+    overflow: visible !important;
+  `;
+
+  // Appliquer le padding au body
+  document.body.style.paddingTop = '85px';
+  document.body.classList.add('app-ready');
+
+  // Forcer app-content
+  const appContent = document.getElementById('app-content');
+  if (appContent) {
+    appContent.style.height = 'auto';
+    appContent.style.overflow = 'visible';
   }
 }
+
+  function initializeDefaultState() {
+    console.log('🎯 [BOOTSTRAP] Initialisation de l\'état par défaut...');
+
+    document.querySelectorAll('.view').forEach(v => {
+      v.style.display = 'none';
+      v.classList.remove('active');
+    });
+
+    const landing = document.getElementById('view-landing');
+    if (landing) {
+      landing.style.display = 'block';
+      landing.classList.add('active');
+    }
+
+    ['stores-section', 'store-detail-section', 'cart-section',
+      'client-orders-section', 'client-order-detail-section',
+      'client-profile-section'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+
+    const storesSection = document.getElementById('stores-section');
+    if (storesSection) storesSection.style.display = 'block';
+
+    console.log('✅ [BOOTSTRAP] État par défaut initialisé');
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => bootstrap().catch(showFatal));
+  } else {
+    bootstrap().catch(showFatal);
+  }
+})();
+
+// ==========================================
+// 📜 EFFET HEADER AU SCROLL
+// ==========================================
+window.addEventListener('scroll', () => {
+  const header = document.querySelector('header');
+  if (header) {
+    if (window.scrollY > 50) {
+      header.classList.add('scrolled');
+    } else {
+      header.classList.remove('scrolled');
+    }
+  }
+}, { passive: true });
+
+// ==========================================
+// 🔝 FORCER LE HEADER FIXED (AVEC TIMEOUT)
+// ==========================================
+(function forceHeaderFixed() {
+  const header = document.querySelector('header');
+
+  if (!header) {
+    console.warn('⚠️ [HEADER] Header non trouvé, attente de app:ready...');
+    document.addEventListener('app:ready', () => {
+      setTimeout(forceHeaderFixed, 100);
+    }, { once: true });
+    return;
+  }
+
+  console.log('✅ [HEADER] Application des styles fixed...');
+
+  header.style.cssText = `
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    z-index: 10000 !important;
+    overflow: visible !important;
+  `;
+
+  document.body.style.paddingTop = '85px';
+
+  const appContent = document.getElementById('app-content');
+  if (appContent) {
+    appContent.style.height = 'auto';
+    appContent.style.overflow = 'visible';
+  }
+
+  console.log('✅ [HEADER] Styles fixed appliqués');
+})();

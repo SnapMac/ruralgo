@@ -1,465 +1,843 @@
 // ==========================================
 // 🚗 FICHIER 08 : DASHBOARD LIVREUR
 // ==========================================
-// Rôle : Gestion des livraisons, commandes, gains
+// Version complète avec Order Ready, In Progress, History
 // ==========================================
 
 console.log("🔄 [08-driver.js] Chargement du dashboard livreur...");
 
 // ==========================================
-// 🚗 AFFICHAGE DU DASHBOARD LIVREUR
+// 🛡️ HELPERS SÉCURISÉS
 // ==========================================
-async function showDriverDashboard() {
-  console.log("🚗 [LIVREUR] Affichage du dashboard...");
-  
-  if (!currentUser || (currentUser.role !== 'driver' && currentUser.role !== 'livreur')) {
-    console.warn("⚠️ Pas un livreur");
+
+function getStores() {
+  return window.appData?.stores || window.stores || [];
+}
+
+function getOrders() {
+  return window.appData?.orders || window.orders || [];
+}
+
+function getCurrentUser() {
+  return window.currentUser;
+}
+
+// Variables globales
+window.currentDriverHistory = [];
+window.currentDriverFilter = 'all';
+
+// ==========================================
+// 🧭 NAVIGATION
+// ==========================================
+
+function hideAllDriverSections() {
+  const view = document.getElementById('view-driver');
+  if (!view) return;
+  view.querySelectorAll('section[id]').forEach(s => {
+    s.style.display = 'none';
+  });
+}
+
+function showDriverDashboard() {
+  console.log("🚗 [DRIVER] showDriverDashboard()");
+
+  if (!getCurrentUser() || !getCurrentUser().id) {
+    showToast("🔑 Veuillez vous connecter.");
+    if (typeof openLoginModal === 'function') openLoginModal();
     return;
   }
-  
-  switchView('view-driver');
-  document.getElementById('driver-dashboard-section').style.display = 'block';
-  document.getElementById('driver-order-detail-section').style.display = 'none';
-  document.getElementById('driver-history-section').style.display = 'none';
-  
-  // Charger les derniers paramètres depuis Supabase
-  if (typeof loadPlatformSettings === 'function') {
-    await loadPlatformSettings();
-  }
-  
-  await renderDriverDashboard();
+
+  // Cacher toutes les vues
+  document.querySelectorAll('.view').forEach(v => {
+    v.style.display = 'none';
+    v.classList.remove('active');
+  });
+
+  const view = document.getElementById('view-driver');
+  if (!view) return;
+  view.style.display = 'block';
+  view.classList.add('active');
+
+  hideAllDriverSections();
+
+  const dashboardSection = document.getElementById('driver-dashboard-section');
+  if (dashboardSection) dashboardSection.style.display = 'block';
+
+  window.loadDriverDashboard();
 }
 
-// ==========================================
-// 📊 RENDU DU DASHBOARD LIVREUR
-// ==========================================
-async function renderDriverDashboard() {
-  console.log("📊 [LIVREUR] Rendu du dashboard...");
-  
-  const today = new Date().toDateString();
-  
-  // Récupérer toutes les commandes du livreur
-  const { data: myOrdersData, error } = await supabaseClient
-    .from('orders')
-    .select('*')
-    .eq('driver_id', currentUser.id)
-    .order('created_at', { ascending: false });
-  
-  if (error) {
-    console.error("❌ Erreur chargement commandes:", error);
+function showDriverHistory() {
+  console.log("📜 [DRIVER] showDriverHistory()");
+
+  if (!getCurrentUser() || !getCurrentUser().id) {
+    showToast("🔑 Veuillez vous connecter.");
+    if (typeof openLoginModal === 'function') openLoginModal();
     return;
   }
-  
-  const myOrders = myOrdersData || [];
-  const todayOrders = myOrders.filter(o => new Date(o.created_at).toDateString() === today);
-  const todayEarnings = todayOrders
-    .filter(o => o.status === 'delivered')
-    .reduce((s, o) => s + (o.delivery_fee * platformSettings.driverCommission), 0);
-  
-  // Mettre à jour les stats
-  document.getElementById('d-deliveries').textContent = todayOrders.length;
-  document.getElementById('d-earnings').textContent = todayEarnings.toFixed(2) + ' $';
-  document.getElementById('d-total').textContent = myOrders.filter(o => o.status === 'delivered').length;
-  
-  // Commandes disponibles (à accepter)
-  const available = myOrders.filter(o => 
-    o.status === 'pending' || 
-    o.status === 'confirmed' || 
-    o.status === 'searching_driver'
-  );
-  
-  const availDiv = document.getElementById('driver-available-orders');
-  if (available.length === 0) {
-    availDiv.innerHTML = '<div class="empty-state"><p>🎉 Aucune commande disponible</p></div>';
-  } else {
-    availDiv.innerHTML = available.map(o => {
-      const earning = (o.delivery_fee * platformSettings.driverCommission).toFixed(2);
-      const dist = (o.delivery_distance_km || 0).toFixed(1);
-      return `<div class="driver-order">
-        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem">
-          <div><h4>Commande #${o.order_number}</h4><p style="color:#666">${o.store_name || 'Commerce'}</p></div>
-          <span style="background:#f5f1e8;padding:0.3rem 0.8rem;border-radius:20px;color:#0a1929;font-weight:bold">+ ${earning} $</span>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin:1rem 0;font-size:0.9rem">
-          <div>📦 ${o.items?.length || 0} article(s)</div>
-          <div>💰 Total : ${o.total.toFixed(2)} $</div>
-          <div>📍 ${dist} km</div>
-          <div>🚗 Livraison : ${o.delivery_fee.toFixed(2)} $</div>
-        </div>
-        <div class="driver-actions">
-          <button class="btn-sm btn-green" onclick="acceptDriverOrder('${o.id}')">✅ Accepter</button>
-          <button class="btn-sm btn-blue" onclick="showDriverOrderDetail('${o.id}')">👁️ Détails</button>
-        </div>
-      </div>`;
-    }).join('');
-  }
-  
-  // Commandes actives (en cours)
-  const active = myOrders.filter(o => !['delivered', 'cancelled'].includes(o.status));
-  const activeDiv = document.getElementById('driver-active-orders');
-  
-  if (active.length === 0) {
-    activeDiv.innerHTML = '<div class="empty-state"><p>Aucune livraison en cours</p></div>';
-  } else {
-    activeDiv.innerHTML = active.map(o => {
-      const st = STATUS_LABELS[o.status] || STATUS_LABELS.pending;
-      return `<div class="driver-order" style="border-color:#f5a623">
-        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem">
-          <div><h4>Commande #${o.order_number}</h4><p style="color:#666">${o.client_name} • ${o.store_name}</p></div>
-          <span class="status-badge ${st.class}">${st.label}</span>
-        </div>
-        <div class="driver-actions">
-          <button class="btn-sm btn-blue" onclick="showDriverOrderDetail('${o.id}')">👁️ Détails</button>
-          ${getNextActionButtons(o)}
-        </div>
-      </div>`;
-    }).join('');
-  }
+
+  document.querySelectorAll('.view').forEach(v => {
+    v.style.display = 'none';
+    v.classList.remove('active');
+  });
+
+  const view = document.getElementById('view-driver');
+  if (!view) return;
+  view.style.display = 'block';
+  view.classList.add('active');
+
+  hideAllDriverSections();
+
+  const historySection = document.getElementById('driver-history-section');
+  if (historySection) historySection.style.display = 'block';
+
+  window.loadDriverHistory();
+}
+
+function showDriverOrderDetail(orderId) {
+  console.log("📋 [DRIVER] showDriverOrderDetail:", orderId);
+
+  document.querySelectorAll('.view').forEach(v => {
+    v.style.display = 'none';
+    v.classList.remove('active');
+  });
+
+  const view = document.getElementById('view-driver');
+  if (!view) return;
+  view.style.display = 'block';
+  view.classList.add('active');
+
+  hideAllDriverSections();
+
+  const detailSection = document.getElementById('driver-order-detail-section');
+  if (detailSection) detailSection.style.display = 'block';
+
+  window.renderDriverOrderDetail(orderId);
 }
 
 // ==========================================
-// 🎯 BOUTONS D'ACTION SELON LE STATUT
+// 📊 DASHBOARD PRINCIPAL
 // ==========================================
-function getNextActionButtons(order) {
-  const actions = {
-    'driver_assigned': `<button class="btn-sm btn-orange" onclick="updateOrderStatus('${order.id}','driver_to_store')">🛣️ En route</button>`,
-    'driver_to_store': `<button class="btn-sm btn-orange" onclick="updateOrderStatus('${order.id}','at_store')">🏪 Arrivé</button>`,
-    'at_store': `<button class="btn-sm btn-green" onclick="updateOrderStatus('${order.id}','picked_up')">📦 Récupérée</button>`,
-    'picked_up': `<button class="btn-sm btn-orange" onclick="updateOrderStatus('${order.id}','driver_to_client')">🚗 En route client</button>`,
-    'driver_to_client': `<button class="btn-sm btn-green" onclick="updateOrderStatus('${order.id}','delivered')">🏠 Livrée</button>`
-  };
-  return actions[order.status] || '';
-}
 
-// ==========================================
-// ✅ ACCEPTER UNE COMMANDE
-// ==========================================
-async function acceptDriverOrder(orderId) {
-  console.log("✅ [LIVREUR] Acceptation commande:", orderId);
-  
+window.loadDriverDashboard = async function() {
+  console.log("📊 [DRIVER] Chargement du dashboard...");
+
   try {
-    const { data: order, error } = await supabaseClient
-      .from('orders')
-      .select('*')
-      .eq('id', orderId)
-      .single();
-    
-    if (error) throw error;
-    
-    const history = order.status_history || [];
-    history.push({ 
-      status: 'driver_assigned', 
-      time: new Date().toISOString(), 
-      note: `Acceptée par ${currentUser.name}` 
+    // Charger les données
+    await loadStoresFromDB(true);
+    await loadOrdersFromDB(getCurrentUser().id, 'driver', true);
+
+    const orders = getOrders().filter(o => String(o.driver_id) === String(getCurrentUser().id));
+
+    // Mettre à jour le nom
+    const nameEl = document.getElementById('driver-name');
+    if (nameEl) nameEl.textContent = getCurrentUser().name || 'Livreur';
+
+    // Calculer les stats du jour
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const todayOrders = orders.filter(o => {
+      const orderDate = new Date(o.created_at);
+      return orderDate >= today && ['delivered', 'completed'].includes(o.status);
     });
-    
-    await supabaseClient
+
+    const todayEarnings = todayOrders.reduce((sum, o) => 
+      sum + (parseFloat(o.delivery_fee) || 0), 0
+    );
+
+    const totalDelivered = orders.filter(o => 
+      ['delivered', 'completed'].includes(o.status)
+    ).length;
+
+    // Mettre à jour les stats
+    const elDeliveries = document.getElementById('d-deliveries');
+    if (elDeliveries) elDeliveries.textContent = todayOrders.length;
+
+    const elEarnings = document.getElementById('d-earnings');
+    if (elEarnings) elEarnings.textContent = `${todayEarnings.toFixed(2)} $`;
+
+    const elTotal = document.getElementById('d-total');
+    if (elTotal) elTotal.textContent = totalDelivered;
+
+    // Séparer les commandes par statut
+    const available = orders.filter(o => o.status === 'pending');
+    const ready = orders.filter(o => ['driver_assigned', 'ready_for_pickup'].includes(o.status));
+    const active = orders.filter(o => ['picked_up', 'driver_to_client', 'delivering'].includes(o.status));
+
+    // Afficher les sections
+    window.renderAvailableOrders(available);
+    window.renderReadyOrders(ready);
+    window.renderActiveOrders(active);
+
+    console.log("✅ [DRIVER] Dashboard chargé");
+
+  } catch (error) {
+    console.error("❌ [DRIVER] Erreur loadDriverDashboard:", error);
+  }
+};
+
+// ==========================================
+// 🟢 COMMANDES DISPONIBLES
+// ==========================================
+
+window.renderAvailableOrders = function(orders) {
+  const container = document.getElementById('driver-available-orders');
+  if (!container) return;
+
+  const countEl = document.getElementById('available-count');
+  if (countEl) countEl.textContent = orders.length;
+
+  if (orders.length === 0) {
+    container.innerHTML = `
+      <div class="driver-empty-state">
+        <div class="driver-empty-icon">📭</div>
+        <h3>Aucune commande disponible</h3>
+        <p>Les nouvelles commandes apparaîtront ici dès qu'elles seront confirmées par les commerces.</p>
+        <button class="btn btn-primary" onclick="window.loadDriverDashboard()" style="margin-top:1rem;">
+          🔄 Actualiser
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = orders.map(order => window.renderAvailableOrderCard(order)).join('');
+};
+
+window.renderAvailableOrderCard = function(order) {
+  const store = getStores().find(s => String(s.id) === String(order.store_id));
+  const storeName = store?.name || order.store_name || 'Commerce';
+  const itemsCount = (order.items || []).reduce((sum, i) => sum + (parseInt(i.qty) || 1), 0);
+  const distance = order.distance || '5.2';
+  const earnings = order.delivery_fee || 8.50;
+
+  return `
+    <div class="available-order-card" data-order-id="${order.id}">
+      <div class="available-order-header">
+        <div>
+          <h4 class="available-order-title">Commande #${order.order_number || String(order.id).slice(0, 8).toUpperCase()}</h4>
+          <p class="available-order-store">${storeName}</p>
+        </div>
+        <div class="available-order-earnings">+ ${parseFloat(earnings).toFixed(2)} $</div>
+      </div>
+
+      <div class="available-order-details">
+        <div class="available-order-detail">
+          <span class="icon">📦</span>
+          <span><strong>${itemsCount}</strong> articles</span>
+        </div>
+        <div class="available-order-detail">
+          <span class="icon">💰</span>
+          <span>Total: <strong>${(order.total || 0).toFixed(2)} $</strong></span>
+        </div>
+        <div class="available-order-detail">
+          <span class="icon">📍</span>
+          <span>Distance: <strong>${distance} km</strong></span>
+        </div>
+        <div class="available-order-detail">
+          <span class="icon">🚗</span>
+          <span>Livraison: <strong>${parseFloat(earnings).toFixed(2)} $</strong></span>
+        </div>
+      </div>
+
+      <div class="available-order-actions">
+        <button class="btn btn-accept" onclick="window.acceptDriverOrder('${order.id}')">
+          ✅ Accepter
+        </button>
+        <button class="btn btn-details" onclick="showDriverOrderDetail('${order.id}')">
+          👁️ Détails
+        </button>
+      </div>
+    </div>
+  `;
+};
+
+window.acceptDriverOrder = async function(orderId) {
+  if (!confirm('Voulez-vous accepter cette commande ?')) return;
+
+  try {
+    showToast('⏳ Acceptation en cours...');
+
+    const { error } = await supabaseClient
       .from('orders')
       .update({
-        driver_id: currentUser.id,
-        driver_name: currentUser.name,
+        driver_id: getCurrentUser().id,
         status: 'driver_assigned',
-        status_history: history
+        status_history: [{ 
+          status: 'driver_assigned', 
+          time: new Date().toISOString(), 
+          note: 'Acceptée par le livreur' 
+        }]
       })
       .eq('id', orderId);
-    
-    // Notifier le client
-    if (order.client_id) {
-      await showNotification(
-        '🚗 Livreur assigné', 
-        `${currentUser.name} s'occupe de votre commande ${order.order_number}`, 
-        'delivery', 
-        order.client_id
-      );
-    }
-    
-    // Notifier l'admin
-    await showNotification(
-      '🚗 Commande assignée', 
-      `${order.order_number} → ${currentUser.name}`, 
-      'info', 
-      'admin'
-    );
-    
+
+    if (error) throw error;
+
     showToast('✅ Commande acceptée !');
-    await renderDriverDashboard();
-  } catch (err) {
-    console.error('❌ Erreur acceptation:', err);
-    showToast('❌ Erreur : ' + err.message);
+    window.loadDriverDashboard();
+
+  } catch (error) {
+    console.error('❌ Erreur acceptDriverOrder:', error);
+    showToast('❌ Erreur : ' + error.message);
   }
-}
+};
 
 // ==========================================
-// 🔄 METTRE À JOUR LE STATUT D'UNE COMMANDE
+// 🟡 COMMANDES PRÊTES À RÉCUPÉRER
 // ==========================================
-async function updateOrderStatus(orderId, newStatus) {
-  console.log("🔄 [LIVREUR] Mise à jour statut:", newStatus);
-  
+
+window.renderReadyOrders = function(orders) {
+  const container = document.getElementById('driver-ready-orders');
+  if (!container) return;
+
+  const countEl = document.getElementById('ready-count');
+  if (countEl) countEl.textContent = orders.length;
+
+  if (orders.length === 0) {
+    container.innerHTML = `
+      <div class="driver-empty-state">
+        <div class="driver-empty-icon">⏳</div>
+        <h3>Aucune commande prête</h3>
+        <p>Les commandes préparées par les commerces apparaîtront ici.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = orders.map(order => window.renderReadyOrderCard(order)).join('');
+};
+
+window.renderReadyOrderCard = function(order) {
+  const store = getStores().find(s => String(s.id) === String(order.store_id));
+  const storeName = store?.name || order.store_name || 'Commerce';
+  const storeAddress = store?.address || order.store_address || 'Adresse non fournie';
+  const itemsCount = (order.items || []).reduce((sum, i) => sum + (parseInt(i.qty) || 1), 0);
+  const earnings = order.delivery_fee || 8.50;
+
+  return `
+    <div class="ready-order-card" data-order-id="${order.id}">
+      <div class="ready-order-header">
+        <div>
+          <h4 class="ready-order-title">Commande #${order.order_number || String(order.id).slice(0, 8).toUpperCase()}</h4>
+          <p class="ready-order-store">${storeName}</p>
+        </div>
+        <span class="ready-order-badge">🟡 Prête</span>
+      </div>
+
+      <div class="ready-order-details">
+        <div class="ready-order-detail">
+          <span class="icon">📦</span>
+          <span><strong>${itemsCount}</strong> articles</span>
+        </div>
+        <div class="ready-order-detail">
+          <span class="icon">💰</span>
+          <span>Gains: <strong>${parseFloat(earnings).toFixed(2)} $</strong></span>
+        </div>
+        <div class="ready-order-detail" style="grid-column: 1/-1;">
+          <span class="icon">📍</span>
+          <span>${storeAddress}</span>
+        </div>
+      </div>
+
+      <div class="ready-order-actions">
+        <button class="btn btn-navigate" onclick="window.navigateDriverToStore('${order.id}')">
+          🧭 Naviguer
+        </button>
+        <button class="btn btn-pickup" onclick="window.pickupDriverOrder('${order.id}')">
+          📦 Récupérer
+        </button>
+        <button class="btn btn-details" onclick="showDriverOrderDetail('${order.id}')">
+          👁️ Détails
+        </button>
+      </div>
+    </div>
+  `;
+};
+
+window.pickupDriverOrder = async function(orderId) {
+  if (!confirm('Confirmez-vous la récupération de cette commande ?')) return;
+
   try {
-    const { data: order, error } = await supabaseClient
+    showToast('⏳ Récupération en cours...');
+
+    const { error } = await supabaseClient
       .from('orders')
-      .select('*')
-      .eq('id', orderId)
-      .single();
-    
-    if (error) throw error;
-    
-    const history = order.status_history || [];
-    history.push({ 
-      status: newStatus, 
-      time: new Date().toISOString(), 
-      note: `Mis à jour par ${currentUser.name}` 
-    });
-    
-    const updateData = {
-      status: newStatus,
-      status_history: history
-    };
-    
-    // Si livrée, ajouter la date de livraison
-    if (newStatus === 'delivered') {
-      updateData.delivered_at = new Date().toISOString();
-    }
-    
-    await supabaseClient
-      .from('orders')
-      .update(updateData)
+      .update({
+        status: 'picked_up',
+        status_history: [{ 
+          status: 'picked_up', 
+          time: new Date().toISOString(), 
+          note: 'Récupérée par le livreur' 
+        }]
+      })
       .eq('id', orderId);
-    
-    // Messages de notification selon le statut
-    const messages = {
-      'driver_to_store': '🛣️ Le livreur est en route vers le commerce',
-      'at_store': '🏪 Le livreur est arrivé au commerce',
-      'picked_up': '📦 Votre commande a été récupérée',
-      'driver_to_client': '🚗 Le livreur est en route vers vous',
-      'delivered': '🏠 Votre commande a été livrée avec succès !'
-    };
-    
-    // Notifier le client
-    if (order.client_id) {
-      await showNotification(
-        'Mise à jour commande', 
-        messages[newStatus] || 'Statut mis à jour', 
-        'delivery', 
-        order.client_id
-      );
-    }
-    
-    // Si livrée, notifier l'admin
-    if (newStatus === 'delivered') {
-      await showNotification(
-        'Commande livrée', 
-        `La commande ${order.order_number} a été livrée par ${currentUser.name}`, 
-        'success', 
-        'admin'
-      );
-    }
-    
-    showToast('✅ Statut mis à jour');
-    await renderDriverDashboard();
-  } catch (err) {
-    console.error('❌ Erreur updateOrderStatus:', err);
-    showToast('❌ Erreur : ' + err.message);
-  }
-}
 
-// ==========================================
-// 👁️ DÉTAIL D'UNE COMMANDE LIVREUR
-// ==========================================
-async function showDriverOrderDetail(orderId) {
-  console.log("👁️ [LIVREUR] Détail commande:", orderId);
-  
-  try {
-    const { data: order, error } = await supabaseClient
-      .from('orders')
-      .select('*')
-      .eq('id', orderId)
-      .single();
-    
     if (error) throw error;
-    
-    switchView('view-driver');
-    document.getElementById('driver-dashboard-section').style.display = 'none';
-    document.getElementById('driver-history-section').style.display = 'none';
-    document.getElementById('driver-order-detail-section').style.display = 'block';
-    
-    const st = STATUS_LABELS[order.status] || STATUS_LABELS.pending;
-    
-    // Récupérer le commerce
-    const { data: store } = await supabaseClient
-      .from('stores')
-      .select('*')
-      .eq('id', order.store_id)
-      .single();
-    
-    let html = `<button class="back-btn" onclick="showDriverDashboard()">← Retour</button>`;
-    html += `<div class="store-detail-header">
-      <div class="store-detail-icon">📦</div>
-      <div class="store-detail-info">
-        <h2>Commande #${order.order_number}</h2>
-        <p>Client : ${order.client_name}</p>
-        <p><span class="status-badge ${st.class}">${st.label}</span></p>
-      </div>
-    </div>`;
-    
-    // Infos client
-    html += `<div class="profile-section">
-      <h3 style="color:#0a1929;margin-bottom:1rem">👤 Client</h3>
-      <div class="profile-grid">
-        <div class="profile-field"><label>Nom</label><div class="value">${order.client_name}</div></div>
-        <div class="profile-field"><label>Téléphone</label><div class="value"><a href="tel:${order.client_phone}" style="color:#0a1929">${order.client_phone}</a></div></div>
-        <div class="profile-field" style="grid-column:1/-1"><label>📍 Adresse</label><div class="value">${order.client_address}</div></div>
-      </div>
-      <button class="btn" style="margin-top:1rem;background:#2563eb" onclick="window.open('https://www.google.com/maps/dir/${store?.lat || MANIWAKI_CENTER[0]},${store?.lng || MANIWAKI_CENTER[1]}/${order.client_lat || MANIWAKI_CENTER[0]},${order.client_lng || MANIWAKI_CENTER[1]}','_blank')">🧭 Naviguer</button>
-    </div>`;
-    
-    // Gains
-    const commission = (order.delivery_fee * platformSettings.driverCommission).toFixed(2);
-    html += `<div class="profile-section">
-      <h3 style="color:#0a1929;margin-bottom:1rem">💰 Vos gains</h3>
-      <div class="delivery-fee-breakdown">
-        <div class="delivery-fee-line"><span>Frais de livraison :</span><span>${order.delivery_fee.toFixed(2)} $</span></div>
-        <div class="delivery-fee-total"><span>Votre commission (${(platformSettings.driverCommission * 100).toFixed(0)}%) :</span><span>${commission} $</span></div>
-      </div>
-    </div>`;
-    
-    // Articles
-    html += `<div class="profile-section">
-      <h3 style="color:#0a1929;margin-bottom:1rem">🛒 Articles</h3>`;
-    
-    if (order.items && Array.isArray(order.items)) {
-      order.items.forEach(item => {
-        html += `<div style="display:flex;align-items:center;gap:1rem;padding:0.8rem;border-bottom:1px solid #eee">
-          <div style="font-size:2rem">${item.icon}</div>
-          <div style="flex:1"><strong>${item.name}</strong><br><span style="color:#666;font-size:0.85rem">Quantité : ${item.qty}</span></div>
-        </div>`;
-      });
-    }
-    html += `</div>`;
-    
-    // Bouton d'action suivant
-    const nextBtn = getNextActionButtons(order);
-    if (nextBtn) html += `<div style="margin-top:1rem">${nextBtn}</div>`;
-    
-    document.getElementById('driver-order-detail-content').innerHTML = html;
-  } catch (err) {
-    console.error('❌ Erreur:', err);
-    showToast('❌ Erreur : ' + err.message);
+
+    showToast('✅ Commande récupérée !');
+    window.loadDriverDashboard();
+
+  } catch (error) {
+    console.error('❌ Erreur pickupDriverOrder:', error);
+    showToast('❌ Erreur : ' + error.message);
   }
-}
+};
+
+window.navigateDriverToStore = function(orderId) {
+  const order = getOrders().find(o => String(o.id) === String(orderId));
+  if (!order) return;
+
+  const store = getStores().find(s => String(s.id) === String(order.store_id));
+  const address = store?.address || order.store_address;
+
+  if (!address) {
+    showToast('❌ Adresse du commerce non disponible');
+    return;
+  }
+
+  const encodedAddress = encodeURIComponent(address);
+  const url = `https://www.google.com/maps/dir/?api=1&destination=${encodedAddress}`;
+  window.open(url, '_blank');
+};
 
 // ==========================================
-// 📜 HISTORIQUE DES LIVRAISONS
+// 🔵 LIVRAISON EN COURS
 // ==========================================
-async function showDriverHistory() {
-  console.log("📜 [LIVREUR] Affichage historique...");
-  
-  switchView('view-driver');
-  document.getElementById('driver-dashboard-section').style.display = 'none';
-  document.getElementById('driver-order-detail-section').style.display = 'none';
-  document.getElementById('driver-history-section').style.display = 'block';
-  
+
+window.renderActiveOrders = function(orders) {
+  const container = document.getElementById('driver-active-orders');
+  if (!container) return;
+
+  const countEl = document.getElementById('active-count');
+  if (countEl) countEl.textContent = orders.length;
+
+  if (orders.length === 0) {
+    container.innerHTML = `
+      <div class="driver-empty-state">
+        <div class="driver-empty-icon">🚗</div>
+        <h3>Aucune livraison en cours</h3>
+        <p>Récupérez une commande prête pour commencer une livraison.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = orders.map(order => window.renderActiveOrderCard(order)).join('');
+};
+
+window.renderActiveOrderCard = function(order) {
+  const clientName = order.client_name || 'Client';
+  const clientAddress = order.client_address || 'Adresse non fournie';
+  const clientPhone = order.client_phone || 'Non spécifié';
+  const earnings = order.delivery_fee || 8.50;
+
+  return `
+    <div class="active-delivery-card" data-order-id="${order.id}">
+      <div class="active-delivery-header">
+        <h3 class="active-delivery-title">Commande #${order.order_number || String(order.id).slice(0, 8).toUpperCase()}</h3>
+        <span class="active-delivery-status">🔵 En cours</span>
+      </div>
+
+      <div class="active-delivery-customer">
+        <div class="active-delivery-customer-info">
+          <span class="icon">👤</span>
+          <strong>${clientName}</strong>
+        </div>
+        <div class="active-delivery-customer-info">
+          <span class="icon">📍</span>
+          <span>${clientAddress}</span>
+        </div>
+        <div class="active-delivery-customer-info">
+          <span class="icon">📞</span>
+          <a href="tel:${clientPhone}">${clientPhone}</a>
+        </div>
+        <div class="active-delivery-customer-info">
+          <span class="icon">💰</span>
+          <span>Gains: <strong>${parseFloat(earnings).toFixed(2)} $</strong></span>
+        </div>
+      </div>
+
+      <div class="active-delivery-actions">
+        <button class="btn btn-navigate" onclick="window.navigateDriverToClient('${order.id}')">
+          🧭 Naviguer vers le client
+        </button>
+        <button class="btn btn-delivered" onclick="window.deliverDriverOrder('${order.id}')">
+          ✅ Marquer livrée
+        </button>
+        <button class="btn btn-details" onclick="showDriverOrderDetail('${order.id}')">
+          👁️ Détails
+        </button>
+      </div>
+    </div>
+  `;
+};
+
+window.navigateDriverToClient = function(orderId) {
+  const order = getOrders().find(o => String(o.id) === String(orderId));
+  if (!order || !order.client_address) {
+    showToast('❌ Adresse client non disponible');
+    return;
+  }
+
+  const encodedAddress = encodeURIComponent(order.client_address);
+  const url = `https://www.google.com/maps/dir/?api=1&destination=${encodedAddress}`;
+  window.open(url, '_blank');
+};
+
+window.deliverDriverOrder = async function(orderId) {
+  if (!confirm('Confirmez-vous la livraison de cette commande ?')) return;
+
   try {
-    const { data: myOrders, error } = await supabaseClient
+    showToast('⏳ Livraison en cours...');
+
+    const { error } = await supabaseClient
       .from('orders')
-      .select('*')
-      .eq('driver_id', currentUser.id)
-      .order('created_at', { ascending: false });
-    
+      .update({
+        status: 'delivered',
+        delivered_at: new Date().toISOString(),
+        status_history: [{ 
+          status: 'delivered', 
+          time: new Date().toISOString(), 
+          note: 'Livrée au client' 
+        }]
+      })
+      .eq('id', orderId);
+
     if (error) throw error;
-    
-    const completed = (myOrders || []).filter(o => o.status === 'delivered');
-    const totalEarnings = completed.reduce((s, o) => 
-      s + (o.delivery_fee * platformSettings.driverCommission), 0
-    );
-    
-    document.getElementById('d-history-total').textContent = completed.length;
-    document.getElementById('d-history-earnings').textContent = totalEarnings.toFixed(2) + ' $';
-    
-    const list = document.getElementById('driver-history-list');
-    
-    if (myOrders.length === 0) {
-      list.innerHTML = '<div class="empty-state"><p>Aucune livraison</p></div>';
-      return;
-    }
-    
-    list.innerHTML = myOrders.map(o => {
-      const st = STATUS_LABELS[o.status] || STATUS_LABELS.pending;
-      const earning = o.status === 'delivered' 
-        ? (o.delivery_fee * platformSettings.driverCommission).toFixed(2) + ' $' 
-        : '-';
-      
-      return `<div class="order-card">
-        <div class="order-card-header">
-          <div><h4>#${o.order_number}</h4><p style="color:#666;font-size:0.85rem">${new Date(o.created_at).toLocaleString('fr-CA')}</p></div>
-          <span class="status-badge ${st.class}">${st.label}</span>
-        </div>
-        <div class="order-card-details">
-          <div>👤 ${o.client_name}</div>
-          <div>🏪 ${o.store_name}</div>
-          <div>💰 Total : ${o.total.toFixed(2)} $</div>
-          <div>💵 Gain : ${earning}</div>
-        </div>
-      </div>`;
-    }).join('');
-  } catch (err) {
-    console.error('❌ Erreur:', err);
-    showToast('❌ Erreur : ' + err.message);
+
+    showToast('✅ Commande livrée !');
+    window.loadDriverDashboard();
+
+  } catch (error) {
+    console.error('❌ Erreur deliverDriverOrder:', error);
+    showToast('❌ Erreur : ' + error.message);
   }
-}
+};
 
+// ==========================================
+// 📋 DÉTAIL COMMANDE
+// ==========================================
 
-async function fetchDriverStats() {
-  if (!window.currentUser || window.currentUser.role !== 'driver') return;
+window.renderDriverOrderDetail = function(orderId) {
+  const order = getOrders().find(o => String(o.id) === String(orderId));
+  if (!order) {
+    showToast('❌ Commande introuvable');
+    showDriverDashboard();
+    return;
+  }
+
+  const container = document.getElementById('driver-order-detail-content');
+  if (!container) return;
+
+  const store = getStores().find(s => String(s.id) === String(order.store_id));
+  const items = order.items || [];
+  const date = new Date(order.created_at).toLocaleString('fr-CA');
+
+  container.innerHTML = `
+    <div class="page-header" style="margin-bottom:1.5rem;">
+      <div class="page-header-info">
+        <h2 class="page-title">Commande #${order.order_number || String(order.id).slice(0, 8).toUpperCase()}</h2>
+        <p class="page-subtitle">${date}</p>
+      </div>
+      <span class="badge" style="background:#3b82f6; color:white; padding:6px 14px; border-radius:20px; font-weight:bold;">
+        ${order.status}
+      </span>
+    </div>
+
+    <div class="page-body" style="margin-bottom:1.5rem;">
+      <h3 style="color:#0a1929; margin-bottom:1rem;">🏪 Commerce</h3>
+      <div style="background:#f9fafb; padding:1rem; border-radius:8px;">
+        <div style="font-size:1.1rem; font-weight:bold; color:#0a1929;">${store?.name || order.store_name || 'Commerce'}</div>
+        <div style="color:#6b7280; margin-top:0.5rem;">📍 ${store?.address || order.store_address || 'Adresse non fournie'}</div>
+        <div style="color:#6b7280; margin-top:0.25rem;">📞 ${store?.phone || 'Non spécifié'}</div>
+      </div>
+    </div>
+
+    <div class="page-body" style="margin-bottom:1.5rem;">
+      <h3 style="color:#0a1929; margin-bottom:1rem;">👤 Client</h3>
+      <div style="background:#eff6ff; padding:1rem; border-radius:8px;">
+        <div style="font-size:1.1rem; font-weight:bold; color:#0a1929;">${order.client_name || 'Client'}</div>
+        <div style="color:#6b7280; margin-top:0.5rem;">📍 ${order.client_address || 'Adresse non fournie'}</div>
+        <div style="color:#6b7280; margin-top:0.25rem;">📞 ${order.client_phone || 'Non spécifié'}</div>
+      </div>
+    </div>
+
+    <div class="page-body" style="margin-bottom:1.5rem;">
+      <h3 style="color:#0a1929; margin-bottom:1rem;">🛒 Articles (${items.length})</h3>
+      ${items.map(item => `
+        <div style="display:flex; align-items:center; gap:1rem; padding:0.8rem; border-bottom:1px solid #eee;">
+          <div style="font-size:2rem;">${item.icon || '📦'}</div>
+          <div style="flex:1;">
+            <strong>${item.name || 'Produit'}</strong>
+            <br><span style="color:#666; font-size:0.85rem;">Qté: ${item.qty || 1} × ${(item.price || 0).toFixed(2)}$</span>
+            ${item.remarque ? `<br><em style="color:#92400e; font-size:0.85rem;">💬 ${item.remarque}</em>` : ''}
+          </div>
+          <strong style="color:#0a1929;">${((item.price || 0) * (item.qty || 1)).toFixed(2)} $</strong>
+        </div>
+      `).join('') || '<p style="color:#6b7280;">Aucun article</p>'}
+    </div>
+
+    <div class="page-body" style="margin-bottom:1.5rem;">
+      <h3 style="color:#0a1929; margin-bottom:1rem;">💰 Rémunération</h3>
+      <div style="display:grid; gap:0.5rem;">
+        <div style="display:flex; justify-content:space-between; padding:0.5rem 0; border-bottom:1px solid #eee;">
+          <span>Total commande</span>
+          <strong>${(order.total || 0).toFixed(2)} $</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:0.75rem 0; font-size:1.2rem; font-weight:bold; color:#10b981;">
+          <span>Vos gains</span>
+          <span>${(order.delivery_fee || 0).toFixed(2)} $</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <button class="btn btn-primary" style="flex:1;" onclick="window.navigateDriverToClient('${order.id}')">
+        🧭 Naviguer
+      </button>
+      ${order.status === 'picked_up' || order.status === 'driver_to_client' ? `
+        <button class="btn btn-success" style="flex:1;" onclick="window.deliverDriverOrder('${order.id}')">
+          ✅ Marquer livrée
+        </button>
+      ` : ''}
+    </div>
+  `;
+};
+
+// ==========================================
+// 📜 HISTORIQUE
+// ==========================================
+
+window.loadDriverHistory = async function() {
+  const container = document.getElementById('driver-history-list');
+  if (!container) return;
+
+  container.innerHTML = `
+    <div class="driver-empty-state">
+      <div class="driver-empty-icon">⏳</div>
+      <h3>Chargement...</h3>
+      <p>Récupération de votre historique</p>
+    </div>
+  `;
+
   try {
     const { data: orders, error } = await supabaseClient
       .from('orders')
-      .select('status, created_at')
-      .eq('driver_id', window.currentUser.id);
+      .select('*')
+      .eq('driver_id', getCurrentUser().id)
+      .in('status', ['delivered', 'completed', 'cancelled'])
+      .order('created_at', { ascending: false });
+
     if (error) throw error;
 
-    const list = orders || [];
+    window.currentDriverHistory = orders || [];
+
+    // Stats historique
+    const totalDelivered = window.currentDriverHistory.filter(o => 
+      ['delivered', 'completed'].includes(o.status)
+    ).length;
+
+    const totalEarnings = window.currentDriverHistory
+      .filter(o => ['delivered', 'completed'].includes(o.status))
+      .reduce((sum, o) => sum + (parseFloat(o.delivery_fee) || 0), 0);
+
     const now = new Date();
-    const startDay  = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const startWeek = new Date(startDay); startWeek.setDate(startDay.getDate() - ((startDay.getDay() + 6) % 7));
-    const startMon  = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const monthCount = window.currentDriverHistory.filter(o => 
+      new Date(o.created_at) >= startOfMonth && ['delivered', 'completed'].includes(o.status)
+    ).length;
 
-    const isActive   = s => ['confirmed','in_progress','assigned'].includes(s);
-    const isDone     = s => ['delivered','completed'].includes(s);
+    const elHistoryTotal = document.getElementById('d-history-total');
+    if (elHistoryTotal) elHistoryTotal.textContent = totalDelivered;
 
-    let active = 0, today = 0, week = 0, month = 0;
-    list.forEach(o => {
-      if (isActive(o.status)) active++;
-      if (isDone(o.status)) {
-        const d = new Date(o.created_at);
-        if (d >= startDay) today++;
-        if (d >= startWeek) week++;
-        if (d >= startMon) month++;
-      }
-    });
+    const elHistoryEarnings = document.getElementById('d-history-earnings');
+    if (elHistoryEarnings) elHistoryEarnings.textContent = `${totalEarnings.toFixed(2)} $`;
 
-    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    set('driver-stat-active', active);
-    set('driver-stat-today',  today);
-    set('driver-stat-week',   week);
-    set('driver-stat-month',  month);
-  } catch (e) {
-    console.error('❌ [DRIVER] Erreur stats:', e);
+    const elHistoryMonth = document.getElementById('d-history-month');
+    if (elHistoryMonth) elHistoryMonth.textContent = monthCount;
+
+    window.updateDriverHistoryCounts();
+    window.applyDriverHistoryFilter();
+
+  } catch (error) {
+    console.error("❌ [DRIVER] Erreur loadDriverHistory:", error);
+    container.innerHTML = `
+      <div class="driver-empty-state">
+        <div class="driver-empty-icon">❌</div>
+        <h3>Erreur de chargement</h3>
+        <p>${error.message}</p>
+        <button class="btn btn-primary" onclick="window.loadDriverHistory()" style="margin-top:1rem;">
+          🔄 Réessayer
+        </button>
+      </div>
+    `;
   }
-}
+};
 
-function updateDriverDropdownStats() {
-  const labelEl = document.getElementById('driver-status-label');
-  const orderEl = document.getElementById('driver-current-order');
-  if (!labelEl || !orderEl) return;
+window.updateDriverHistoryCounts = function() {
+  const counts = {
+    all: window.currentDriverHistory.length,
+    delivered: window.currentDriverHistory.filter(o => 
+      ['delivered', 'completed'].includes(o.status)
+    ).length,
+    cancelled: window.currentDriverHistory.filter(o => 
+      o.status === 'cancelled'
+    ).length
+  };
 
-  // Exemple : adapter selon votre logique de disponibilité
-  labelEl.textContent = window.currentUser?.isOnline ? '🟢 En ligne' : '⚪ Hors ligne';
-  labelEl.style.background = window.currentUser?.isOnline ? '#d1fae5' : '#f3f4f6';
-  labelEl.style.color = window.currentUser?.isOnline ? '#065f46' : '#6b7280';
-}
+  const map = {
+    'history-count-all': counts.all,
+    'history-count-delivered': counts.delivered,
+    'history-count-cancelled': counts.cancelled
+  };
+
+  Object.entries(map).forEach(([id, count]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = count;
+  });
+};
+
+window.applyDriverHistoryFilter = function() {
+  const container = document.getElementById('driver-history-list');
+  if (!container) return;
+
+  const searchTerm = (document.getElementById('history-search')?.value || '').toLowerCase().trim();
+
+  let filtered = window.currentDriverHistory;
+
+  if (window.currentDriverFilter !== 'all') {
+    if (window.currentDriverFilter === 'delivered') {
+      filtered = filtered.filter(o => ['delivered', 'completed'].includes(o.status));
+    } else if (window.currentDriverFilter === 'cancelled') {
+      filtered = filtered.filter(o => o.status === 'cancelled');
+    }
+  }
+
+  if (searchTerm) {
+    filtered = filtered.filter(order => {
+      const orderNum = String(order.order_number || order.id || '').toLowerCase();
+      const storeName = String(order.store_name || '').toLowerCase();
+      return orderNum.includes(searchTerm) || storeName.includes(searchTerm);
+    });
+  }
+
+  if (window.currentDriverHistory.length === 0) {
+    container.innerHTML = `
+      <div class="driver-empty-state">
+        <div class="driver-empty-icon">📭</div>
+        <h3>Aucun historique</h3>
+        <p>Vos livraisons passées apparaîtront ici.</p>
+      </div>
+    `;
+  } else if (filtered.length === 0 && searchTerm) {
+    container.innerHTML = `
+      <div class="driver-empty-state">
+        <div class="driver-empty-icon">🔍</div>
+        <h3>Aucun résultat</h3>
+        <p>Aucune commande ne correspond à "<strong>${searchTerm}</strong>"</p>
+        <button class="btn btn-outline" onclick="window.resetDriverHistoryFilters()" style="margin-top:1rem;">
+          ↩️ Réinitialiser
+        </button>
+      </div>
+    `;
+  } else if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="driver-empty-state">
+        <div class="driver-empty-icon">📭</div>
+        <h3>Aucune commande dans ce filtre</h3>
+        <button class="btn btn-outline" onclick="window.filterDriverHistory('all')" style="margin-top:1rem;">
+          ↩️ Voir toutes
+        </button>
+      </div>
+    `;
+  } else {
+    container.innerHTML = filtered.map(order => window.renderHistoryOrderCard(order)).join('');
+  }
+};
+
+window.filterDriverHistory = function(filter) {
+  console.log("🔍 [DRIVER] Filtre historique:", filter);
+  window.currentDriverFilter = filter;
+
+  const tabs = document.querySelectorAll('#history-tabs .history-tab');
+  tabs.forEach(tab => {
+    tab.classList.remove('active');
+    if (tab.getAttribute('data-filter') === filter) {
+      tab.classList.add('active');
+    }
+  });
+
+  window.applyDriverHistoryFilter();
+};
+
+window.searchDriverHistory = function() {
+  window.applyDriverHistoryFilter();
+};
+
+window.resetDriverHistoryFilters = function() {
+  window.filterDriverHistory('all');
+  const searchInput = document.getElementById('history-search');
+  if (searchInput) searchInput.value = '';
+};
+
+window.renderHistoryOrderCard = function(order) {
+  const isDelivered = ['delivered', 'completed'].includes(order.status);
+  const statusClass = isDelivered ? 'delivered' : 'cancelled';
+  const statusLabel = isDelivered ? '✅ Livrée' : '❌ Annulée';
+  const earnings = isDelivered ? (order.delivery_fee || 0) : 0;
+  const date = new Date(order.created_at).toLocaleDateString('fr-CA', {
+    year: 'numeric', month: 'short', day: 'numeric'
+  });
+
+  return `
+    <div class="history-order-card" data-order-id="${order.id}" onclick="showDriverOrderDetail('${order.id}')">
+      <div class="history-order-info">
+        <h4 class="history-order-title">Commande #${order.order_number || String(order.id).slice(0, 8).toUpperCase()}</h4>
+        <p class="history-order-meta">${order.store_name || 'Commerce'} • ${date}</p>
+      </div>
+      <span class="history-order-status ${statusClass}">${statusLabel}</span>
+      <div class="history-order-earnings">+ ${parseFloat(earnings).toFixed(2)} $</div>
+    </div>
+  `;
+};
+
+window.exportDriverHistory = function() {
+  if (window.currentDriverHistory.length === 0) {
+    showToast('⚠️ Aucun historique à exporter');
+    return;
+  }
+
+  const headers = ['Numéro', 'Date', 'Commerce', 'Client', 'Total', 'Frais livraison', 'Statut'];
+  const rows = window.currentDriverHistory.map(order => {
+    const isDelivered = ['delivered', 'completed'].includes(order.status);
+    return [
+      order.order_number || String(order.id).slice(0, 8),
+      new Date(order.created_at).toLocaleDateString('fr-CA'),
+      `"${(order.store_name || '').replace(/"/g, '""')}"`,
+      `"${(order.client_name || '').replace(/"/g, '""')}"`,
+      (order.total || 0).toFixed(2),
+      (order.delivery_fee || 0).toFixed(2),
+      isDelivered ? 'Livrée' : 'Annulée'
+    ].join(',');
+  });
+
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `historique_livreur_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  showToast(`📥 ${window.currentDriverHistory.length} commandes exportées`);
+};
 
 // ==========================================
-// ✅ FIN DU CHARGEMENT
+// 🚀 INITIALISATION
 // ==========================================
+document.addEventListener('app:ready', () => {
+  console.log('🚗 [DRIVER] Module livreur prêt');
+});
+
 console.log("✅ [08-driver.js] Dashboard livreur chargé !");

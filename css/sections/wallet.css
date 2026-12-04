@@ -1,0 +1,342 @@
+/* ==========================================
+   💰 WALLET & MENU DÉROULANT UTILISATEUR
+   ========================================== */
+
+/* Widget wallet (ancien) */
+.wallet-widget {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: rgba(245, 241, 232, 0.6);
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(245, 166, 35, 0.2);
+  transition: all var(--transition-base);
+}
+
+.wallet-widget:hover {
+  background: rgba(245, 241, 232, 1);
+  border-color: rgba(245, 166, 35, 0.5);
+  box-shadow: 0 2px 8px rgba(245, 166, 35, 0.1);
+}
+
+.wallet-btn {
+  border: none;
+  border-radius: var(--radius-full);
+  padding: 0.4rem 0.8rem;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.wallet-balance-btn {
+  background: var(--color-white);
+  color: var(--color-primary);
+  border: 1px solid var(--color-accent);
+  width: 130px;
+  justify-content: center;
+}
+
+.wallet-balance-btn:hover {
+  background: var(--color-accent);
+  color: var(--color-white);
+}
+
+.wallet-balance-btn:hover .wallet-balance {
+  color: var(--color-white);
+}
+
+.wallet-deposit-btn {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+
+.wallet-deposit-btn:hover {
+  background: var(--color-accent);
+  transform: translateY(-1px);
+}
+
+.wallet-history-btn {
+  background: transparent;
+  color: var(--color-primary);
+  padding: 0.4rem;
+  font-size: var(--font-size-xl);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wallet-history-btn:hover {
+  background: rgba(10, 25, 41, 0.1);
+  border-radius: var(--radius-circle);
+}
+
+.wallet-balance-wrapper {
+  display: inline-block;
+  width: 75px;
+  text-align: right;
+}
+
+.wallet-balance {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-accent);
+  font-size: var(--font-size-base);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+  transition: color var(--transition-fast);
+}
+
+#wallet-display {
+  transition: all var(--transition-bounce);
+  cursor: pointer;
+}
+
+#wallet-display:hover {
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 10px 25px rgba(16, 185, 129, 0.6);
+  filter: brightness(1.1);
+}
+
+#wallet-display:active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.4);
+  transition: all 0.1s ease;
+}
+
+/* ==========================================
+   👤 MENU DÉROULANT UTILISATEUR
+   ========================================== */
+
+.user-menu-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 30px;
+  background: rgba(243, 244, 246, 0.5);
+  border: 1px solid rgba(229, 231, 235, 0.5);
+  transition: background 0.2s;
+}
+
+.user-menu-trigger:hover {
+  background: rgba(229, 231, 235, 0.7);
+}
+
+.user-menu-arrow {
+  font-size: 0.7rem;
+  color: #9ca3af;
+  margin-left: 4px;
+}
+
+.user-role-badge {
+  font-size: 0.6rem;
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.user-dropdown {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px;
+  width: 280px;
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--color-border);
+  z-index: var(--z-dropdown-user) !important;
+  overflow: visible !important;
+  padding: 8px 0;
+}
+
+.user-dropdown.open {
+  display: block !important;
+}
+
+.dropdown-section {
+  display: none;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dropdown-section.visible {
+  display: block !important;
+}
+
+.dropdown-link {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 0.88rem;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.dropdown-link.visible {
+  display: flex !important;
+}
+
+.dropdown-link:hover {
+  background: var(--color-border-light);
+}
+
+.dropdown-link-danger {
+  color: var(--color-error);
+  font-weight: var(--font-weight-semibold);
+}
+
+.dropdown-link-danger:hover {
+  background: #fef2f2;
+}
+
+.dropdown-link-icon {
+  font-size: 1rem;
+  width: 20px;
+  text-align: center;
+}
+
+.dropdown-link-text {
+  flex: 1;
+}
+
+.dropdown-separator {
+  display: none;
+  border-top: 1px solid var(--color-border);
+  margin: 4px 0;
+}
+
+.dropdown-separator.visible {
+  display: block !important;
+}
+
+/* Wallet dans le dropdown */
+.dropdown-wallet {
+  background: linear-gradient(135deg, #fff9f0 0%, #fffdf7 100%);
+}
+
+.dropdown-wallet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.dropdown-wallet-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+#dropdown-wallet-balance {
+  color: var(--color-success);
+  font-size: 1.2rem;
+  font-weight: var(--font-weight-extrabold);
+}
+
+.dropdown-currency {
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+}
+
+.dropdown-recharge-btn {
+  width: 100%;
+  background: var(--color-accent);
+  color: var(--color-primary);
+  border: none;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.dropdown-recharge-btn:hover {
+  background: var(--color-accent-hover);
+}
+
+/* Stats dans le dropdown */
+.dropdown-section-label {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+
+.dropdown-stats-grid {
+  display: flex;
+  justify-content: space-between;
+}
+
+.dropdown-stat-item {
+  text-align: center;
+  flex: 1;
+}
+
+.dropdown-stat-label {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.dropdown-stat-value {
+  font-size: 1.2rem;
+  font-weight: var(--font-weight-extrabold);
+}
+
+.stat-warning {
+  color: var(--color-warning);
+}
+
+.stat-info {
+  color: var(--color-info);
+}
+
+.dropdown-stat-divider {
+  width: 1px;
+  background: var(--color-border);
+  margin: 0 8px;
+}
+
+/* Driver status */
+.dropdown-driver-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dropdown-driver-status {
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-bold);
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--color-border-light);
+  color: var(--color-text-secondary);
+}
+
+.dropdown-driver-order {
+  font-size: 0.85rem;
+  color: var(--color-text);
+  margin-top: 4px;
+}

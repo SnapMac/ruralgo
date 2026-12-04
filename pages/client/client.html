@@ -1,77 +1,125 @@
-<!-- VUE CLIENT -->
+<!-- ==========================================
+   👤 VUE CLIENT (MIGRÉE)
+   ========================================== -->
 <div id="view-client" class="view">
 
-  <section class="hero-modern">
-    <div class="hero-content">
-      <span class="hero-badge">🌲 100% Québec-rural 🌲</span>
-      <h1>Bonjour <span id="client-firstname">!</span> 👋</h1>
-      <p class="hero-subtitle">Vos essentiels livrés directement chez vous.<br>Soutenez les commerces de votre région.</p>
-      <div class="hero-actions">
-        <button class="btn-primary-hero" onclick="showClientStores()">🛍️ Voir les commerces</button>
+  <!-- 1. LISTE DES COMMERCES -->
+  <section id="stores-section" class="page-container">
+
+    <!-- Bannière visuelle optionnelle -->
+    <!-- Bannière Client -->
+    <div class="page-banner page-banner-hero page-banner-client">
+      <div class="hero-decoration">
+        <div class="floating-icon icon-1">🛒</div>
+        <div class="floating-icon icon-2">🚗</div>
+        <div class="floating-icon icon-3">🏪</div>
       </div>
-    </div>
-    <div class="hero-decoration">
-      <div class="floating-icon icon-1">🛒</div>
-      <div class="floating-icon icon-2">🚗</div>
-      <div class="floating-icon icon-3">🏪</div>
-    </div>
-  </section>
-
-  <section id="search-section" style="background: #d6d2d2; box-shadow: 0 4px 12px rgba(14, 13, 13, 0.05); padding: 1.5rem 0;">
-    <div class="container">
-      <div style="max-width:600px; margin:0 auto; position:relative;">
-        <input type="text" id="global-search" placeholder="🔍 Rechercher un produit ou un commerce..." oninput="handleSearch(this.value)" style="width:100%; padding:1rem 1.5rem; font-size:1rem; border:1px solid #e5e7eb; border-radius:50px; box-shadow:0 4px 12px rgba(0,0,0,0.05); outline:none;">
-        <div id="search-suggestions" style="position:absolute; top:110%; left:0; right:0; background:white; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.15); display:none; max-height:400px; overflow-y:auto; z-index:1000;"></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="stores-section" style="background:white;display:none">
-    <div class="container">
-      <h2 class="title">🏪 Nos Commerces</h2>
-      <div class="stores-grid" id="stores-grid"></div>
-    </div>
-  </section>
-
-  <section id="store-detail-section" style="background:#f5f1e8;display:none">
-    <div class="container" id="store-detail-content"></div>
-  </section>
-
-  <section id="client-orders-section" style="background:#f5f1e8;display:none">
-    <div class="container">
-      <h2 class="title">📦 Mes Commandes</h2>
-      <div id="client-orders-list"></div>
-    </div>
-  </section>
-
-  <section id="client-order-detail-section" style="background:#f5f1e8;display:none">
-    <div class="container" id="client-order-detail-content"></div>
-  </section>
-
-  <section id="cart-section" style="background:#f5f1e8;display:none">
-    <div class="container">
-      <h2 class="title">🛒 Votre Panier</h2>
-      <div class="cart-box">
-        <div id="delivery-address-display"></div>
-        <div id="delivery-fee-details"></div>
-        <div id="cart-items"><p style="text-align:center;color:#666;padding:2rem">Votre panier est vide</p></div>
-        <div style="margin-top:1.5rem;padding-top:1rem;border-top:2px solid #121212">
-          <div style="display:flex;justify-content:space-between;padding:0.4rem 0"><span>Sous-total</span><span id="subtotal">0.00 $</span></div>
-          <div style="display:flex;justify-content:space-between;padding:0.4rem 0;font-size:0.9rem;color:#666"><span>↳ Frais de base</span><span id="fee-base">7.00 $</span></div>
-          <div id="fee-distance-line" style="display:flex;justify-content:space-between;padding:0.4rem 0;font-size:0.9rem;color:#666"><span id="fee-distance-label">↳ Distance</span><span id="fee-distance">0.00 $</span></div>
-          <div style="display:flex;justify-content:space-between;padding:0.4rem 0;font-weight:bold;color:#121212;border-top:1px dashed #121212;margin-top:0.3rem;padding-top:0.6rem"><span>🚗 Livraison totale</span><span id="delivery-fee">7.00 $</span></div>
-          <div style="display:flex;justify-content:space-between;padding:0.4rem 0"><span>Taxes (TPS+TVQ)</span><span id="taxes">0.00 $</span></div>
-          <div style="display:flex;justify-content:space-between;padding:0.8rem 0;font-size:1.3rem;font-weight:bold;color:#121212;border-top:1px solid #eee;margin-top:0.5rem"><span>Total</span><span id="total">0.00 $</span></div>
-          <button class="btn" style="width:100%;margin-top:1rem" onclick="placeOrder()">💳 Commander</button>
+      <div class="page-banner-content">
+        <span class="hero-badge">🌲 100% Local & Rural</span>
+        <h1>Bonjour <span id="client-firstname">!</span> 👋</h1>
+        <p class="hero-subtitle">Vos essentiels livrés directement chez vous.<br>Soutenez les commerces de votre région.
+        </p>
+        <div class="hero-actions">
+          <button class="btn-primary-hero" onclick="showClientStores()">🛍️ Voir les commerces</button>
         </div>
       </div>
     </div>
+
+    <!-- Header contextuel -->
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">Commerces Partenaires</h1>
+        <p class="page-subtitle">Découvrez les meilleurs produits de votre région</p>
+      </div>
+      <div class="page-header-actions">
+        <input type="text" id="global-search" placeholder="🔍 Rechercher..."
+          style="padding: 0.5rem; border-radius: 6px; border: 1px solid var(--color-border);">
+      </div>
+    </header>
+
+    <main class="page-body">
+      <div id="stores-grid" class="content-grid"></div>
+    </main>
   </section>
 
-  <section id="client-profile-section" style="background:#f5f1e8;display:none">
-    <div class="container">
-      <h2 class="title">👤 Mon Profil</h2>
-      <div id="client-profile-content"></div>
-    </div>
+  <!-- 2. DÉTAIL COMMERCE -->
+  <section id="store-detail-section" class="page-container" style="display:none;">
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">Détail du Commerce</h1>
+      </div>
+      <div class="page-header-actions">
+        <button class="btn btn-outline" onclick="showClientStores()">← Retour</button>
+      </div>
+    </header>
+    <main class="page-body">
+      <div id="store-detail-content"></div>
+    </main>
   </section>
+
+  <!-- 3. PANIER -->
+  <section id="cart-section" class="page-container" style="display:none;">
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">Mon Panier</h1>
+        <p class="page-subtitle">Vérifiez vos articles avant de commander</p>
+      </div>
+      <div class="page-header-actions">
+        <button class="btn btn-outline" onclick="showClientStores()">Continuer mes achats</button>
+      </div>
+    </header>
+    <main class="page-body">
+      <div id="cart-items"></div>
+      <div id="delivery-fee-details" style="margin-top: 2rem;"></div>
+    </main>
+    <footer class="page-footer">
+      <div class="page-footer-info">
+        Sous-total: <strong id="subtotal">0.00 $</strong> | Livraison: <strong id="delivery-fee">0.00 $</strong> |
+        Taxes: <strong id="taxes">0.00 $</strong>
+      </div>
+      <div class="page-footer-actions">
+        <span style="font-size: 1.2rem; font-weight: bold; color: var(--color-primary);">Total: <span id="total">0.00
+            $</span></span>
+        <button class="btn btn-primary" onclick="placeOrder()">💳 Passer la commande</button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- 4. COMMANDES -->
+  <section id="client-orders-section" class="page-container" style="display:none;">
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">Mes Commandes</h1>
+        <p class="page-subtitle">Suivez l'état de vos livraisons</p>
+      </div>
+    </header>
+    <main class="page-body">
+      <div id="client-orders-list"></div>
+    </main>
+  </section>
+
+  <!-- 5. DÉTAIL COMMANDE -->
+  <section id="client-order-detail-section" class="page-container" style="display:none;">
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">Détail de la Commande</h1>
+      </div>
+    </header>
+    <main class="page-body">
+      <div id="client-order-detail-content"></div>
+    </main>
+  </section>
+
+  <!-- 6. Profil -->
+  <section id="client-profile-section" class="page-container" style="display:none;">
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">Mon Profil</h1>
+      </div>
+    </header>
+    <main class="page-body">
+      <div id="client-profile-content"></div>
+    </main>
+  </section>
+
 </div>

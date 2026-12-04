@@ -1,0 +1,142 @@
+/* ==========================================
+   👤 STYLES CLIENT
+   ========================================== */
+
+/* Panier collant */
+.sticky-cart-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--color-white);
+  padding: var(--space-md) var(--space-lg);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 100; /* ✅ Inférieur au dropdown (999999) */
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+  animation: slideUpBar 0.3s ease;
+}
+
+.cart-summary {
+  display: flex;
+  flex-direction: column;
+}
+
+.cart-count {
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+}
+
+.cart-total {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-primary);
+}
+
+/* Adresse de livraison */
+.delivery-address-box {
+  background: var(--color-bg);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  margin: var(--space-md) 0;
+}
+
+.delivery-address-box h4 {
+  color: var(--color-primary);
+  margin-bottom: var(--space-sm);
+}
+
+.delivery-fee-breakdown {
+  background: #fff3cd;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  margin: var(--space-md) 0;
+  font-size: var(--font-size-base);
+}
+
+.delivery-fee-breakdown h4 {
+  color: var(--color-primary);
+  margin-bottom: var(--space-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.delivery-fee-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.3rem 0;
+  border-bottom: 1px dashed var(--color-accent);
+}
+
+.delivery-fee-line:last-child {
+  border-bottom: none;
+}
+
+.delivery-fee-total {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  margin-top: var(--space-sm);
+  border-top: 2px solid var(--color-accent);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  font-size: var(--font-size-lg);
+}
+
+.info-box {
+  background: #e0f2fe;
+  border-left: 4px solid #0284c7;
+  padding: 0.8rem var(--space-md);
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-md);
+  font-size: var(--font-size-base);
+  color: #0c4a6e;
+}
+
+/* Grille de produits */
+.products-grid,
+#products-grid-detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-lg);
+}
+
+#products-grid-detail {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  padding: var(--space-md) 0;
+  padding-bottom: 5rem;
+}
+
+.no-products {
+  text-align: center;
+  padding: var(--space-3xl);
+  color: var(--color-text-secondary);
+  grid-column: 1 / -1;
+}
+
+/* Bouton modifier profil */
+button[onclick="openEditProfileModal()"] {
+  transition: all var(--transition-bounce);
+  position: relative;
+  overflow: hidden;
+}
+
+button[onclick="openEditProfileModal()"]:hover {
+  background: var(--color-primary);
+  color: var(--color-white);
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px rgba(10, 25, 41, 0.3);
+}
+
+button[onclick="openEditProfileModal()"]:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 5px rgba(10, 25, 41, 0.2);
+}
