@@ -3,80 +3,41 @@
    ========================================== */
 
 /* 1. Design System & Base */
-@import url('system/tokens.css?v=5');
-@import url('system/reset.css?v=5');
-@import url('system/typography.css?v=5');
-@import url('system/layout.css?v=5');
+@import url('system/tokens.css?v=7');
+@import url('system/reset.css?v=7');
+@import url('system/typography.css?v=7');
+@import url('system/layout.css?v=7');
 
 /* 2. Composants UI */
-@import url('components/buttons.css?v=5');
-@import url('components/badges.css?v=5');
-@import url('components/cards.css?v=5');
-@import url('components/forms.css?v=5');
-@import url('components/tables.css?v=5');
-@import url('components/navigation.css?v=5');
-@import url('components/modals.css?v=5');
-@import url('components/loader.css?v=5');
-@import url('components/toast.css?v=5');
-@import url('components/animations.css?v=5');
+@import url('components/buttons.css?v=7');
+@import url('components/badges.css?v=7');
+@import url('components/cards.css?v=7');
+@import url('components/forms.css?v=7');
+@import url('components/tables.css?v=7');
+@import url('components/navigation.css?v=7');
+@import url('components/modals.css?v=7');
+@import url('components/loader.css?v=7');
+@import url('components/toast.css?v=7');
+@import url('components/animations.css?v=7');
+@import url('components/cart-feedback.css?v=7');
 
 /* 3. Sections */
-@import url('sections/header.css?v=5');
-@import url('sections/footer.css?v=5');
-@import url('sections/notifications.css?v=5');
-@import url('sections/wallet.css?v=5');
-@import url('sections/landing.css?v=5');
+@import url('sections/header.css?v=7');
+@import url('sections/footer.css?v=7');
+@import url('sections/notifications.css?v=7');
+@import url('sections/wallet.css?v=7');
+@import url('sections/landing.css?v=7');
+@import url('sections/user-menu.css?v=7');
 
 /* 4. Pages par rôle */
-@import url('pages/client.css?v=5');
-@import url('pages/store.css?v=5');
-@import url('pages/driver.css?v=5');
-@import url('pages/admin.css?v=5');
+@import url('pages/client.css?v=7');
+@import url('pages/store.css?v=7');
+@import url('pages/driver.css?v=7');
+@import url('pages/admin.css?v=7');
 
 /* 5. Fonctionnalités */
-@import url('features/tracking.css?v=5');
-@import url('features/map.css?v=5');
+@import url('features/tracking.css?v=7');
+@import url('features/map.css?v=7');
 
 /* 6. Responsive */
-@import url('responsive.css?v=5');/* ==========================================
-   🎨 RURALGO — STYLES.CSS PRINCIPAL
-   ========================================== */
-
-/* 1. Design System & Base */
-@import url('system/tokens.css?v=6');
-@import url('system/reset.css?v=6');
-@import url('system/typography.css?v=6');
-@import url('system/layout.css?v=6');
-
-/* 2. Composants UI */
-@import url('components/buttons.css?v=6');
-@import url('components/badges.css?v=6');
-@import url('components/cards.css?v=6');
-@import url('components/forms.css?v=6');
-@import url('components/tables.css?v=6');
-@import url('components/navigation.css?v=6');
-@import url('components/modals.css?v=6');
-@import url('components/loader.css?v=6');
-@import url('components/toast.css?v=6');
-@import url('components/animations.css?v=6');
-
-/* 3. Sections */
-@import url('sections/header.css?v=6');
-@import url('sections/footer.css?v=6');
-@import url('sections/notifications.css?v=6');
-@import url('sections/wallet.css?v=6');
-@import url('sections/landing.css?v=6');
-@import url('sections/user-menu.css?v=6');
-
-/* 4. Pages par rôle */
-@import url('pages/client.css?v=6');
-@import url('pages/store.css?v=6');
-@import url('pages/driver.css?v=6');
-@import url('pages/admin.css?v=6');
-
-/* 5. Fonctionnalités */
-@import url('features/tracking.css?v=6');
-@import url('features/map.css?v=6');
-
-/* 6. Responsive */
-@import url('responsive.css?v=6');
+@import url('responsive.css?v=7');
