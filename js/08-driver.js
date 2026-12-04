@@ -490,18 +490,7 @@ window.deliverDriverOrder = async function(orderId) {
   try {
     showToast('⏳ Livraison en cours...');
 
-    const { error } = await supabaseClient
-      .from('orders')
-      .update({
-        status: 'delivered',
-        delivered_at: new Date().toISOString(),
-        status_history: [{ 
-          status: 'delivered', 
-          time: new Date().toISOString(), 
-          note: 'Livrée au client' 
-        }]
-      })
-      .eq('id', orderId);
+    await window.updateOrderStatus(orderId, 'delivered', 'Livrée au client');
 
     if (error) throw error;
 

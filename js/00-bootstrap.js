@@ -157,7 +157,7 @@
     "js/08-driver.js", "js/09-admin.js", "js/10-payment.js",
     "js/11-one-store.js", "js/12-init.js", "js/13-commerce-router.js",
     "js/14-commerce-public.js", "js/15-client-order-cards.js",
-    "js/16-commerce-dashboard-orders.js", "js/17-session-restore.js"
+    "js/16-commerce-dashboard-orders.js", "js/17-session-restore.js","js/18-orders.js"
   ];
 
   function getLoader() { return document.getElementById("page-loader"); }
@@ -277,18 +277,18 @@
   /**
  * Applique les styles fixed au header immédiatement après injection
  */
-function applyHeaderFixedStyles() {
-  const header = document.querySelector('header');
-  if (!header) {
-    console.warn('⚠️ [BOOTSTRAP] Header non trouvé, retry...');
-    setTimeout(applyHeaderFixedStyles, 100);
-    return;
-  }
+  function applyHeaderFixedStyles() {
+    const header = document.querySelector('header');
+    if (!header) {
+      console.warn('⚠️ [BOOTSTRAP] Header non trouvé, retry...');
+      setTimeout(applyHeaderFixedStyles, 100);
+      return;
+    }
 
-  console.log('✅ [BOOTSTRAP] Application des styles fixed au header');
+    console.log('✅ [BOOTSTRAP] Application des styles fixed au header');
 
-  // Forcer les styles
-  header.style.cssText = `
+    // Forcer les styles
+    header.style.cssText = `
     position: fixed !important;
     top: 0 !important;
     left: 0 !important;
@@ -298,17 +298,17 @@ function applyHeaderFixedStyles() {
     overflow: visible !important;
   `;
 
-  // Appliquer le padding au body
-  document.body.style.paddingTop = '85px';
-  document.body.classList.add('app-ready');
+    // Appliquer le padding au body
+    document.body.style.paddingTop = '85px';
+    document.body.classList.add('app-ready');
 
-  // Forcer app-content
-  const appContent = document.getElementById('app-content');
-  if (appContent) {
-    appContent.style.height = 'auto';
-    appContent.style.overflow = 'visible';
+    // Forcer app-content
+    const appContent = document.getElementById('app-content');
+    if (appContent) {
+      appContent.style.height = 'auto';
+      appContent.style.overflow = 'visible';
+    }
   }
-}
 
   function initializeDefaultState() {
     console.log('🎯 [BOOTSTRAP] Initialisation de l\'état par défaut...');
