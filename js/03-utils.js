@@ -490,3 +490,5 @@ function switchView(viewId) {
   hideAllViews();
   showView(viewId);
 }
+
+

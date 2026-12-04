@@ -394,3 +394,28 @@ window.addEventListener('scroll', () => {
 
   console.log('✅ [HEADER] Styles fixed appliqués');
 })();
+
+
+  // ==========================================
+  // 🎯 ACTIVE STATE NAVIGATION
+  // ==========================================
+  /**
+   * Met en surbrillance l'élément de menu actif dans le header
+   * @param {string} navId - ID du nav (nav-client, nav-store, nav-driver, nav-admin)
+   * @param {number} index - Index du lien à activer (0-based)
+   */
+  window.setActiveNavItem = function(navId, index) {
+    // Retirer active de tous les liens de tous les navs
+    document.querySelectorAll('.nav-menus nav ul li a').forEach(a => {
+      a.classList.remove('active');
+    });
+
+    // Activer le lien cible
+    const nav = document.getElementById(navId);
+    if (nav) {
+      const links = nav.querySelectorAll('ul li a');
+      if (links[index]) {
+        links[index].classList.add('active');
+      }
+    }
+  };
