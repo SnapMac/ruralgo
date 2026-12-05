@@ -218,7 +218,18 @@
     }
     window.switchView('view-landing');
   };
-
+window.showConditions = function () {
+  document.querySelectorAll('.view').forEach(v => {
+    v.style.display = 'none';
+    v.classList.remove('active');
+  });
+  const view = document.getElementById('view-conditions');
+  if (view) {
+    view.style.display = 'block';
+    view.classList.add('active');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
   // ==========================================
   // 🚀 BOOTSTRAP
   // ==========================================
@@ -243,7 +254,9 @@
     { id: 'store-public', url: 'pages/commerce/public.html', position: 'beforeend' },
     { id: 'admin-view', url: 'pages/admin/admin.html', position: 'beforeend' },
     { id: 'modals', url: 'pages/shared/modals.html', position: 'beforeend' },
-    { id: 'footer', url: 'pages/shared/footer.html', position: 'beforeend' }
+    { id: 'conditions', url: 'pages/public/conditions.html', position: 'beforeend' },
+        { id: 'footer', url: 'pages/shared/footer.html', position: 'beforeend' },
+
   ];
 
   const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -259,7 +272,7 @@
     'js/18-orders.js', 'js/19-cart.js'
   ];
 
-  
+
   function getLoader() { return document.getElementById('page-loader'); }
 
   function setLoaderStatus(message, isError = false) {

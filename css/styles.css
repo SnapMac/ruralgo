@@ -34,6 +34,7 @@
 @import url('pages/store.css?v=7');
 @import url('pages/driver.css?v=7');
 @import url('pages/admin.css?v=7');
+@import url('pages/legal.css?v=10');
 
 /* 5. Fonctionnalités */
 @import url('features/tracking.css?v=7');
