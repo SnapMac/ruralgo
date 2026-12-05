@@ -257,6 +257,7 @@ window.showPrivacy = function () {
      }
      window.scrollTo({ top: 0, behavior: 'smooth' });
    };
+
    window.showTarifs = function () {
      document.querySelectorAll('.view').forEach(v => {
        v.style.display = 'none';
@@ -308,18 +309,32 @@ window.showPrivacy = function () {
      window.scrollTo({ top: 0, behavior: 'smooth' });
    };
 
-window.showCommentCaMarche = function () {
-  document.querySelectorAll('.view').forEach(v => {
-    v.style.display = 'none';
-    v.classList.remove('active');
-  });
-  const view = document.getElementById('view-comment-ca-marche');
-  if (view) {
-    view.style.display = 'block';
-    view.classList.add('active');
-  }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-};
+      window.showAvantages = function () {
+     document.querySelectorAll('.view').forEach(v => {
+       v.style.display = 'none';
+       v.classList.remove('active');
+     });
+     const view = document.getElementById('view-avantages');
+     if (view) {
+       view.style.display = 'block';
+       view.classList.add('active');
+     }
+     window.scrollTo({ top: 0, behavior: 'smooth' });
+   };
+
+   window.showZoneDesservie = function () {
+     document.querySelectorAll('.view').forEach(v => {
+       v.style.display = 'none';
+       v.classList.remove('active');
+     });
+     const view = document.getElementById('view-zone-desservie');
+     if (view) {
+       view.style.display = 'block';
+       view.classList.add('active');
+     }
+     window.scrollTo({ top: 0, behavior: 'smooth' });
+   };
+
    window.showDocumentation = function () {
   document.querySelectorAll('.view').forEach(v => {
     v.style.display = 'none';
@@ -365,6 +380,8 @@ window.showCommentCaMarche = function () {
    { id: 'devenir-partenaire', url: 'pages/public/devenir-partenaire.html', position: 'beforeend' },
    { id: 'forfaits-commerces', url: 'pages/public/forfaits-commerces.html', position: 'beforeend' },
    { id: 'comment-ca-marche', url: 'pages/public/comment-ca-marche.html', position: 'beforeend' },
+      { id: 'avantages', url: 'pages/public/avantages.html', position: 'beforeend' },
+      { id: 'zone-desservie', url: 'pages/public/zone-desservie.html', position: 'beforeend' },
       { id: 'footer', url: 'pages/shared/footer.html', position: 'beforeend' }
   ];
 
