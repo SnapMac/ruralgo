@@ -257,6 +257,32 @@ window.showPrivacy = function () {
      }
      window.scrollTo({ top: 0, behavior: 'smooth' });
    };
+   window.showTarifs = function () {
+     document.querySelectorAll('.view').forEach(v => {
+       v.style.display = 'none';
+       v.classList.remove('active');
+     });
+     const view = document.getElementById('view-tarifs');
+     if (view) {
+       view.style.display = 'block';
+       view.classList.add('active');
+     }
+     window.scrollTo({ top: 0, behavior: 'smooth' });
+   };
+
+   window.showDocumentation = function () {
+  document.querySelectorAll('.view').forEach(v => {
+    v.style.display = 'none';
+    v.classList.remove('active');
+  });
+  const view = document.getElementById('view-documentation');
+  if (view) {
+    view.style.display = 'block';
+    view.classList.add('active');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
   // ==========================================
   // 🚀 BOOTSTRAP
   // ==========================================
@@ -284,6 +310,8 @@ window.showPrivacy = function () {
     { id: 'conditions', url: 'pages/public/conditions.html', position: 'beforeend' },
     { id: 'confidentialite', url: 'pages/public/confidentialite.html', position: 'beforeend' },
     { id: 'support', url: 'pages/public/support.html', position: 'beforeend' },
+    { id: 'documentation', url: 'pages/public/documentation.html', position: 'beforeend' },
+    { id: 'tarifs', url: 'pages/public/tarifs.html', position: 'beforeend' },
         { id: 'footer', url: 'pages/shared/footer.html', position: 'beforeend' },
 
   ];
