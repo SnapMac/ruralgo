@@ -259,6 +259,7 @@
     'js/18-orders.js', 'js/19-cart.js'
   ];
 
+  
   function getLoader() { return document.getElementById('page-loader'); }
 
   function setLoaderStatus(message, isError = false) {
