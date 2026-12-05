@@ -147,3 +147,139 @@
     text-align: left;
   }
 }
+/* ==========================================
+   🛠️ SUPPORT - RURALGO
+   ========================================== */
+
+.support-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-2xl);
+}
+
+.support-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.4rem;
+  padding: var(--space-lg) var(--space-md);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  text-decoration: none;
+  color: var(--color-text);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.support-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-md);
+}
+
+.support-card-icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.support-card-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+}
+
+.support-card-text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.support-card-urgent {
+  background: rgba(220, 38, 38, 0.06);
+  border-color: rgba(220, 38, 38, 0.3);
+}
+
+.support-card-urgent:hover {
+  border-color: #dc2626;
+}
+
+.support-card-urgent .support-card-title {
+  color: #dc2626;
+}
+
+/* FAQ accordéon */
+.support-faq {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0;
+  margin-bottom: var(--space-sm);
+  overflow: hidden;
+  transition: border-color var(--transition-fast);
+}
+
+.support-faq[open] {
+  border-color: var(--color-accent);
+}
+
+.support-faq summary {
+  cursor: pointer;
+  padding: var(--space-md) var(--space-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+  font-size: var(--font-size-base);
+  list-style: none;
+  position: relative;
+  padding-right: 2.5rem;
+  user-select: none;
+  transition: background var(--transition-fast);
+}
+
+.support-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.support-faq summary::after {
+  content: "+";
+  position: absolute;
+  right: var(--space-lg);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-accent);
+  transition: transform var(--transition-fast);
+}
+
+.support-faq[open] summary::after {
+  content: "−";
+}
+
+.support-faq summary:hover {
+  background: rgba(245, 166, 35, 0.06);
+}
+
+.support-faq p {
+  padding: 0 var(--space-lg) var(--space-md);
+  margin: 0;
+  color: var(--color-text);
+  line-height: 1.7;
+  font-size: var(--font-size-base);
+}
+
+.support-faq a {
+  color: var(--color-accent-dark);
+  text-decoration: none;
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (max-width: 768px) {
+  .support-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}

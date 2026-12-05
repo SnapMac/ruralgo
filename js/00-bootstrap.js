@@ -218,6 +218,7 @@
     }
     window.switchView('view-landing');
   };
+
 window.showConditions = function () {
   document.querySelectorAll('.view').forEach(v => {
     v.style.display = 'none';
@@ -230,6 +231,32 @@ window.showConditions = function () {
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
+
+window.showPrivacy = function () {
+  document.querySelectorAll('.view').forEach(v => {
+    v.style.display = 'none';
+    v.classList.remove('active');
+  });
+
+  const view = document.getElementById('view-confidentialite');
+  if (view) {
+    view.style.display = 'block';
+    view.classList.add('active');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+   window.showSupport = function () {
+     document.querySelectorAll('.view').forEach(v => {
+       v.style.display = 'none';
+       v.classList.remove('active');
+     });
+     const view = document.getElementById('view-support');
+     if (view) {
+       view.style.display = 'block';
+       view.classList.add('active');
+     }
+     window.scrollTo({ top: 0, behavior: 'smooth' });
+   };
   // ==========================================
   // 🚀 BOOTSTRAP
   // ==========================================
@@ -255,6 +282,8 @@ window.showConditions = function () {
     { id: 'admin-view', url: 'pages/admin/admin.html', position: 'beforeend' },
     { id: 'modals', url: 'pages/shared/modals.html', position: 'beforeend' },
     { id: 'conditions', url: 'pages/public/conditions.html', position: 'beforeend' },
+    { id: 'confidentialite', url: 'pages/public/confidentialite.html', position: 'beforeend' },
+    { id: 'support', url: 'pages/public/support.html', position: 'beforeend' },
         { id: 'footer', url: 'pages/shared/footer.html', position: 'beforeend' },
 
   ];
