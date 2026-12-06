@@ -219,6 +219,135 @@
     window.switchView('view-landing');
   };
 
+window.showConditions = function () {
+  document.querySelectorAll('.view').forEach(v => {
+    v.style.display = 'none';
+    v.classList.remove('active');
+  });
+  const view = document.getElementById('view-conditions');
+  if (view) {
+    view.style.display = 'block';
+    view.classList.add('active');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+window.showPrivacy = function () {
+  document.querySelectorAll('.view').forEach(v => {
+    v.style.display = 'none';
+    v.classList.remove('active');
+  });
+
+  const view = document.getElementById('view-confidentialite');
+  if (view) {
+    view.style.display = 'block';
+    view.classList.add('active');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+   window.showSupport = function () {
+     document.querySelectorAll('.view').forEach(v => {
+       v.style.display = 'none';
+       v.classList.remove('active');
+     });
+     const view = document.getElementById('view-support');
+     if (view) {
+       view.style.display = 'block';
+       view.classList.add('active');
+     }
+     window.scrollTo({ top: 0, behavior: 'smooth' });
+   };
+
+   window.showTarifs = function () {
+     document.querySelectorAll('.view').forEach(v => {
+       v.style.display = 'none';
+       v.classList.remove('active');
+     });
+     const view = document.getElementById('view-tarifs');
+     if (view) {
+       view.style.display = 'block';
+       view.classList.add('active');
+     }
+     window.scrollTo({ top: 0, behavior: 'smooth' });
+   };
+      window.showForfaitsCommerces = function () {
+     document.querySelectorAll('.view').forEach(v => {
+       v.style.display = 'none';
+       v.classList.remove('active');
+     });
+     const view = document.getElementById('view-forfaits-commerces');
+     if (view) {
+       view.style.display = 'block';
+       view.classList.add('active');
+     }
+     window.scrollTo({ top: 0, behavior: 'smooth' });
+   };
+   window.showDevenirPartenaire = function () {
+     document.querySelectorAll('.view').forEach(v => {
+       v.style.display = 'none';
+       v.classList.remove('active');
+     });
+     const view = document.getElementById('view-devenir-partenaire');
+     if (view) {
+       view.style.display = 'block';
+       view.classList.add('active');
+     }
+     window.scrollTo({ top: 0, behavior: 'smooth' });
+   };
+
+
+   window.showCommentCaMarche = function () {
+     document.querySelectorAll('.view').forEach(v => {
+       v.style.display = 'none';
+       v.classList.remove('active');
+     });
+     const view = document.getElementById('view-comment-ca-marche');
+     if (view) {
+       view.style.display = 'block';
+       view.classList.add('active');
+     }
+     window.scrollTo({ top: 0, behavior: 'smooth' });
+   };
+
+      window.showAvantages = function () {
+     document.querySelectorAll('.view').forEach(v => {
+       v.style.display = 'none';
+       v.classList.remove('active');
+     });
+     const view = document.getElementById('view-avantages');
+     if (view) {
+       view.style.display = 'block';
+       view.classList.add('active');
+     }
+     window.scrollTo({ top: 0, behavior: 'smooth' });
+   };
+
+   window.showZoneDesservie = function () {
+     document.querySelectorAll('.view').forEach(v => {
+       v.style.display = 'none';
+       v.classList.remove('active');
+     });
+     const view = document.getElementById('view-zone-desservie');
+     if (view) {
+       view.style.display = 'block';
+       view.classList.add('active');
+     }
+     window.scrollTo({ top: 0, behavior: 'smooth' });
+   };
+
+   window.showDocumentation = function () {
+  document.querySelectorAll('.view').forEach(v => {
+    v.style.display = 'none';
+    v.classList.remove('active');
+  });
+  const view = document.getElementById('view-documentation');
+  if (view) {
+    view.style.display = 'block';
+    view.classList.add('active');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
   // ==========================================
   // 🚀 BOOTSTRAP
   // ==========================================
@@ -243,7 +372,17 @@
     { id: 'store-public', url: 'pages/commerce/public.html', position: 'beforeend' },
     { id: 'admin-view', url: 'pages/admin/admin.html', position: 'beforeend' },
     { id: 'modals', url: 'pages/shared/modals.html', position: 'beforeend' },
-    { id: 'footer', url: 'pages/shared/footer.html', position: 'beforeend' }
+    { id: 'conditions', url: 'pages/public/conditions.html', position: 'beforeend' },
+    { id: 'confidentialite', url: 'pages/public/confidentialite.html', position: 'beforeend' },
+    { id: 'support', url: 'pages/public/support.html', position: 'beforeend' },
+    { id: 'documentation', url: 'pages/public/documentation.html', position: 'beforeend' },
+    { id: 'tarifs', url: 'pages/public/tarifs.html', position: 'beforeend' },
+   { id: 'devenir-partenaire', url: 'pages/public/devenir-partenaire.html', position: 'beforeend' },
+   { id: 'forfaits-commerces', url: 'pages/public/forfaits-commerces.html', position: 'beforeend' },
+   { id: 'comment-ca-marche', url: 'pages/public/comment-ca-marche.html', position: 'beforeend' },
+      { id: 'avantages', url: 'pages/public/avantages.html', position: 'beforeend' },
+      { id: 'zone-desservie', url: 'pages/public/zone-desservie.html', position: 'beforeend' },
+      { id: 'footer', url: 'pages/shared/footer.html', position: 'beforeend' }
   ];
 
   const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -259,7 +398,7 @@
     'js/18-orders.js', 'js/19-cart.js'
   ];
 
-  
+
   function getLoader() { return document.getElementById('page-loader'); }
 
   function setLoaderStatus(message, isError = false) {
