@@ -131,7 +131,7 @@ function initDeliveryMap() {
 
 function buildDeliveryMap(container) {
   const MANIWAKI = [46.2833, -75.9833];
-  const KAZABAZUA = [46.3833, -75.7333];
+  const Aumond = [46.3833, -75.7333];
   const RADIUS_KM = 40;
   
   const map = L.map(container, {
@@ -170,7 +170,7 @@ function buildDeliveryMap(container) {
   }).addTo(map);
   
   // Ligne pointillée
-  L.polyline([MANIWAKI, KAZABAZUA], {
+  L.polyline([MANIWAKI, Aumond], {
     color: '#1f2937',
     weight: 2,
     dashArray: '6, 4',
@@ -198,11 +198,11 @@ function buildDeliveryMap(container) {
     .addTo(map)
     .bindPopup('<strong>Maniwaki</strong><br>Centre de livraison RuralGo');
   
-  // Marqueur Kazabazua
-  const kazabazuaIcon = L.divIcon({
-    className: 'custom-marker kazabazua-marker',
+  // Marqueur Aumond
+  const AumondIcon = L.divIcon({
+    className: 'custom-marker Aumond-marker',
     html: `
-      <div class="kazabazua-pin">
+      <div class="Aumond-pin">
         <svg viewBox="0 0 16 16" width="16" height="16">
           <circle cx="8" cy="8" r="6" fill="#1f2937"/>
           <circle cx="8" cy="8" r="3" fill="#ffffff"/>
@@ -213,11 +213,11 @@ function buildDeliveryMap(container) {
     iconAnchor: [8, 8]
   });
   
-  L.marker(KAZABAZUA, { icon: kazabazuaIcon })
+  L.marker(Aumond, { icon: AumondIcon })
     .addTo(map)
-    .bindPopup('<strong>Kazabazua</strong><br>Ville desservie');
+    .bindPopup('<strong>Aumond</strong><br>Ville desservie');
   
-  const bounds = L.latLngBounds([MANIWAKI, KAZABAZUA]);
+  const bounds = L.latLngBounds([MANIWAKI, Aumond]);
   map.fitBounds(bounds, { padding: [60, 60], maxZoom: 10 });
   
   deliveryMapInitialized = true;
