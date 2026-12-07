@@ -21,23 +21,26 @@ jobs:
             // Vérifier les sections clés du template
             const hasDescription = body.includes('## 📋 Description') || body.includes('## Description');
             const hasChecklist = body.includes('## ✅ Checklist') || body.includes('- [ ]');
-            const hasType = body.includes('## 🎯 Type de changement') || body.includes('- [ ] 🐛 Bug fix');
+            const hasType = body.includes('## 🎯 Type de changement');
             
             if (!hasDescription || !hasChecklist || !hasType) {
-              const comment = `## ⚠️ Template PR Incomplet
-              
-Bonjour @${pr.user.login} ! 👋
-
-Votre PR ne semble pas suivre le template recommandé. Pour faciliter la review, merci d'ajouter :
-
-- [ ] **Description** des changements
-- [ ] **Type de changement** (bug fix, feature, etc.)
-- [ ] **Checklist** de vérification
-- [ ] **Tests** effectués
-
-📝 **Template disponible** : Voir le fichier \`.github/PULL_REQUEST_TEMPLATE.md\`
-
-Vous pouvez éditer votre PR pour ajouter ces informations. Merci ! 🙏`;
+              // Utiliser un tableau pour éviter les problèmes d'indentation YAML
+              const comment = [
+                "## ⚠️ Template PR Incomplet",
+                "",
+                `Bonjour @${pr.user.login} ! 👋`,
+                "",
+                "Votre PR ne semble pas suivre le template recommandé. Pour faciliter la review, merci d'ajouter :",
+                "",
+                "- [ ] **Description** des changements",
+                "- [ ] **Type de changement** (bug fix, feature, etc.)",
+                "- [ ] **Checklist** de vérification",
+                "- [ ] **Tests** effectués",
+                "",
+                "📝 **Template disponible** : Voir le fichier `.github/PULL_REQUEST_TEMPLATE.md`",
+                "",
+                "Vous pouvez éditer votre PR pour ajouter ces informations. Merci ! 🙏"
+              ].join('\n');
 
               await github.rest.issues.createComment({
                 owner: context.repo.owner,
