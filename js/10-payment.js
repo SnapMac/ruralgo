@@ -1468,6 +1468,35 @@ Object.assign(window, {
   initPaymentModule
 });
 
+
+/**
+ * Wrapper sécurisé pour openDepositModal
+ * Gère le cas où le module n'est pas encore chargé
+ */
+function handleRechargeClick() {
+  if (typeof openDepositModal === 'function') {
+    openDepositModal();
+  } else {
+    console.warn("⚠️ [PAYMENT] openDepositModal pas encore disponible, retry...");
+    
+    // Retry après 500ms
+    setTimeout(() => {
+      if (typeof openDepositModal === 'function') {
+        openDepositModal();
+      } else {
+        if (typeof showToast === 'function') {
+          showToast('⚠️ Module paiement non disponible. Rechargez la page.');
+        } else {
+          alert('Module paiement non disponible. Rechargez la page.');
+        }
+      }
+    }, 500);
+  }
+}
+
+// Exposer immédiatement
+window.handleRechargeClick = handleRechargeClick;
+
 console.log("✅ [10-payment.js] Toutes les fonctions exposées globalement");
 
 // ==========================================
