@@ -7,6 +7,26 @@
 console.log("🔄 [10-payment.js] Chargement des paiements et initialisation...");
 
 // ==========================================
+// 🌐 EXPOSITION GLOBALE IMMÉDIATE
+// ==========================================
+// Ces stubs garantissent que les fonctions existent
+// même si le fichier n'est pas encore complètement chargé
+
+window.openDepositModal = window.openDepositModal || function() {
+  console.warn("⏳ [PAYMENT] Module en cours de chargement...");
+  if (typeof showToast === 'function') {
+    showToast('⏳ Chargement du module paiement...');
+  }
+};
+
+window.confirmDeposit = window.confirmDeposit || function() {
+  console.warn("⏳ [PAYMENT] Module en cours de chargement...");
+};
+
+window.closeDepositModal = window.closeDepositModal || function() {};
+window.setDepositAmount = window.setDepositAmount || function() {};
+
+// ==========================================
 // 💰 WALLET - AFFICHAGE DU SOLDE
 // ==========================================
 
@@ -1418,30 +1438,37 @@ document.addEventListener('click', function (e) {
 });
 
 // ==========================================
-// 🌐 EXPOSITION GLOBALE
+// 🌐 EXPOSITION GLOBALE DÉFINITIVE
 // ==========================================
-window.updateWalletDisplay = updateWalletDisplay;
-window.forceRefreshWallet = forceRefreshWallet;
-window.showWalletBalance = showWalletBalance;
-window.getWalletBalance = getWalletBalance;
-window.deductFunds = deductFunds;
-window.addFunds = addFunds;
-window.processRefund = processRefund;
-window.openDepositModal = openDepositModal;
-window.closeDepositModal = closeDepositModal;
-window.setDepositAmount = setDepositAmount;
-window.confirmDeposit = confirmDeposit;
-window.checkPaymentSuccess = checkPaymentSuccess;
-window.processPendingRecharge = processPendingRecharge;
-window.handleWalletRechargeDirect = handleWalletRechargeDirect;
-window.handleWalletRechargeReturn = handleWalletRechargeReturn;
-window.handleOrderPaymentReturn = handleOrderPaymentReturn;
-window.showRuralGoThankYouPage = showRuralGoThankYouPage;
-window.forceCreditAndRefresh = forceCreditAndRefresh;
-window.manualRefreshBalance = manualRefreshBalance;
-window.goToStoresAfterThankYou = goToStoresAfterThankYou;
-window.goHomeAfterThankYou = goHomeAfterThankYou;
-window.initPaymentModule = initPaymentModule;
+// Remplace les stubs par les vraies fonctions
+
+Object.assign(window, {
+  openDepositModal,
+  confirmDeposit,
+  closeDepositModal,
+  setDepositAmount,
+  updateWalletDisplay,
+  forceRefreshWallet,
+  showWalletBalance,
+  getWalletBalance,
+  deductFunds,
+  addFunds,
+  processRefund,
+  checkPaymentSuccess,
+  processPendingRecharge,
+  autoCreditWallet,
+  handleWalletRechargeDirect,
+  handleWalletRechargeReturn,
+  handleOrderPaymentReturn,
+  showRuralGoThankYouPage,
+  forceCreditAndRefresh,
+  manualRefreshBalance,
+  goToStoresAfterThankYou,
+  goHomeAfterThankYou,
+  initPaymentModule
+});
+
+console.log("✅ [10-payment.js] Toutes les fonctions exposées globalement");
 
 // ==========================================
 // ✅ FIN DU CHARGEMENT
