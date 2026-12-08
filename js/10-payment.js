@@ -1497,28 +1497,6 @@ function handleRechargeClick() {
 // Exposer immédiatement
 window.handleRechargeClick = handleRechargeClick;
 
-
-// ==========================================
-// 🎯 ENREGISTREMENT FINAL
-// ==========================================
-if (typeof window.registerAction === 'function') {
-  window.registerAction('openDepositModal', openDepositModal);
-  window.registerAction('showWalletBalance', showWalletBalance);
-  window.registerAction('forceRefreshWallet', forceRefreshWallet);
-  window.registerAction('confirmDeposit', confirmDeposit);
-  window.registerAction('closeDepositModal', closeDepositModal);
-  window.registerAction('setDepositAmount', setDepositAmount);
-  window.registerAction('updateWalletDisplay', updateWalletDisplay);
-  window.registerAction('checkPaymentSuccess', checkPaymentSuccess);
-  window.registerAction('processPendingRecharge', processPendingRecharge);
-  window.registerAction('autoCreditWallet', autoCreditWallet);
-  window.registerAction('showRuralGoThankYouPage', showRuralGoThankYouPage);
-  window.registerAction('forceCreditAndRefresh', forceCreditAndRefresh);
-  window.registerAction('goToStoresAfterThankYou', goToStoresAfterThankYou);
-  window.registerAction('goHomeAfterThankYou', goHomeAfterThankYou);
-  console.log("✅ [PAYMENT] Actions enregistrées dans le dispatcher");
-}
-
 console.log("✅ [10-payment.js] Toutes les fonctions exposées globalement");
 
 // ==========================================
