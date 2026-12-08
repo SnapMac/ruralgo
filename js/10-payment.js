@@ -972,7 +972,7 @@ async function handleWalletRechargeReturn(sessionId) {
 // 🎉 PAGE DE REMERCIEMENT
 // ==========================================
 
-let isThankYouPageActive = false;
+//let isThankYouPageActive = false;
 
 function showRuralGoThankYouPage() {
   console.log('🎉 [THANKYOU] Page de remerciement affichée');
