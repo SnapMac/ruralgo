@@ -1154,134 +1154,6 @@ function goHomeAfterThankYou() {
   window.location.href = '/';
 }
 
-// ==========================================
-// 🔄 CHARGEMENT DEPUIS SUPABASE
-// ==========================================
-async function load() {
-  try {
-    console.log("🔄 [LOAD] Chargement des données...");
-    
-    const [storesRes, catsRes, prodsRes, clientsRes, driversRes, ordersRes, settingsRes] = await Promise.all([
-      supabaseClient.from('stores').select('*'),
-      supabaseClient.from('categories').select('*'),
-      supabaseClient.from('products').select('*'),
-      supabaseClient.from('profiles').select('*'),
-      supabaseClient.from('profiles').select('*').in('role', ['livreur', 'driver']),
-      supabaseClient.from('orders').select('*'),
-      supabaseClient.from('platform_settings').select('*').maybeSingle()
-    ]);
-    
-    if (storesRes.data) window.stores = storesRes.data;
-    if (catsRes.data) window.categories = catsRes.data;
-    if (prodsRes.data) window.products = prodsRes.data;
-    
-    if (clientsRes.data) {
-      window.clients = clientsRes.data.filter(c => c.role === 'client').map(c => ({
-        id: c.id, name: c.name, email: c.email || '', phone: c.phone,
-        address: c.address, role: c.role, status: c.status, createdAt: c.created_at
-      }));
-    }
-    
-    if (driversRes.data) {
-      window.drivers = driversRes.data.map(d => ({
-        id: d.id, name: d.name, email: d.email || '', phone: d.phone,
-        vehicle: d.vehicle, role: d.role, status: d.status, createdAt: d.created_at
-      }));
-    }
-    
-    if (ordersRes.data) {
-      window.orders = ordersRes.data.map(o => ({
-        id: o.id, orderNumber: o.order_number, clientId: o.client_id,
-        clientName: o.client_name, clientPhone: o.client_phone,
-        clientAddress: o.client_address, clientLat: o.client_lat, clientLng: o.client_lng,
-        items: o.items || [], subtotal: o.subtotal || 0,
-        deliveryBaseFee: o.delivery_base_fee || 7, deliveryDistanceKm: o.delivery_distance_km || 0,
-        deliveryPerKmFee: o.delivery_per_km_fee || 0, deliveryFee: o.delivery_fee || 0,
-        tax: o.tax || 0, total: o.total || 0, status: o.status,
-        driverId: o.driver_id, driverName: o.driver_name,
-        store_id: o.store_id, storeName: o.store_name,
-        createdAt: o.created_at, statusHistory: o.status_history || []
-      }));
-    }
-    
-    if (settingsRes.data) {
-      window.platformSettings = {
-        deliveryBaseFee: settingsRes.data.delivery_base_fee || 7.00,
-        deliveryPerKm: settingsRes.data.delivery_per_km || 1.00,
-        taxRate: settingsRes.data.tax_rate || 0.14975,
-        driverCommission: settingsRes.data.driver_commission || 0.20,
-        radius: settingsRes.data.radius || 40
-      };
-    }
-    
-    // ✅ CRITIQUE : Vérification de la session utilisateur
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    
-    if (session) {
-      console.log("🔑 [LOAD] Session trouvée:", session.user.id);
-      
-      const { data: profile, error: profileError } = await supabaseClient
-        .from('profiles')
-        .select('*')
-        .eq('id', session.user.id)
-        .maybeSingle();
-      
-      if (profileError) {
-        console.error("❌ [LOAD] Erreur lecture profile:", profileError);
-        return;
-      }
-      
-      if (profile) {
-        // ✅ Restaurer currentUser avec TOUTES les infos
-        window.currentUser = {
-          id: profile.id,
-          role: profile.role,
-          name: profile.name,
-          email: session.user.email,
-          phone: profile.phone,
-          address: profile.address,
-          lat: profile.lat,
-          lng: profile.lng,
-          wallet_balance: parseFloat(profile.wallet_balance || 0),  // ✅ CRITIQUE
-          vehicle: profile.vehicle,
-          status: profile.status,
-          createdAt: profile.created_at
-        };
-        
-        localStorage.setItem('currentUser', JSON.stringify(window.currentUser));
-        
-        console.log("✅ [LOAD] Session restaurée:", window.currentUser.name, "| Rôle:", window.currentUser.role, "| Solde:", window.currentUser.wallet_balance);
-        
-        // ✅ CRITIQUE : Mettre à jour le header AVANT tout le reste
-        if (typeof showUserInterface === 'function') {
-          console.log("🔧 [LOAD] Appel showUserInterface()...");
-          showUserInterface();
-        } else {
-          console.warn("⚠️ [LOAD] showUserInterface() non disponible");
-        }
-        
-        // ✅ CRITIQUE : Activer la vue selon le rôle
-        setTimeout(() => {
-          if (typeof goHome === 'function') {
-            console.log("🏠 [LOAD] Appel goHome()...");
-            goHome();
-          } else if (typeof showClientStores === 'function' && window.currentUser.role === 'client') {
-            console.log("🏪 [LOAD] Appel showClientStores()...");
-            showClientStores();
-          }
-        }, 100);
-        
-      } else {
-        console.warn("⚠️ [LOAD] Profile non trouvé pour:", session.user.id);
-      }
-    } else {
-      console.log("ℹ️ [LOAD] Pas de session active");
-    }
-    
-  } catch (e) {
-    console.error("❌ [LOAD] Erreur critique:", e);
-  }
-}
 
 // ==========================================
 // 🎨 ANIMATIONS AU SCROLL
@@ -1352,10 +1224,30 @@ async function initPaymentModule() {
   console.log("🚀 [PAYMENT-INIT] Démarrage du module paiement...");
 
   try {
-    // 1. Charger les données (stores, produits, session, etc.)
-    await load();
 
-    console.log("📊 [PAYMENT-INIT] load() terminé. currentUser:", window.currentUser?.id || 'AUCUN');
+    // ✅ Attendre que currentUser soit restauré par le bootstrap
+    const waitForUser = new Promise((resolve) => {
+      if (window.currentUser?.id) {
+        console.log("📊 [PAYMENT-INIT] currentUser déjà disponible");
+        resolve();
+      } else {
+        console.log("⏳ [PAYMENT-INIT] Attente de currentUser...");
+        const check = setInterval(() => {
+          if (window.currentUser?.id) {
+            clearInterval(check);
+            console.log("📊 [PAYMENT-INIT] currentUser disponible");
+            resolve();
+          }
+        }, 200);
+        setTimeout(() => { clearInterval(check); resolve(); }, 5000);
+      }
+    });
+    
+    await waitForUser;
+    
+    console.log("📊 [PAYMENT-INIT] currentUser:", window.currentUser?.id || 'AUCUN');
+    
+
 
     // 2. Initialiser l'interface (si les fonctions existent)
     if (typeof renderLandingStores === 'function') renderLandingStores();
