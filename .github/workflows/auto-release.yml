@@ -1,0 +1,131 @@
+name: Auto Release on Main Merge
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get previous tag
+        id: previoustag
+        uses: WyriHaximus/github-action-get-previous-tag@v1
+        continue-on-error: true
+
+      - name: Determine version
+        id: version
+        run: |
+          if [ "${{ steps.previoustag.outputs.tag }}" = "" ]; then
+            echo "version=v1.0.0" >> $GITHUB_OUTPUT
+          else
+            # Incrémenter le patch version
+            PREVIOUS_TAG="${{ steps.previoustag.outputs.tag }}"
+            VERSION_NUMBER="${PREVIOUS_TAG#v}"
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION_NUMBER"
+            PATCH=$((PATCH + 1))
+            echo "version=v${MAJOR}.${MINOR}.${PATCH}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Generate changelog
+        id: changelog
+        run: |
+          PREVIOUS_TAG="${{ steps.previoustag.outputs.tag }}"
+          if [ "$PREVIOUS_TAG" = "" ]; then
+            # Premier release, prendre tous les commits
+            CHANGELOG=$(git log --pretty=format:"- %s (%h)" --no-merges)
+          else
+            CHANGELOG=$(git log ${PREVIOUS_TAG}..HEAD --pretty=format:"- %s (%h)" --no-merges)
+          fi
+          
+          # Échapper les caractères spéciaux pour GitHub Actions
+          CHANGELOG="${CHANGELOG//'%'/'%25'}"
+          CHANGELOG="${CHANGELOG//$'\n'/'%0A'}"
+          CHANGELOG="${CHANGELOG//$'\r'/'%0D'}"
+          
+          echo "changelog<<EOF" >> $GITHUB_OUTPUT
+          echo "$CHANGELOG" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Count PRs merged
+        id: prcount
+        run: |
+          PREVIOUS_TAG="${{ steps.previoustag.outputs.tag }}"
+          if [ "$PREVIOUS_TAG" = "" ]; then
+            PR_COUNT=$(git log --no-merges --oneline | grep -i "merge pull request" | wc -l)
+          else
+            PR_COUNT=$(git log ${PREVIOUS_TAG}..HEAD --no-merges --oneline | grep -i "merge pull request" | wc -l)
+          fi
+          echo "count=$PR_COUNT" >> $GITHUB_OUTPUT
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.version.outputs.version }}
+          name: "Release ${{ steps.version.outputs.version }}"
+          body: |
+            ## 🚀 Release ${{ steps.version.outputs.version }}
+            
+            **${{ steps.prcount.outputs.count }} pull request(s) merged**
+            
+            ### 📝 Changes
+            
+            ${{ steps.changelog.outputs.changelog }}
+            
+            ---
+            *Release automatique généré par GitHub Actions*
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Comment on merged PRs
+        if: steps.prcount.outputs.count > 0
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: pulls } = await github.rest.pulls.list({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'closed',
+              base: 'main',
+              sort: 'updated',
+              direction: 'desc',
+              per_page: 100
+            });
+            
+            const previousTag = '${{ steps.previoustag.outputs.tag }}';
+            let commitsInRange = [];
+            
+            if (previousTag) {
+              const { data: commits } = await github.rest.repos.compareCommits({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                base: previousTag,
+                head: 'main'
+              });
+              commitsInRange = commits.commits.map(c => c.sha);
+            }
+            
+            const releaseVersion = '${{ steps.version.outputs.version }}';
+            
+            for (const pr of pulls) {
+              if (pr.merged_at && commitsInRange.includes(pr.merge_commit_sha)) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: pr.number,
+                  body: `✅ **Merged in Release ${releaseVersion}**\n\nCette PR a été incluse dans la release [${releaseVersion}](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/releases/tag/${releaseVersion}).`
+                });
+              }
+            }

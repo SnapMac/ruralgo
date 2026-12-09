@@ -1,0 +1,203 @@
+/* ==========================================
+   🦶 FOOTER RURALGO — 4 COLONNES
+   ========================================== */
+
+.site-footer {
+  background: #0a1622;
+  color: rgba(255, 255, 255, 0.7);
+  font-family: var(--font-family, 'Inter', sans-serif);
+  width: 100%;
+}
+
+/* --- Zone haute --- */
+.footer-top {
+  padding: 3.5rem 0 2.5rem;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  gap: 2.5rem;
+  align-items: start;
+}
+
+/* ==========================================
+   COLONNE 1 : MARQUE
+   ========================================== */
+
+.footer-brand {
+  max-width: 340px;
+}
+
+.footer-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  cursor: pointer;
+  text-decoration: none;
+  line-height: 1;
+}
+
+.footer-logo-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.3s ease;
+}
+
+.footer-logo:hover .footer-logo-icon {
+  transform: scale(1.08);
+}
+
+.footer-ruralgo-svg {
+  width: 34px;
+  height: 46px;
+  filter: drop-shadow(0 2px 6px rgba(245, 166, 35, 0.35));
+}
+
+.footer-logo-wordmark {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.3px;
+}
+
+.footer-logo-wordmark span {
+  color: var(--color-accent, #f5a623);
+}
+
+.footer-logo-tagline {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.45);
+  margin: 0.25rem 0 1.25rem 0;
+  letter-spacing: 0.3px;
+}
+
+.footer-description {
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.62);
+  margin: 0;
+}
+
+/* ==========================================
+   COLONNES 2, 3, 4 : TITRES + LIENS
+   ========================================== */
+
+.footer-col-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.884);
+  margin: 0 0 1.25rem 0;
+}
+
+.footer-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.footer-links li {
+  font-size: 0.92rem;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.footer-links a {
+  color: rgba(255, 255, 255, 0.62);
+  text-decoration: none;
+  transition: color 0.2s ease, padding-left 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.footer-links a:hover {
+  color: var(--color-accent, #f5a623);
+  padding-left: 4px;
+}
+
+/* Icônes pour les liens de contact */
+.link-icon {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+/* ==========================================
+   BARRE LÉGALE
+   ========================================== */
+
+.footer-bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 1.5rem 0;
+}
+
+.footer-bottom-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.footer-copyright {
+  margin: 0;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.footer-credit {
+  margin: 0;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.footer-credit-brand {
+  color: var(--color-accent, #f5a623);
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: 0.5px;
+  transition: opacity 0.2s ease;
+}
+
+.footer-credit-brand:hover {
+  opacity: 0.85;
+}
+
+/* ==========================================
+   📱 RESPONSIVE
+   ========================================== */
+
+@media (max-width: 1024px) {
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5rem;
+  }
+
+  .footer-brand {
+    grid-column: 1 / -1;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .footer-top {
+    padding: 2.5rem 0 1.75rem;
+  }
+
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .footer-bottom-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+}

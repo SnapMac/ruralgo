@@ -1,0 +1,613 @@
+/* ==========================================
+   🔝 HEADER GLOBAL RURALGO
+   Scopé : #app-content > header
+   Verrouillé : #app-content > header#app-header
+   ========================================== */
+
+:root {
+  --header-height: 84px;
+  --header-surface: linear-gradient(
+    118deg,
+    var(--color-primary-dark) 0%,
+    var(--color-primary) 34%,
+    #123255 62%,
+    var(--color-primary) 100%
+  );
+}
+
+html {
+  scroll-padding-top: calc(var(--header-height) + 16px);
+  scroll-behavior: smooth;
+}
+
+/* ------------------------------------------
+   Décalage du corps — priorité sur tout héritage
+   ------------------------------------------ */
+html > body.app-ready {
+  padding-top: var(--header-height) !important;
+}
+
+html > body:not(.app-ready) {
+  padding-top: 0 !important;
+}
+
+/* ------------------------------------------
+   Les <header> de page restent dans le flux
+   ------------------------------------------ */
+#app-content header.page-header {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  width: auto !important;
+  animation: none !important;
+  z-index: var(--z-base) !important;
+}
+
+/* ------------------------------------------
+   Header global
+   ------------------------------------------ */
+#app-content > header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: var(--z-sticky);
+  overflow: visible;
+  isolation: isolate;
+
+  background: var(--header-surface);
+  color: var(--color-white);
+  padding: 0.7rem var(--space-xl);
+  box-shadow:
+    0 1px 0 rgba(245, 166, 35, 0.16),
+    0 10px 34px rgba(5, 13, 21, 0.42);
+  transition:
+    box-shadow var(--transition-base),
+    background var(--transition-base),
+    padding var(--transition-base);
+}
+
+#app-content > header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 180% at 12% -40%, rgba(245, 166, 35, 0.22) 0%, transparent 58%),
+    radial-gradient(90% 160% at 88% 140%, rgba(61, 99, 139, 0.42) 0%, transparent 62%);
+}
+
+#app-content > header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(245, 166, 35, 0.55) 22%,
+    rgba(247, 201, 72, 0.85) 50%,
+    rgba(245, 166, 35, 0.55) 78%,
+    transparent 100%
+  );
+}
+
+#app-content > header.scrolled {
+  padding: 0.45rem var(--space-xl);
+  background: linear-gradient(
+    118deg,
+    rgba(5, 13, 21, 0.94) 0%,
+    rgba(10, 25, 41, 0.92) 46%,
+    rgba(18, 50, 85, 0.92) 100%
+  );
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow:
+    0 1px 0 rgba(245, 166, 35, 0.28),
+    0 14px 40px rgba(5, 13, 21, 0.55);
+}
+
+#app-content {
+  height: auto;
+  overflow: visible;
+}
+
+/* ------------------------------------------
+   Grille
+   ------------------------------------------ */
+#app-content > header .nav-container {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-md);
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+  overflow: visible;
+  position: relative;
+  z-index: 1;
+}
+
+/* ------------------------------------------
+   Logo
+   ------------------------------------------ */
+#app-content > header .logo {
+  grid-column: 1;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+}
+
+#app-content > header .logo-icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--transition-base);
+}
+
+#app-content > header .header-ruralgo-svg {
+  width: 36px;
+  height: 48px;
+  filter: drop-shadow(0 2px 6px rgba(245, 166, 35, 0.4));
+  transition: filter var(--transition-base);
+}
+
+#app-content > header .logo:hover .logo-icon {
+  transform: scale(1.08) rotate(-2deg);
+}
+
+#app-content > header .logo:hover .header-ruralgo-svg {
+  filter: drop-shadow(0 4px 14px rgba(245, 166, 35, 0.7));
+}
+
+#app-content > header .logo:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+#app-content > header .logo-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+#app-content > header .logo-name {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-black);
+  letter-spacing: 1px;
+  color: var(--color-white);
+}
+
+#app-content > header .logo-name span {
+  color: var(--color-accent);
+}
+
+#app-content > header .logo-tagline {
+  font-size: var(--font-size-xs);
+  color: rgba(255, 255, 255, 0.72);
+  margin-top: 3px;
+  letter-spacing: 0.4px;
+}
+
+/* ------------------------------------------
+   Navigation + état actif
+   ------------------------------------------ */
+#app-content > header .nav-menus {
+  grid-column: 2;
+  justify-self: center;
+  overflow: visible;
+}
+
+#app-content > header .nav-menus ul {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#app-content > header .nav-menus a,
+#app-content > header .nav-menus button,
+#app-content > header nav a,
+#app-content > header nav button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.85rem;
+  border: 0;
+  background: none;
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: rgba(255, 255, 255, 0.76);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+#app-content > header .nav-menus a::after,
+#app-content > header .nav-menus button::after,
+#app-content > header nav a::after,
+#app-content > header nav button::after {
+  content: "";
+  position: absolute;
+  left: 0.7rem;
+  right: 0.7rem;
+  bottom: -1px;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, var(--color-accent) 0%, var(--color-accent-light) 100%);
+  box-shadow: 0 0 10px rgba(245, 166, 35, 0.6);
+  transform: scaleX(0);
+  transform-origin: center;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--transition-base),
+    opacity var(--transition-fast);
+}
+
+#app-content > header .nav-menus a:hover,
+#app-content > header .nav-menus button:hover,
+#app-content > header nav a:hover,
+#app-content > header nav button:hover {
+  color: var(--color-white);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+#app-content > header .nav-menus a:hover::after,
+#app-content > header .nav-menus button:hover::after,
+#app-content > header nav a:hover::after,
+#app-content > header nav button:hover::after {
+  transform: scaleX(0.5);
+  opacity: 0.45;
+}
+
+#app-content > header .nav-menus a.active,
+#app-content > header .nav-menus button.active,
+#app-content > header nav a.active,
+#app-content > header nav button.active,
+#app-content > header .nav-menus a[aria-current="page"],
+#app-content > header nav a[aria-current="page"] {
+  color: var(--color-white);
+  font-weight: var(--font-weight-bold);
+  background: rgba(245, 166, 35, 0.1);
+}
+
+#app-content > header .nav-menus a.active::after,
+#app-content > header .nav-menus button.active::after,
+#app-content > header nav a.active::after,
+#app-content > header nav button.active::after,
+#app-content > header .nav-menus a[aria-current="page"]::after,
+#app-content > header nav a[aria-current="page"]::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+#app-content > header .nav-menus a:focus-visible,
+#app-content > header .nav-menus button:focus-visible,
+#app-content > header nav a:focus-visible,
+#app-content > header nav button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------
+   Actions
+   ------------------------------------------ */
+#app-content > header .header-actions {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  overflow: visible;
+  position: relative;
+}
+
+#app-content > header #auth-section {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  position: relative;
+  overflow: visible;
+}
+
+#app-content > header .auth-buttons {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+#app-content > header .auth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.4rem;
+  min-width: 120px;
+  border-radius: var(--radius-full);
+  border: 2px solid transparent;
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+#app-content > header .auth-btn.primary {
+  background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-light) 100%);
+  color: var(--color-primary);
+  border-color: var(--color-accent);
+  box-shadow: 0 2px 10px rgba(245, 166, 35, 0.34);
+}
+
+#app-content > header .auth-btn.primary:hover {
+  background: linear-gradient(135deg, var(--color-accent-hover) 0%, var(--color-accent) 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(245, 166, 35, 0.5);
+}
+
+#app-content > header .auth-btn.secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-white);
+  border-color: rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+#app-content > header .auth-btn.secondary:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.72);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(255, 255, 255, 0.14);
+}
+
+#app-content > header .auth-btn:active {
+  transform: translateY(0);
+}
+
+#app-content > header .auth-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------
+   Utilisateur
+   ------------------------------------------ */
+#app-content > header #user-section {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  overflow: visible;
+}
+
+#app-content > header .user-avatar {
+  width: 38px;
+  height: 38px;
+  background: linear-gradient(140deg, var(--color-accent-light) 0%, var(--color-accent) 100%);
+  border-radius: var(--radius-circle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.28);
+}
+
+#app-content > header .user-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+}
+
+#app-content > header .user-name {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-white);
+  white-space: nowrap;
+}
+
+#app-content > header .user-role {
+  font-size: var(--font-size-xs);
+  background: var(--color-accent);
+  color: var(--color-primary);
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  margin-top: 3px;
+  width: fit-content;
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ------------------------------------------
+   Dropdown
+   ------------------------------------------ */
+#app-content > header .user-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: var(--z-dropdown-user);
+  min-width: 230px;
+  max-height: min(70vh, 460px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-xs);
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(245, 166, 35, 0.24);
+  background: linear-gradient(168deg, #0d2338 0%, var(--color-primary) 100%);
+  box-shadow:
+    0 18px 44px rgba(5, 13, 21, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: ruralgoDropdownIn 0.18s ease both;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-accent) rgba(255, 255, 255, 0.08);
+}
+
+@keyframes ruralgoDropdownIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+#app-content > header .user-dropdown::-webkit-scrollbar {
+  width: 9px;
+}
+
+#app-content > header .user-dropdown::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-full);
+}
+
+#app-content > header .user-dropdown::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--color-accent-light), var(--color-accent-dark));
+  border-radius: var(--radius-full);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+#app-content > header .user-dropdown::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--color-accent), var(--color-accent-hover));
+  background-clip: padding-box;
+}
+
+#app-content > header .nav-container,
+#app-content > header .header-actions,
+#app-content > header #user-section,
+#app-content > header .nav-menus {
+  overflow: visible;
+}
+
+/* ------------------------------------------
+   Loader
+   ------------------------------------------ */
+.page-loader {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-loader);
+}
+
+/* ------------------------------------------
+   Responsive
+   ------------------------------------------ */
+@media (max-width: 1080px) {
+  #app-content > header {
+    padding: 0.6rem var(--space-md);
+  }
+  #app-content > header .nav-menus a,
+  #app-content > header .nav-menus button {
+    padding: 0.45rem 0.6rem;
+  }
+}
+
+@media (max-width: 768px) {
+  #app-content > header .nav-container {
+    grid-template-columns: 1fr;
+    gap: var(--space-sm);
+  }
+  #app-content > header .logo {
+    grid-column: 1;
+    justify-self: center;
+  }
+  #app-content > header .nav-menus {
+    grid-column: 1;
+    justify-self: center;
+    max-width: 100%;
+  }
+  #app-content > header .nav-menus ul {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #app-content > header .header-actions {
+    grid-column: 1;
+    justify-self: center;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+  #app-content > header #auth-section,
+  #app-content > header #user-section {
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  #app-content > header .auth-btn {
+    padding: 0.5rem 1rem;
+    min-width: 104px;
+    font-size: var(--font-size-sm);
+  }
+  #app-content > header .user-dropdown {
+    right: 50%;
+    transform: translateX(50%);
+    animation: ruralgoDropdownInMobile 0.18s ease both;
+  }
+  @keyframes ruralgoDropdownInMobile {
+    from { opacity: 0; transform: translateX(50%) translateY(-8px); }
+    to   { opacity: 1; transform: translateX(50%) translateY(0); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  #app-content > header,
+  #app-content > header *,
+  #app-content > header .nav-menus a::after,
+  #app-content > header .nav-menus button::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ==========================================
+   🔒 VERROU — priorité maximale sur tout
+   héritage de règles `header { … !important }`
+   ========================================== */
+#app-content > header#app-header {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: auto !important;
+  width: 100% !important;
+  z-index: var(--z-sticky) !important;
+  overflow: visible !important;
+  transform: none !important;
+  float: none !important;
+  margin: 0 !important;
+}
+
+html > body.app-ready {
+  padding-top: var(--header-height) !important;
+}

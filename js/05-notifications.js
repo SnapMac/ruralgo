@@ -1,5 +1,5 @@
 // ==========================================
-// 🔔 FICHIER 05 : SYSTÈME DE NOTIFICATIONS (COMPLET)
+// 🔔 FICHIER 05 : SYSTÈME DE NOTIFICATIONS (COMPLET & CORRIGÉ)
 // ==========================================
 // Rôle : Cloche, panneau, badge, création, gestion (lu/non lu, suppression)
 // Thème : Assorti au header (#0a1929 / #f5a623)
@@ -137,9 +137,10 @@ async function createNotificationForUser(userId, title, message, type = 'order')
 }
 
 async function showNotification(title, message, type = 'info', targetUserId = null) {
-  if (!currentUser || !currentUser.id) return;
+  // ✅ CORRECTION : Utiliser window.currentUser au lieu de currentUser
+  if (!window.currentUser || !window.currentUser.id) return;
   if (targetUserId === 'admin' || targetUserId === 'client' || targetUserId === 'store') return;
-  const userId = targetUserId || currentUser.id;
+  const userId = targetUserId || window.currentUser.id;
   await pushNotification({ user_id: userId, title, message, type });
 }
 
@@ -276,6 +277,7 @@ function renderNotifItem(n) {
 // 🔔 RAFRAÎCHISSEMENT (NON-LUS SEULEMENT + GARDE)
 // ==========================================
 async function refreshNotificationsAuto(forceRender = false) {
+  // ✅ CORRECTION : Utiliser window.currentUser
   if (!window.currentUser || !window.currentUser.id) return;
 
   const version = notifVersion;
@@ -369,12 +371,13 @@ async function markNotifRead(notifId) {
 // 🔔 TOUT MARQUER COMME LU
 // ==========================================
 async function markAllRead() {
-  if (!currentUser || !currentUser.id) return;
+  // ✅ CORRECTION : Utiliser window.currentUser
+  if (!window.currentUser || !window.currentUser.id) return;
   try {
     const { error } = await supabaseClient
       .from('notifications')
       .update({ is_read: true })
-      .eq('user_id', currentUser.id)
+      .eq('user_id', window.currentUser.id)
       .eq('is_read', false);
     if (error) throw error;
 
@@ -392,12 +395,13 @@ async function markAllRead() {
 // 🔔 TOUT MARQUER COMME NON LU
 // ==========================================
 async function markAllUnread() {
-  if (!currentUser || !currentUser.id) return;
+  // ✅ CORRECTION : Utiliser window.currentUser
+  if (!window.currentUser || !window.currentUser.id) return;
   try {
     const { error } = await supabaseClient
       .from('notifications')
       .update({ is_read: false })
-      .eq('user_id', currentUser.id)
+      .eq('user_id', window.currentUser.id)
       .eq('is_read', true);
     if (error) throw error;
 
@@ -458,14 +462,15 @@ async function deleteNotif(notifId) {
 // 🗑️ TOUT SUPPRIMER
 // ==========================================
 async function deleteAllNotifs() {
-  if (!currentUser || !currentUser.id) return;
+  // ✅ CORRECTION : Utiliser window.currentUser
+  if (!window.currentUser || !window.currentUser.id) return;
   if (!confirm('Supprimer toutes les notifications ?')) return;
 
   try {
     const { error } = await supabaseClient
       .from('notifications')
       .delete()
-      .eq('user_id', currentUser.id);
+      .eq('user_id', window.currentUser.id);
     if (error) throw error;
 
     notifVersion++;
@@ -497,7 +502,8 @@ function closeNotifAllModal() {
 }
 
 async function loadNotifAll() {
-  if (!currentUser || !currentUser.id) return;
+  // ✅ CORRECTION : Utiliser window.currentUser
+  if (!window.currentUser || !window.currentUser.id) return;
   const list = document.getElementById('notif-all-list');
   if (!list) return;
 
@@ -507,7 +513,7 @@ async function loadNotifAll() {
     const { data, error } = await supabaseClient
       .from('notifications')
       .select('*')
-      .eq('user_id', currentUser.id)
+      .eq('user_id', window.currentUser.id)
       .order('created_at', { ascending: false })
       .limit(NOTIF_CONFIG.allLimit);
 
@@ -565,7 +571,8 @@ function renderNotifAllItem(n) {
 // 🔔 INITIALISATION
 // ==========================================
 async function initNotifications() {
-  if (currentUser && currentUser.id) {
+  // ✅ CORRECTION : Utiliser window.currentUser
+  if (window.currentUser && window.currentUser.id) {
     const bellContainer = document.getElementById('notif-bell-container');
     if (bellContainer) bellContainer.style.display = 'block';
     await refreshNotificationsAuto(true);
@@ -576,7 +583,8 @@ async function initNotifications() {
 // 🔔 POLLING (TRAFIC RÉDUIT)
 // ==========================================
 async function pollNotifications() {
-  if (!currentUser || !currentUser.id) return;
+  // ✅ CORRECTION CRITIQUE : Utiliser window.currentUser au lieu de currentUser
+  if (!window.currentUser || !window.currentUser.id) return;
   if (document.visibilityState !== 'visible') return;
   if (notifPollingInProgress) return;
 
@@ -588,15 +596,18 @@ async function pollNotifications() {
   }
 }
 
-if (typeof currentUser !== 'undefined' && currentUser && currentUser.id) {
+// ✅ CORRECTION : Vérification sécurisée au chargement
+if (typeof window.currentUser !== 'undefined' && window.currentUser && window.currentUser.id) {
   refreshNotificationsAuto(true);
   console.log(`🔔 [NOTIFICATIONS] Système activé (polling ${NOTIF_CONFIG.pollInterval / 1000}s)`);
 }
 
+// ✅ CORRECTION : Le polling continue même si currentUser n'est pas encore défini
 window.notifIntervalId = setInterval(pollNotifications, NOTIF_CONFIG.pollInterval);
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && currentUser && currentUser.id) {
+  // ✅ CORRECTION : Utiliser window.currentUser
+  if (document.visibilityState === 'visible' && window.currentUser && window.currentUser.id) {
     const now = Date.now();
     if (now - notifCache.lastUpdate > NOTIF_CONFIG.pollInterval) {
       pollNotifications();
