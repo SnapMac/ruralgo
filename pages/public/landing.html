@@ -226,100 +226,156 @@
 
 
   <!-- Pricing Section -->
-  <section class="pricing-section">
-    <div class="section-header">
-      <span class="section-tag">POUR LES COMMERCES</span>
-      <h2 class="section-title">Nos forfaits</h2>
+
+<section class="pricing-section" id="pricing-section" style="padding: 4rem 2rem; background: #f8fafc;">
+  <div style="max-width: 1100px; margin: 0 auto;">
+    
+    <!-- EN-TÊTE -->
+    <div class="section-header" style="text-align: center; margin-bottom: 3rem;">
+      <span class="section-tag" style="background: #fff7ed; color: #f5a623; padding: 6px 16px; border-radius: 20px; font-weight: 600; font-size: 0.85rem;">🏪 PARTENARIAT COMMERCES</span>
+
+
+
+
+      <h2 class="section-title" style="color: #0a1929; font-size: 2.2rem; font-weight: 700; margin-top: 1rem;">Le Forfait Partenaire</h2>
+
+
+      <p style="color: #64748b; font-size: 1.05rem; line-height: 1.6; max-width: 700px; margin: 1rem auto 0;">
+        Un modèle unique adapté à la réalité des commerces ruraux.<br>
+        <strong style="color: #0a1929;">Pas de frais cachés, pas d'abonnement mensuel.</strong>
+      </p>
     </div>
-    <div class="pricing-grid">
-      <div class="pricing-card trial">
-        <div class="pricing-icon">🎁</div>
-        <div class="pricing-name">Essai</div>
-        <div class="pricing-desc">Parfait pour découvrir la plateforme</div>
-        <div class="pricing-price">0$<span>/mois</span></div>
-        <div class="pricing-period">10 produits maximum</div>
-        <ul class="pricing-features">
-          <li>10 produits en ligne</li>
-          <li>Gestion des commandes</li>
-          <li>Support par courriel</li>
-        </ul>
-        <button class="pricing-btn" onclick="openChooseTypeModal()">Commencer</button>
-      </div>
-      <div class="pricing-card base">
-        <div class="pricing-icon">📦</div>
-        <div class="pricing-name">Base</div>
-        <div class="pricing-desc">Pour les petits commerces</div>
-        <div class="pricing-price">7.99$<span>/mois</span></div>
-        <div class="pricing-period">20 produits maximum</div>
-        <ul class="pricing-features">
-          <li>20 produits en ligne</li>
-          <li>Gestion des commandes</li>
-          <li>Statistiques de base</li>
-          <li>Support prioritaire</li>
-        </ul>
-        <button class="pricing-btn" onclick="openChooseTypeModal()">Choisir</button>
-      </div>
-      <div class="pricing-card growth">
-        <div class="pricing-badge">POPULAIRE</div>
-        <div class="pricing-icon">🚀</div>
-        <div class="pricing-name">Croissance</div>
-        <div class="pricing-desc">Pour les commerces en expansion</div>
-        <div class="pricing-price">29.99$<span>/mois</span></div>
-        <div class="pricing-period">45 produits maximum</div>
-        <ul class="pricing-features">
-          <li>45 produits en ligne</li>
-          <li>Toutes les fonctionnalités Base</li>
-          <li>Statistiques avancées</li>
-          <li>Promotions et coupons</li>
-          <li>Support téléphonique</li>
-        </ul>
-        <button class="pricing-btn" onclick="openChooseTypeModal()">Choisir</button>
-      </div>
-      <div class="pricing-card partner">
-        <div class="pricing-icon">👑</div>
-        <div class="pricing-name">Partenaire Plus</div>
-        <div class="pricing-desc">Pour les commerces établis</div>
-        <div class="pricing-price">89.99$<span>/mois</span></div>
-        <div class="pricing-period">95 produits maximum</div>
-        <ul class="pricing-features">
-          <li>95 produits en ligne</li>
-          <li>Toutes les fonctionnalités Croissance</li>
-          <li>Mise en avant premium</li>
-          <li>Account manager dédié</li>
-          <li>Formation personnalisée</li>
-        </ul>
-        <button class="pricing-btn" onclick="openChooseTypeModal()">Nous contacter</button>
-      </div>
-    </div>
-<!-- ==========================================
-   ℹ️ INFORMATIONS GÉNÉRALES (PRICING INFO)
-   ========================================== -->
-<section class="pricing-info-section" id="pricing-info">
-  <div class="container">
-    <div class="pricing-info-card">
+    
+    <!-- CARTE PRINCIPALE -->
+    <div style="background: white; border-radius: 20px; padding: 3rem; box-shadow: 0 20px 50px rgba(10, 25, 41, 0.12); border: 2px solid #f5a623; position: relative; max-width: 700px; margin: 0 auto;">
       
-      <!-- Colonne gauche : Informations -->
-      <div class="pricing-info-left">
-        <h3 class="pricing-info-title">Informations générales</h3>
-        <ul class="pricing-info-list">
-          <li>Les forfaits sont facturés mensuellement.</li>
-          <li>Prix en <strong>dollars canadiens, avant taxes</strong>.</li>
-          <li>Les modalités précises du service d'ajout et de modification d'articles, du soutien prioritaire et des statistiques seront définies par RuralGo.</li>
-        </ul>
+    
+      <!-- Titre et description -->
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <div style="font-size: 3rem; margin-bottom: 0.5rem;">🏪</div>
+        <h3 style="color: #0a1929; font-size: 1.8rem; font-weight: 800; margin-bottom: 0.5rem;">Partenaire RuralGo</h3>
+        <p style="color: #64748b; font-size: 1rem;">Commission par commande, sans engagement mensuel</p>
       </div>
-
-      <!-- Colonne droite : Signature marque -->
-      <div class="pricing-info-right">
-        <p class="pricing-info-brand">
-          <strong>RuralGo</strong> — Cueillette et livraison en milieu rural.
+      
+      <!-- PRIX 12% (CORRIGÉ : sur UNE seule ligne) -->
+      <div style="text-align: center; margin: 2rem 0;">
+        <div style="display: inline-flex; align-items: baseline; gap: 0.3rem;">
+          <span style="font-size: 5rem; font-weight: 900; color: #f5a623; line-height: 1;">12</span>
+          <span style="font-size: 3rem; font-weight: 800; color: #f5a623;">%</span>
+        </div>
+        <div style="color: #64748b; font-size: 1.1rem; margin-top: 0.5rem; font-weight: 600;">par commande</div>
+      </div>
+      
+      <!-- Encadré 0$ frais -->
+      <div style="background: linear-gradient(135deg, #fff7ed 0%, #fef3c7 100%); padding: 1.2rem; border-radius: 12px; margin: 2rem 0; text-align: center; border: 1px solid #fbbf24;">
+        <p style="color: #0a1929; font-weight: 800; font-size: 1.2rem; margin: 0;">
+          💰 0$ de frais fixes • 0$ d'inscription
         </p>
-        <p class="pricing-info-tagline">Votre communauté, livrée.</p>
       </div>
-
+      
+      <!-- Liste des avantages (MIEUX STYLISÉE) -->
+      <div style="margin: 2.5rem 0;">
+        <div style="display: grid; gap: 1rem;">
+          
+          <div style="display: flex; align-items: start; gap: 1rem; padding: 0.8rem; background: #f8fafc; border-radius: 8px; transition: all 0.2s;" onmouseover="this.style.background='#fff7ed'" onmouseout="this.style.background='#f8fafc'">
+            <span style="color: #16a34a; font-size: 1.3rem; font-weight: 800; flex-shrink: 0;">✓</span>
+            <span style="color: #334155; font-size: 0.95rem; line-height: 1.5;"><strong>100 produits maximum</strong></span>
+          </div>
+          
+          <div style="display: flex; align-items: start; gap: 1rem; padding: 0.8rem; background: #f8fafc; border-radius: 8px; transition: all 0.2s;" onmouseover="this.style.background='#fff7ed'" onmouseout="this.style.background='#f8fafc'">
+            <span style="color: #16a34a; font-size: 1.3rem; font-weight: 800; flex-shrink: 0;">✓</span>
+            <span style="color: #334155; font-size: 0.95rem; line-height: 1.5;">Modifications en ligne illimitées de vos produits</span>
+          </div>
+          
+          <div style="display: flex; align-items: start; gap: 1rem; padding: 0.8rem; background: #f8fafc; border-radius: 8px; transition: all 0.2s;" onmouseover="this.style.background='#fff7ed'" onmouseout="this.style.background='#f8fafc'">
+            <span style="color: #16a34a; font-size: 1.3rem; font-weight: 800; flex-shrink: 0;">✓</span>
+            <span style="color: #334155; font-size: 0.95rem; line-height: 1.5;">Tableau de bord complet</span>
+          </div>
+          
+          <div style="display: flex; align-items: start; gap: 1rem; padding: 0.8rem; background: #f8fafc; border-radius: 8px; transition: all 0.2s;" onmouseover="this.style.background='#fff7ed'" onmouseout="this.style.background='#f8fafc'">
+            <span style="color: #16a34a; font-size: 1.3rem; font-weight: 800; flex-shrink: 0;">✓</span>
+            <span style="color: #334155; font-size: 0.95rem; line-height: 1.5;">Gestion des commandes en temps réel</span>
+          </div>
+          
+          <div style="display: flex; align-items: start; gap: 1rem; padding: 0.8rem; background: #f8fafc; border-radius: 8px; transition: all 0.2s;" onmouseover="this.style.background='#fff7ed'" onmouseout="this.style.background='#f8fafc'">
+            <span style="color: #16a34a; font-size: 1.3rem; font-weight: 800; flex-shrink: 0;">✓</span>
+            <span style="color: #334155; font-size: 0.95rem; line-height: 1.5;">Livraison gérée par nos livreurs</span>
+          </div>
+          
+          <div style="display: flex; align-items: start; gap: 1rem; padding: 0.8rem; background: #f8fafc; border-radius: 8px; transition: all 0.2s;" onmouseover="this.style.background='#fff7ed'" onmouseout="this.style.background='#f8fafc'">
+            <span style="color: #16a34a; font-size: 1.3rem; font-weight: 800; flex-shrink: 0;">✓</span>
+            <span style="color: #334155; font-size: 0.95rem; line-height: 1.5;">Versements hebdomadaires ou autre entente</span>
+          </div>
+          
+          <div style="display: flex; align-items: start; gap: 1rem; padding: 0.8rem; background: #f8fafc; border-radius: 8px; transition: all 0.2s;" onmouseover="this.style.background='#fff7ed'" onmouseout="this.style.background='#f8fafc'">
+            <span style="color: #16a34a; font-size: 1.3rem; font-weight: 800; flex-shrink: 0;">✓</span>
+            <span style="color: #334155; font-size: 0.95rem; line-height: 1.5;">Support prioritaire</span>
+          </div>
+          
+        </div>
+      </div>
+      
+      <!-- BOUTON -->
+      <button style="width: 100%; padding: 16px; background: #f5a623; color: #0a1929; font-weight: 800; border: none; border-radius: 10px; cursor: pointer; font-size: 1.1rem; transition: all 0.3s; box-shadow: 0 4px 15px rgba(245, 166, 35, 0.3);" onmouseover="this.style.background='#fbbf24'; this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(245, 166, 35, 0.4)'" onmouseout="this.style.background='#f5a623'; this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(245, 166, 35, 0.3)'" onclick="openStoreRegisterModal('partenaire')">
+        Devenir partenaire →
+      </button>
     </div>
+
+    <!-- OPTIONS DE VISIBILITÉ -->
+    <div style="margin-top: 4rem;">
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <span style="background: #fff7ed; color: #f5a623; padding: 6px 16px; border-radius: 20px; font-weight: 700; font-size: 0.85rem;">🚀 OPTIONS DE VISIBILITÉ</span>
+        <h3 style="color: #0a1929; font-size: 1.6rem; font-weight: 700; margin-top: 1rem;">Boostez votre visibilité</h3>
+        <p style="color: #64748b; font-size: 1rem; margin-top: 0.5rem;">Options facultatives pour les commerces qui souhaitent aller plus loin</p>
+      </div>
+      
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; max-width: 800px; margin: 0 auto;">
+        
+        <!-- Mise en avant -->
+        <div style="background: white; padding: 2rem; border-radius: 16px; border: 1px solid #e2e8f0; text-align: center; transition: all 0.3s;" onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 10px 30px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+          <div style="font-size: 3rem; margin-bottom: 1rem;">⭐</div>
+          <h4 style="color: #0a1929; font-size: 1.3rem; font-weight: 700; margin-bottom: 1rem;">Mise en avant</h4>
+          <div style="margin: 1.5rem 0;">
+            <span style="font-size: 3rem; font-weight: 900; color: #f5a623;">50$</span>
+            <span style="color: #64748b; font-size: 1rem; font-weight: 500;"> / mois</span>
+          </div>
+          <p style="color: #64748b; font-size: 0.95rem; line-height: 1.6;">
+            Votre commerce apparaît en tête de liste dans votre catégorie et sur la page d'accueil.
+          </p>
+        </div>
+
+        <!-- Campagne marketing -->
+        <div style="background: white; padding: 2rem; border-radius: 16px; border: 1px solid #e2e8f0; text-align: center; transition: all 0.3s;" onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 10px 30px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+          <div style="font-size: 3rem; margin-bottom: 1rem;">📣</div>
+          <h4 style="color: #0a1929; font-size: 1.3rem; font-weight: 700; margin-bottom: 1rem;">Campagne marketing</h4>
+          <div style="margin: 1.5rem 0;">
+            <span style="font-size: 1.8rem; font-weight: 700; color: #64748b;">Sur mesure</span>
+          </div>
+          <p style="color: #64748b; font-size: 0.95rem; line-height: 1.6;">
+            Inclusion dans nos infolettres, réseaux sociaux et campagnes de publicité locale.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- INFORMATIONS -->
+    <div style="margin-top: 3rem; background: white; padding: 2rem; border-radius: 16px; border: 1px solid #e2e8f0; max-width: 800px; margin-left: auto; margin-right: auto;">
+      <h3 style="color: #0a1929; font-weight: 700; margin-bottom: 1rem; font-size: 1.2rem;">ℹ️ Informations générales</h3>
+      <ul style="color: #475569; line-height: 1.8; padding-left: 1.5rem; font-size: 0.95rem;">
+        <li>Commission de <strong>12% appliquée uniquement sur les ventes réalisées</strong>.</li>
+        <li><strong>Aucun frais fixe mensuel</strong> — vous ne payez que quand vous vendez.</li>
+        <li>Prix en <strong>dollars canadiens, avant taxes</strong>.</li>
+        <li>Les modalités précises des versements hebdomadaires et du soutien prioritaire seront définies par RuralGo.</li>
+      </ul>
+      <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #e2e8f0; text-align: center; color: #64748b; font-weight: 500;">
+        🚗 RuralGo — Cueillette et livraison en milieu rural.<br>
+        <span style="color: #f5a623; font-weight: 700;">Votre communauté, livrée.</span>
+      </div>
+    </div>
+    
   </div>
 </section>
-  </section>
+
 
 <!-- ==========================================
    🚀 SECTION CTA
