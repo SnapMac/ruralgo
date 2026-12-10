@@ -526,3 +526,36 @@
   color: var(--color-primary);
   font-weight: var(--font-weight-bold);
 }
+
+/* ==========================================
+   🏪 GRILLE DES COMMERCES (4 par ligne)
+   ========================================== */
+.stores-grid,
+#landing-stores-grid,
+.stores-container,
+.stores-list {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 1.5rem !important;
+  padding: 1rem 0 !important;
+}
+
+/* Responsive : 2 colonnes sur tablette */
+@media (max-width: 1024px) {
+  .stores-grid,
+  #landing-stores-grid,
+  .stores-container,
+  .stores-list {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+/* Responsive : 1 colonne sur mobile */
+@media (max-width: 640px) {
+  .stores-grid,
+  #landing-stores-grid,
+  .stores-container,
+  .stores-list {
+    grid-template-columns: 1fr !important;
+  }
+}
