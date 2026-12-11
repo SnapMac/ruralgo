@@ -200,32 +200,93 @@
   </section>
 
   <!-- 3. PANIER -->
-  <section id="cart-section" class="page-container" style="display:none;">
-    <header class="page-header">
-      <div class="page-header-info">
-        <h1 class="page-title">Mon Panier</h1>
-        <p class="page-subtitle">Vérifiez vos articles avant de commander</p>
+ <section id="cart-section" class="page-container" style="display: block;">
+  <header class="page-header">
+    <div class="page-header-info">
+      <h1 class="page-title">Mon Panier</h1>
+      <p class="page-subtitle">Vérifiez vos articles avant de commander</p>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-outline" onclick="showClientStores()">Continuer mes achats</button>
+    </div>
+  </header>
+  
+  <main class="page-body">
+    <!-- Liste des articles -->
+    <div id="cart-items"></div>
+    
+    <!-- ✅ NOUVEAU : Récapitulatif complet intégré dans la page -->
+    <div id="cart-summary-section" style="margin-top: 2rem; padding: 1.5rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
+      
+      <!-- Adresse de livraison -->
+      <div style="background: white; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid #f5a623;">
+        <div style="font-size: 0.8rem; color: #64748b; text-transform: uppercase; font-weight: 600; margin-bottom: 0.3rem;">📍 Adresse de livraison</div>
+        <div id="cart-delivery-address" style="color: #0a1929; font-weight: 600; font-size: 0.95rem;">Chargement...</div>
       </div>
-      <div class="page-header-actions">
-        <button class="btn btn-outline" onclick="showClientStores()">Continuer mes achats</button>
+
+      <!-- Calculs détaillés -->
+      <div style="background: white; padding: 1rem; border-radius: 8px;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.95rem;">
+          <span>Sous-total</span>
+          <span id="cart-subtotal" style="font-weight: 600;">0.00 $</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.95rem; color: #64748b;">
+          <span>Frais de livraison</span>
+          <span id="cart-delivery-fee" style="font-weight: 600;">0.00 $</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.95rem; color: #64748b;">
+          <span>Taxes (14.975%)</span>
+          <span id="cart-taxes" style="font-weight: 600;">0.00 $</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 1rem; padding-top: 1rem; border-top: 2px solid #e2e8f0; font-size: 1.3rem; font-weight: 800; color: #0a1929;">
+          <span>TOTAL</span>
+          <span id="cart-total" style="color: #f5a623;">0.00 $</span>
+        </div>
       </div>
-    </header>
-    <main class="page-body">
-      <div id="cart-items"></div>
-      <div id="delivery-fee-details" style="margin-top: 2rem;"></div>
-    </main>
-    <footer class="page-footer">
-      <div class="page-footer-info">
-        Sous-total: <strong id="subtotal">0.00 $</strong> | Livraison: <strong id="delivery-fee">0.00 $</strong> |
-        Taxes: <strong id="taxes">0.00 $</strong>
+
+      <!-- Solde du wallet -->
+      <div style="background: #fff7ed; padding: 1rem; border-radius: 8px; margin-top: 1rem; text-align: center; border: 1px solid #fbbf24;">
+        <div style="font-size: 0.85rem; color: #92400e; margin-bottom: 0.3rem;">💳 Votre solde actuel</div>
+        <div id="cart-wallet-balance" style="font-size: 1.3rem; font-weight: 800; color: #0a1929;">0.00 $</div>
+        <div id="cart-balance-warning" style="display: none; color: #dc2626; font-size: 0.85rem; font-weight: 600; margin-top: 0.5rem;">⚠️ Solde insuffisant pour cette commande</div>
       </div>
-      <div class="page-footer-actions">
-        <span style="font-size: 1.2rem; font-weight: bold; color: var(--color-primary);">Total: <span id="total">0.00
-            $</span></span>
-        <button class="btn btn-primary" onclick="placeOrder()">💳 Passer la commande</button>
+
+      <!-- Bouton pour passer à la confirmation -->
+      <button id="btn-go-to-checkout" onclick="showCheckoutConfirmation()" style="width: 100%; margin-top: 1.5rem; padding: 14px; background: #f5a623; color: #0a1929; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 1.05rem; transition: all 0.2s;">
+        💳 Passer la commande →
+      </button>
+    </div>
+
+    <!-- ✅ NOUVEAU : Page de confirmation (apparaît en dessous) -->
+    <div id="checkout-confirmation-section" style="display: none; margin-top: 2rem; padding: 2rem; background: white; border-radius: 12px; border: 2px solid #f5a623; box-shadow: 0 10px 30px rgba(245, 166, 35, 0.15);">
+      <h2 style="color: #0a1929; font-size: 1.5rem; font-weight: 800; margin-bottom: 1.5rem; text-align: center;">✅ Confirmer votre commande</h2>
+      
+      <div style="background: #f8fafc; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.8rem; font-size: 1rem;">
+          <span style="color: #64748b;">Total à payer</span>
+          <span id="checkout-confirm-total" style="font-weight: 800; color: #f5a623; font-size: 1.3rem;">0.00 $</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.95rem; color: #64748b;">
+          <span>Solde après paiement</span>
+          <span id="checkout-confirm-remaining" style="font-weight: 600; color: #0a1929;">0.00 $</span>
+        </div>
       </div>
-    </footer>
-  </section>
+
+      <p style="text-align: center; color: #64748b; font-size: 0.9rem; margin-bottom: 1.5rem;">
+        En confirmant, le montant sera déduit de votre solde et la commande sera envoyée au commerce.
+      </p>
+
+      <div style="display: flex; gap: 1rem;">
+        <button onclick="hideCheckoutConfirmation()" style="flex: 1; padding: 12px; background: #f1f5f9; color: #475569; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
+          ← Retour
+        </button>
+        <button id="btn-final-confirm" onclick="confirmAndPay()" style="flex: 2; padding: 12px; background: #f5a623; color: #0a1929; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 1rem;">
+          ✅ Confirmer et Payer
+        </button>
+      </div>
+    </div>
+  </main>
+</section>
 
   <!-- 4. COMMANDES -->
   <section id="client-orders-section" class="page-container" style="display:none;">

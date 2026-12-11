@@ -398,6 +398,8 @@ async function loginUser(event) {
     window.currentUser = userToSave;
     if (typeof currentUser !== 'undefined') currentUser = userToSave;
 
+    syncCartVisibility();
+
     console.log("💾 [LOGIN] Utilisateur sauvegardé :", userToSave.name, userToSave.role);
 
     // 5. Fermeture de la modale
@@ -462,6 +464,8 @@ async function logout() {
   currentUser = null;
   window.currentUser = null;
   localStorage.removeItem('currentUser');
+
+  syncCartVisibility();
   
   if (window.notifIntervalId) {
     clearInterval(window.notifIntervalId);
@@ -840,4 +844,33 @@ async function handlePasswordRecovery() {
 
 // Lancer la vérification au chargement de la page
 handlePasswordRecovery();
+// ==========================================
+// 🛒 CONTRÔLE UNIQUE DU PANIER (ANTI-CLIGNOTEMENT)
+// ==========================================
+function syncCartVisibility() {
+  const cart = document.getElementById('header-cart-container');
+  if (!cart) return; // Si le panier n'existe pas encore, on attend
+  
+  const user = window.currentUser;
+  
+  // Règle stricte : VISIBLE uniquement si connecté ET rôle = client
+  if (user && user.role === 'client') {
+    cart.style.display = 'flex';
+  } else {
+    cart.style.display = 'none';
+  }
+}
+
+// Initialisation au chargement de la page (récupère l'état depuis le localStorage)
+(function initCartOnLoad() {
+  if (!window.currentUser) {
+    const savedUser = localStorage.getItem('currentUser');
+    if (savedUser) {
+      try { window.currentUser = JSON.parse(savedUser); } catch(e) {}
+    }
+  }
+  // On applique la règle après un très court délai pour s'assurer que le header est chargé
+  setTimeout(syncCartVisibility, 200);
+  setTimeout(syncCartVisibility, 800); // Sécurité anti-clignotement
+})();
 console.log("✅ [04-auth.js] Fonctions d'authentification chargées !");

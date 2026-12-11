@@ -376,14 +376,7 @@
     var items = currentItems();
     var n = count(items);
 
-    // Liste de tous les IDs de badges à mettre à jour
-    var ids = [
-      'header-cart-count', 
-      'cart-count', 
-      'quick-cart-count', 
-      'inline-cart-count',
-      'store-public-cart-count'
-    ];
+    var ids = ['header-cart-count', 'cart-count', 'quick-cart-count', 'inline-cart-count', 'store-public-cart-count'];
 
     for (var i = 0; i < ids.length; i++) {
       var el = document.getElementById(ids[i]);
@@ -393,6 +386,7 @@
       }
     }
   }
+
   function syncDom(items) {
     var n = count(items), sum = subtotal(items);
     setText('#store-public-cart-count', String(n));
@@ -428,6 +422,7 @@
         detail: { items: items, count: count(items), subtotal: subtotal(items) }
       }));
     } catch (e) {}
+    if (typeof updateCartSummary === 'function') updateCartSummary();
   }
 
   // ------------------------------------------

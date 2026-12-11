@@ -1174,100 +1174,214 @@ function showClientOrderDetail(orderId) {
 // ==========================================
 // 🛒 PASSER LA COMMANDE
 // ==========================================
-async function placeOrder() {
-  console.log("💳 [PANIER] Passage de la commande...");
+// ==========================================
+// 💳 SYSTÈME DE COMMANDE COMPLET ET SÉCURISÉ
+// ==========================================
 
-  // ==========================================
-  // 1. RÉCUPÉRATION DU STORE_ID (MULTIPLES SOURCES)
-  // ==========================================
-
-  // Source 1 : Depuis le panier (le plus fiable)
-  let storeId = window.cart?.store_id || window.cart?.storeId;
-
-  // Source 2 : Variable globale
-  if (!storeId) {
-    storeId = window.currentStoreId;
-  }
-
-  // Source 3 : Depuis appData
-  if (!storeId) {
-    storeId = window.appData?.currentStore?.id;
-  }
-
-  // Source 4 : Depuis le dernier commerce visité
-  if (!storeId && window.appData?.stores?.length > 0) {
-    // Prendre le premier store (fallback)
-    storeId = window.appData.stores[0].id;
-    console.warn("⚠️ [PANIER] Store ID non trouvé, utilisation du fallback:", storeId);
-  }
-
-  if (!storeId) {
-    showToast("❌ Commerce non sélectionné");
-    console.error("❌ [PANIER] Impossible de déterminer le store_id");
-    return;
-  }
-
-  // ==========================================
-  // 2. VALIDATION DU PANIER
-  // ==========================================
-
+// ==========================================
+// 💳 AFFICHAGE DU RÉCAPITULATIF DANS LA PAGE DU PANIER
+// ==========================================
+function updateCartSummary() {
   const cartItems = window.cart || [];
+  const user = window.currentUser;
+  
+  console.log("🔍 DEBUG PANIER:", cartItems);
 
-  if (cartItems.length === 0) {
-    showToast("❌ Panier vide");
+  if (!user || cartItems.length === 0) {
+    console.log("⚠️ Panier vide ou utilisateur non connecté");
     return;
   }
 
-  // ==========================================
-  // 3. RÉCUPÉRATION DES INFOS CLIENT
-  // ==========================================
-
-  const clientAddress = window.currentUser?.address || 'Adresse non spécifiée';
-  const clientLat = window.currentUser?.lat || null;
-  const clientLng = window.currentUser?.lng || null;
-
-  // Distance de livraison (fallback à 5km)
-  const distance = window.currentDeliveryDistance || 5.0;
-
-  // ==========================================
-  // 4. CRÉATION DE LA COMMANDE
-  // ==========================================
-
-  console.log("📦 [PANIER] Création commande:", {
-    storeId,
-    itemsCount: cartItems.length,
-    address: clientAddress
+  // 1. Calcul du sous-total (Nettoyage robuste des prix)
+  let subtotal = 0;
+  cartItems.forEach(item => {
+    const cleanPrice = parseFloat(String(item.price).replace(/[^\d.-]/g, '')) || 0;
+    const qty = parseInt(item.qty) || 1;
+    subtotal += (cleanPrice * qty);
   });
 
-  const { order, error } = await window.createOrder({
-    store_id: storeId,
-    items: cartItems,
-    client_address: clientAddress,
-    client_lat: clientLat,
-    client_lng: clientLng,
-    delivery_distance_km: distance,
-    tip: window.cartTip || 0
-  });
+  // 2. Calcul de la distance et frais de livraison (7$ + 1$/km)
+  const baseFee = 7.00;
+  const perKmFee = 1.00;
+  const taxRate = 0.14975;
+  let distance = 5.0; // Valeur par défaut si pas de coordonnées
 
-  if (error) {
-    console.error("❌ [PANIER] Erreur placeOrder:", error);
-    showToast("❌ " + (error.message || "Erreur lors de la commande"));
-    return;
+  const storeId = window.cart?.store_id || window.cart?.storeId || window.currentStoreId || (cartItems[0] ? (cartItems[0].store_id || cartItems[0].storeId) : null);
+  
+  if (storeId && user.lat && user.lng) {
+    const store = (window.appData.stores || []).find(s => String(s.id) === String(storeId));
+    if (store && store.lat && store.lng) {
+      const R = 6371; 
+      const dLat = (store.lat - user.lat) * Math.PI / 180;
+      const dLon = (store.lng - user.lng) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(user.lat * Math.PI / 180) * Math.cos(store.lat * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      distance = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      console.log(`📏 Distance calculée : ${distance.toFixed(2)} km`);
+    }
   }
 
-  // ==========================================
-  // 5. SUCCÈS
-  // ==========================================
+  const delivery_fee = baseFee + (perKmFee * distance);
+  const tax = subtotal * taxRate;
+  const total = subtotal + delivery_fee + tax;
 
-  showToast(`✅ Commande ${order.order_number} confirmée !`);
+  console.log(`💰 Calculs FINAUX: Sous-total=${subtotal.toFixed(2)}$, Livraison=${delivery_fee.toFixed(2)}$, Taxes=${tax.toFixed(2)}$, Total=${total.toFixed(2)}$`);
 
-  // Rediriger vers les commandes
-  if (typeof showClientOrders === 'function') {
-    showClientOrders();
-  } else if (typeof goToMyOrders === 'function') {
-    goToMyOrders();
+  // 3. Mise à jour du DOM (ON CIBLE TOUS LES IDS POSSIBLES pour être sûr à 100%)
+  const setText = (ids, value) => {
+    ids.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value + ' $';
+    });
+  };
+
+  setText(['cart-subtotal', 'subtotal'], subtotal.toFixed(2));
+  setText(['cart-delivery-fee', 'delivery-fee'], delivery_fee.toFixed(2));
+  setText(['cart-taxes', 'taxes'], tax.toFixed(2));
+  setText(['cart-total', 'total'], total.toFixed(2));
+
+  // Adresse
+  const clientAddress = user.address || user.adresse || 'Adresse non spécifiée';
+  const elAddress = document.getElementById('cart-delivery-address');
+  if (elAddress) elAddress.textContent = clientAddress;
+
+  // Solde
+  const currentBalance = parseFloat(user.wallet_balance || 0);
+  const elBalance = document.getElementById('cart-wallet-balance');
+  if (elBalance) elBalance.textContent = currentBalance.toFixed(2) + ' $';
+
+  // Gestion du bouton
+  const btnCheckout = document.getElementById('btn-go-to-checkout');
+  const warning = document.getElementById('cart-balance-warning');
+  
+  if (btnCheckout && warning) {
+    if (currentBalance < total) {
+      warning.style.display = 'block';
+      btnCheckout.disabled = true;
+      btnCheckout.style.background = '#cbd5e1';
+      btnCheckout.style.cursor = 'not-allowed';
+      btnCheckout.textContent = '⚠️ Solde insuffisant';
+    } else {
+      warning.style.display = 'none';
+      btnCheckout.disabled = false;
+      btnCheckout.style.background = '#f5a623';
+      btnCheckout.style.cursor = 'pointer';
+      btnCheckout.textContent = '💳 Passer la commande →';
+    }
   }
 }
+
+// ==========================================
+// 💳 AFFICHER LA PAGE DE CONFIRMATION
+// ==========================================
+function showCheckoutConfirmation() {
+  const cartItems = window.cart || [];
+  if (cartItems.length === 0) return showToast("❌ Votre panier est vide");
+
+  const user = window.currentUser;
+  if (!user) return showToast("❌ Veuillez vous connecter");
+
+  // 1. Calculs identiques et robustes
+  let subtotal = 0;
+  cartItems.forEach(item => {
+    const cleanPrice = parseFloat(String(item.price).replace(/[^\d.-]/g, '')) || 0;
+    const qty = parseInt(item.qty) || 1;
+    subtotal += (cleanPrice * qty);
+  });
+
+  const baseFee = 7.00;
+  const perKmFee = 1.00;
+  const taxRate = 0.14975;
+  let distance = 5.0;
+
+  const storeId = window.cart?.store_id || window.cart?.storeId || window.currentStoreId || (cartItems[0] ? (cartItems[0].store_id || cartItems[0].storeId) : null);
+  
+  if (storeId && user.lat && user.lng) {
+    const store = (window.appData.stores || []).find(s => String(s.id) === String(storeId));
+    if (store && store.lat && store.lng) {
+      const R = 6371;
+      const dLat = (store.lat - user.lat) * Math.PI / 180;
+      const dLon = (store.lng - user.lng) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(user.lat * Math.PI / 180) * Math.cos(store.lat * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      distance = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+  }
+
+  const delivery_fee = baseFee + (perKmFee * distance);
+  const tax = subtotal * taxRate;
+  const total = subtotal + delivery_fee + tax;
+  const currentBalance = parseFloat(user.wallet_balance || 0);
+
+  // 2. Stockage des données
+  window.pendingOrderData = {
+    store_id: storeId,
+    items: cartItems,
+    client_address: user.address || user.adresse || 'Adresse non spécifiée',
+    client_lat: user.lat || null,
+    client_lng: user.lng || null,
+    delivery_distance_km: distance,
+    tip: 0,
+    total_amount: total
+  };
+
+  console.log("✅ [PANIER] Données prêtes pour l'envoi:", window.pendingOrderData);
+
+  // 3. Affichage
+  document.getElementById('checkout-confirmation-section').style.display = 'block';
+  document.getElementById('checkout-confirm-total').textContent = total.toFixed(2) + ' $';
+  document.getElementById('checkout-confirm-remaining').textContent = (currentBalance - total).toFixed(2) + ' $';
+
+  document.getElementById('checkout-confirmation-section').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function hideCheckoutConfirmation() {
+  document.getElementById('checkout-confirmation-section').style.display = 'none';
+}
+
+// ==========================================
+// 💳 CONFIRMER ET PAYER
+// ==========================================
+async function confirmAndPay() {
+  if (!window.pendingOrderData) {
+    showToast("❌ Erreur: Données de commande manquantes");
+    return;
+  }
+
+  const btnConfirm = document.getElementById('btn-final-confirm');
+  if (btnConfirm) {
+    btnConfirm.disabled = true;
+    btnConfirm.textContent = '⏳ Traitement...';
+  }
+
+  console.log("🚀 [PANIER] Envoi des données à createOrder:", window.pendingOrderData);
+
+  const { order, error } = await window.createOrder(window.pendingOrderData);
+
+  if (error) {
+    // ✅ CECI VA NOUS DONNER L'ERREUR EXACTE EN TEXTE
+    console.error("❌ [PANIER] Erreur détaillée :", JSON.stringify(error, null, 2));
+    
+    const msg = error.message || (error.error && error.error.message) || "Erreur inconnue";
+    showToast("❌ " + msg);
+    
+    if (btnConfirm) {
+      btnConfirm.disabled = false;
+      btnConfirm.textContent = '✅ Confirmer et Payer';
+    }
+    return;
+  }
+
+  // SUCCÈS
+  showToast(`✅ Commande ${order.order_number} payée avec succès !`);
+  window.pendingOrderData = null;
+
+  if (typeof showClientOrders === 'function') showClientOrders();
+  else if (typeof goToMyOrders === 'function') goToMyOrders();
+}
+
+
 
 // ==========================================
 // ❌ ANNULER UNE COMMANDE
