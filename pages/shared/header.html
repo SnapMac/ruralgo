@@ -123,16 +123,25 @@
         </div>
       </div>
 
-      <!-- Section non connecté -->
-      <div id="auth-section" style="display: flex; align-items: center;">
-        <div class="auth-buttons" style="display: flex; gap: 8px;">
-          <button type="button" class="auth-btn primary" onclick="openChooseTypeModal()" style="display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600;">
-            <span>📝</span><span>S'inscrire</span>
-          </button>
-          <button type="button" class="auth-btn secondary" onclick="openLoginModal()" style="display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600;">
-            <span>🔑</span><span>Connexion</span>
-          </button>
-        </div>
+           <!-- Section non connecté -->
+      <div id="auth-section" style="display: flex; align-items: center; gap: 12px;">
+        
+        <!-- Bouton S'inscrire (Primaire : Orange) -->
+        <button type="button" class="auth-btn primary" onclick="openChooseTypeModal()" 
+          style="display: flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; font-size: 0.9rem; background: #f5a623; color: #0a1929; transition: all 0.2s ease;"
+          onmouseover="this.style.background='#fbbf24'; this.style.transform='translateY(-1px)'" 
+          onmouseout="this.style.background='#f5a623'; this.style.transform='translateY(0)'">
+          <span>📝</span><span>S'inscrire</span>
+        </button>
+
+        <!-- Bouton Connexion (Secondaire : Contour assorti + effet hover) -->
+        <button type="button" class="auth-btn secondary" onclick="openLoginModal()" 
+          style="display: flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.9rem; background: rgba(255, 255, 255, 0.05); color: #ffffff; border: 1px solid rgba(245, 166, 35, 0.5); transition: all 0.2s ease;"
+          onmouseover="this.style.background='#f5a623'; this.style.color='#0a1929'; this.style.borderColor='#f5a623'; this.style.transform='translateY(-1px)'" 
+          onmouseout="this.style.background='rgba(255, 255, 255, 0.05)'; this.style.color='#ffffff'; this.style.borderColor='rgba(245, 166, 35, 0.5)'; this.style.transform='translateY(0)'">
+          <span>🔑</span><span>Connexion</span>
+        </button>
+
       </div>
 
       <!-- 👤 SECTION UTILISATEUR CONNECTÉ -->
