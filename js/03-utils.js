@@ -491,4 +491,168 @@ function switchView(viewId) {
   showView(viewId);
 }
 
+// ==========================================
+// 🗺️ MAPBOX UNIVERSEL + AUTO-DÉTECTION
+// ==========================================
 
+// 1. La fonction de base (pour un champ précis)
+window.initMapboxAutocomplete = function(inputId, suggestionsId) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  if (input._mapboxReady) return; // Évite les doublons
+  input._mapboxReady = true;
+
+  let list = document.getElementById(suggestionsId);
+  if (!list) {
+    list = document.createElement('div');
+    list.id = suggestionsId;
+    list.style.cssText = 'position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.12);z-index:99999;max-height:240px;overflow-y:auto;display:none;';
+    input.parentNode.style.position = 'relative';
+    input.parentNode.appendChild(list);
+  }
+
+  let timer = null;
+
+  input.addEventListener('input', function() {
+    const query = input.value.trim();
+    input._lat = null;
+    input._lng = null;
+
+    clearTimeout(timer);
+    if (query.length < 3) {
+      list.style.display = 'none';
+      return;
+    }
+
+    timer = setTimeout(async function() {
+      try {
+        const token = window.MAPBOX_TOKEN || (typeof mapboxgl !== 'undefined' ? mapboxgl.accessToken : '');
+        if (!token) {
+          console.warn('⚠️ Token Mapbox manquant');
+          return;
+        }
+        
+const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${token}&autocomplete=true&limit=8&language=fr&country=ca&proximity=-75.98,46.38&bbox=-77.5,45.5,-75.0,47.0&types=address,place,postcode,neighborhood,locality`;        
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (!data.features || data.features.length === 0) {
+          list.style.display = 'none';
+          return;
+        }
+
+        list.innerHTML = data.features.map(feature => {
+          const [lng, lat] = feature.center;
+          const label = feature.place_name.replace(/"/g, '&quot;');
+          return `<div class="mapbox-suggestion-item" data-lat="${lat}" data-lng="${lng}" data-label="${label}"
+            style="padding:10px 12px;cursor:pointer;border-bottom:1px solid #f1f5f9;font-size:.9rem;color:#0a1929;transition:background .2s;">
+            📍 ${feature.place_name}
+          </div>`;
+        }).join('');
+        
+        list.style.display = 'block';
+
+        list.querySelectorAll('.mapbox-suggestion-item').forEach(item => {
+          item.onmouseenter = () => item.style.background = '#fff7ed';
+          item.onmouseleave = () => item.style.background = '#fff';
+          item.onclick = function() {
+            input.value = this.dataset.label;
+            input._lat = parseFloat(this.dataset.lat);
+            input._lng = parseFloat(this.dataset.lng);
+            list.style.display = 'none';
+            console.log('✅ GPS capturé :', input._lat, input._lng);
+          };
+        });
+      } catch (err) {
+        console.error('❌ Erreur Mapbox :', err);
+        list.style.display = 'none';
+      }
+    }, 300);
+  });
+
+  document.addEventListener('click', function(e) {
+    if (e.target !== input && !list.contains(e.target)) {
+      list.style.display = 'none';
+    }
+  });
+
+  console.log('✅ Mapbox activé sur :', inputId);
+};
+
+// 2. 🎯 AUTO-DÉTECTION : active Mapbox sur TOUS les champs d'adresse de la page
+window.autoInitAllAddresses = function() {
+  // Liste des IDs connus pour les champs d'adresse
+  const knownIds = [
+    // Inscription
+    'rc-address', 'rs-address', 'rd-address',
+    // Admin
+    'admin-store-address', 'admin-client-address', 'admin-driver-address',
+    'store-addr', 'client-addr', 'driver-addr',
+    // Autres
+    'address', 'user-address', 'profile-address'
+  ];
+
+  let count = 0;
+
+  // A. Initialiser les IDs connus
+  knownIds.forEach(id => {
+    const input = document.getElementById(id);
+    if (input && !input._mapboxReady) {
+      const suggestionsId = id + '-suggestions';
+      window.initMapboxAutocomplete(id, suggestionsId);
+      count++;
+    }
+  });
+
+  // B. Détecter automatiquement les inputs avec "address" ou "addr" dans l'ID ou la classe
+  const allInputs = document.querySelectorAll('input[type="text"], input:not([type])');
+  allInputs.forEach(input => {
+    if (input._mapboxReady) return;
+    
+    const id = (input.id || '').toLowerCase();
+    const name = (input.name || '').toLowerCase();
+    const placeholder = (input.placeholder || '').toLowerCase();
+    const classes = (input.className || '').toLowerCase();
+    
+    const isAddress = 
+      id.includes('address') || id.includes('addr') ||
+      name.includes('address') || name.includes('addr') ||
+      placeholder.includes('adresse') || placeholder.includes('address') ||
+      classes.includes('address') || classes.includes('addr');
+    
+    if (isAddress) {
+      const suggestionsId = (input.id || 'addr-' + Math.random().toString(36).substr(2, 9)) + '-suggestions';
+      window.initMapboxAutocomplete(input.id, suggestionsId);
+      count++;
+    }
+  });
+
+  if (count > 0) {
+    console.log(`🗺️ Mapbox auto-initialisé sur ${count} champ(s) d'adresse`);
+  }
+};
+
+// 3. 🚀 Lancer l'auto-détection au bon moment
+// Au chargement initial
+document.addEventListener('DOMContentLoaded', function() {
+  setTimeout(window.autoInitAllAddresses, 500);
+});
+
+// À chaque changement de vue (quand on ouvre une modale ou change de page)
+const originalOpenModal = window.openModal;
+if (typeof originalOpenModal === 'function') {
+  window.openModal = function(modalId) {
+    const result = originalOpenModal(modalId);
+    setTimeout(window.autoInitAllAddresses, 200);
+    return result;
+  };
+}
+
+// Observer les changements dans le DOM (pour les vues qui changent dynamiquement)
+const observer = new MutationObserver(function() {
+  clearTimeout(window._mapboxObserverTimer);
+  window._mapboxObserverTimer = setTimeout(window.autoInitAllAddresses, 300);
+});
+observer.observe(document.body, { childList: true, subtree: true });
+
+console.log('🗺️ Système Mapbox universel chargé');

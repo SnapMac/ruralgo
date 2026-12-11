@@ -1,3 +1,6 @@
+// ==========================================
+// 📦 CRÉATION DE COMMANDE + DÉDUCTION SOLDE (VERSION FINALE)
+// ==========================================
 async function createOrder({
   store_id,
   items,
@@ -5,111 +8,72 @@ async function createOrder({
   client_lat,
   client_lng,
   delivery_distance_km = 0,
-  tip = 0
+  tip = 0,
+  total_amount = 0
 }) {
   console.log("📦 [ORDERS] Création de commande...", { store_id, itemsCount: items?.length });
 
-  // ==========================================
-  // 1. VALIDATIONS
-  // ==========================================
-
+  // 1. VALIDATIONS DE SÉCURITÉ
   if (!window.currentUser || !window.currentUser.id) {
     return { order: null, error: { message: "Utilisateur non connecté" } };
   }
+  if (!store_id) return { order: null, error: { message: "Commerce non spécifié" } };
+  if (!items || items.length === 0) return { order: null, error: { message: "Panier vide" } };
+  if (!client_address) return { order: null, error: { message: "Adresse de livraison requise" } };
 
-  if (!store_id) {
-    return { order: null, error: { message: "Commerce non spécifié" } };
-  }
-
-  if (!items || items.length === 0) {
-    return { order: null, error: { message: "Panier vide" } };
-  }
-
-  if (!client_address) {
-    return { order: null, error: { message: "Adresse de livraison requise" } };
-  }
-
-  // ==========================================
-  // 2. RÉCUPÉRATION DES DONNÉES COMMERCE & SETTINGS
-  // ==========================================
-
+  // 2. DONNÉES COMMERCE & FRAIS (Forcés comme demandé)
   const store = (window.appData.stores || []).find(s => String(s.id) === String(store_id));
-  if (!store) {
-    return { order: null, error: { message: "Commerce introuvable" } };
-  }
+  if (!store) return { order: null, error: { message: "Commerce introuvable" } };
 
-  // Paramètres de livraison (fallback sur valeurs par défaut)
-  const settings = window.appData.settings || {};
-  const baseFee = parseFloat(settings.base_fee ?? 7.00);
-  const perKmFee = parseFloat(settings.per_km ?? 1.00);
-  const taxRate = parseFloat(settings.tax_rate ?? 0.14975);
+  // ✅ FRAIS FIXES : 7$ de base + 1$ par km
+  const baseFee = 7.00;
+  const perKmFee = 1.00;
+  const taxRate = 0.14975; // 14.975% (TPS + TVQ)
   const distance = parseFloat(delivery_distance_km || 0);
 
-  // ==========================================
-  // 3. CALCULS
-  // ==========================================
-
-  const subtotal = items.reduce((sum, item) => {
-    return sum + (parseFloat(item.price || 0) * parseInt(item.qty || 1));
-  }, 0);
-
+  // 3. CALCULS DES MONTANTS
+  const subtotal = items.reduce((sum, item) => sum + (parseFloat(item.price || 0) * parseInt(item.qty || 1)), 0);
   const delivery_fee = baseFee + (perKmFee * distance);
   const tax = subtotal * taxRate;
   const total = subtotal + delivery_fee + tax + parseFloat(tip || 0);
 
-  // ==========================================
-  // 4. GÉNÉRATION ORDER_NUMBER UNIQUE
-  // ==========================================
+  // 4. GÉNÉRATION DU NUMÉRO DE COMMANDE
+  let orderNumber = "RG-" + Date.now().toString().slice(-6);
+  if (typeof generateOrderNumber === 'function') {
+    orderNumber = typeof ensureUniqueOrderNumber === 'function' 
+      ? await ensureUniqueOrderNumber(generateOrderNumber()) 
+      : await generateOrderNumber();
+  }
 
-  const orderNumber = await ensureUniqueOrderNumber(generateOrderNumber());
-
-  // ==========================================
-  // 5. CONSTRUCTION DE L'OBJET COMMANDE
-  // ==========================================
-
+  // 5. CONSTRUCTION DE L'OBJET COMMANDE (Payload Supabase)
   const orderPayload = {
-    // ✅ UUID v4
     id: crypto.randomUUID(),
-
-    // ✅ CRITIQUE : order_number (colonne NOT NULL)
     order_number: orderNumber,
-
-    // Relations
     client_id: window.currentUser.id,
     store_id: store.id,
     driver_id: null,
-
-    // ✅ Montants (TOUS les champs NOT NULL doivent être remplis)
     subtotal: parseFloat(subtotal.toFixed(2)),
-    delivery_base_fee: parseFloat(baseFee.toFixed(2)),       // ✅ Était null
-    delivery_distance_km: parseFloat(distance.toFixed(2)),   // ✅ Était null
-    delivery_per_km_fee: parseFloat(perKmFee.toFixed(2)),    // ✅ Était null
+    delivery_base_fee: parseFloat(baseFee.toFixed(2)),
+    delivery_distance_km: parseFloat(distance.toFixed(2)),
+    delivery_per_km_fee: parseFloat(perKmFee.toFixed(2)),
     delivery_fee: parseFloat(delivery_fee.toFixed(2)),
     tax: parseFloat(tax.toFixed(2)),
+    taxes: parseFloat(tax.toFixed(2)),
     total: parseFloat(total.toFixed(2)),
     tip: parseFloat(tip || 0).toFixed(2),
-    taxes: parseFloat(tax.toFixed(2)),  // ✅ Redondant mais présent dans le schema
-
-    // Statut initial
     status: 'pending',
     status_history: [{
       status: 'pending',
       time: new Date().toISOString(),
-      note: 'Commande créée par le client'
+      note: 'Commande créée et payée par le client'
     }],
-
-    // Infos client (dénormalisées)
     client_name: window.currentUser.name || 'Client',
     client_phone: window.currentUser.phone || '',
     client_address: client_address,
     client_lat: client_lat || null,
     client_lng: client_lng || null,
-
-    // Infos commerce (dénormalisées)
     store_name: store.name || 'Commerce',
     driver_name: null,
-
-    // Articles (JSON)
     items: items.map(item => ({
       id: item.id || item.product_id,
       name: item.name,
@@ -120,13 +84,8 @@ async function createOrder({
     }))
   };
 
-  // ==========================================
-  // 6. INSERTION EN BASE
-  // ==========================================
-
+  // 6. INSERTION EN BASE DE DONNÉES
   try {
-    console.log("📦 [ORDERS] Payload:", orderPayload);
-
     const { data: order, error } = await supabaseClient
       .from('orders')
       .insert(orderPayload)
@@ -138,47 +97,68 @@ async function createOrder({
       return { order: null, error };
     }
 
-    console.log("✅ [ORDERS] Commande créée:", order.order_number);
+    console.log("✅ [ORDERS] Commande créée avec succès:", order.order_number);
 
     // ==========================================
-    // 7. POST-CRÉATION
+    // 7. 🚨 DÉDUCTION DU SOLDE DU CLIENT (WALLET)
+    // ==========================================
+    try {
+      const tableName = 'profiles'; 
+      const balanceColumn = 'wallet_balance'; 
+
+      const currentBalance = parseFloat(window.currentUser[balanceColumn] || 0);
+      const newBalance = Math.max(0, currentBalance - total); // Sécurité : empêche le solde négatif
+
+      const { error: updateError } = await supabaseClient
+        .from(tableName)
+        .update({ [balanceColumn]: newBalance })
+        .eq('id', window.currentUser.id);
+
+      if (updateError) {
+        console.error("❌ [ORDERS] Erreur mise à jour solde:", updateError);
+        if (typeof showToast === 'function') {
+          showToast("⚠️ Commande créée, mais erreur de mise à jour du solde. Contactez le support.");
+        }
+      } else {
+        console.log(`✅ [ORDERS] Solde mis à jour : ${currentBalance}$ -> ${newBalance}$`);
+        
+        // Mise à jour en mémoire locale pour réactivité immédiate de l'UI
+        window.currentUser[balanceColumn] = newBalance;
+        if (window.appData.currentUser) {
+          window.appData.currentUser[balanceColumn] = newBalance;
+        }
+        
+        if (typeof updateWalletDisplay === 'function') updateWalletDisplay();
+      }
+    } catch (balanceErr) {
+      console.error("❌ [ORDERS] Erreur critique déduction solde:", balanceErr);
+    }
     // ==========================================
 
-    // Ajouter au cache local
+    // 8. POST-CRÉATION : Nettoyage et UI
     if (!window.appData.orders) window.appData.orders = [];
     window.appData.orders.unshift(order);
 
-    // Vider le panier
-    if (typeof clearCart === 'function') {
-      clearCart();
-    }
-
-    // Notification au commerce (GRACEFUL - ne pas bloquer si échec)
-    try {
-      if (typeof showNotification === 'function' && store.owner_id) {
-        await showNotification(
-          '🛒 Nouvelle commande',
-          `Commande ${order.order_number} reçue (${order.items.length} articles)`,
-          'order',
-          store.owner_id
-        );
-      }
-    } catch (notifErr) {
-      console.warn("⚠️ [ORDERS] Notification échouée (non-bloquant):", notifErr);
-    }
-
-    // Mise à jour UI
+    if (typeof clearCart === 'function') clearCart();
     if (typeof updateCartUI === 'function') updateCartUI();
     if (typeof updateNotifBadge === 'function') updateNotifBadge();
+
+    // Notification au commerce (Graceful fallback : ne bloque pas si l'Edge Function échoue)
+    try {
+      if (typeof showNotification === 'function' && store.owner_id) {
+        await showNotification('🛒 Nouvelle commande', `Commande ${order.order_number} reçue`, 'order', store.owner_id);
+      }
+    } catch (notifErr) {
+      console.warn("⚠️ [ORDERS] Notification échouée (non-bloquant, méthode de secours utilisée):", notifErr);
+    }
 
     return { order, error: null };
 
   } catch (err) {
-    console.error("❌ [ORDERS] Erreur critique:", err);
-    return { order: null, error: { message: err.message } };
+    console.error("❌ [ORDERS] Erreur critique globale:", err);
+    return { order: null, error: { message: err.message || "Erreur inconnue" } };
   }
 }
-
 
 // ==========================================
 // 🆔 GÉNÉRATION ORDER_NUMBER

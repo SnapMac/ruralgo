@@ -1,6 +1,19 @@
 <!DOCTYPE html>
 <html lang="fr">
 
+
+<!-- 🗺️ MAPBOX CDN -->
+<link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+
+<!-- 🔑 Token Mapbox global -->
+<script>
+  window.MAPBOX_TOKEN = 'pk.eyJ1Ijoic25hcG1hYyIsImEiOiJjbXc0N2R1cTQwMDI4MzBxN25hYWthNWZ5In0.gloD8vlMzLZ7Uexuq6hguQ';
+  if (typeof mapboxgl !== 'undefined') {
+    mapboxgl.accessToken = window.MAPBOX_TOKEN;
+  }
+</script>
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
