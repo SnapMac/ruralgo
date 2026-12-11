@@ -406,7 +406,7 @@ function updateCart() {
   const cartTotal = window.cart.reduce((sum, item) => sum + ((item.price || 0) * (item.qty || 1)), 0);
 
   // Mettre à jour le compteur dans le header
-  const countEl = document.getElementById('cart-count');
+  const countEl = document.getElementById('header-cart-count');
   if (countEl) {
     countEl.textContent = cartCount;
   }

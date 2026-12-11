@@ -369,7 +369,30 @@
     var nodes = document.querySelectorAll(sel);
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = v;
   }
+  // ==========================================
+  // 🛒 MISE À JOUR DE TOUS LES BADGES DU PANIER
+  // ==========================================
+  function updateAllCartCounts() {
+    var items = currentItems();
+    var n = count(items);
 
+    // Liste de tous les IDs de badges à mettre à jour
+    var ids = [
+      'header-cart-count', 
+      'cart-count', 
+      'quick-cart-count', 
+      'inline-cart-count',
+      'store-public-cart-count'
+    ];
+
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el) {
+        el.textContent = n;
+        el.style.display = n > 0 ? 'flex' : 'none';
+      }
+    }
+  }
   function syncDom(items) {
     var n = count(items), sum = subtotal(items);
     setText('#store-public-cart-count', String(n));
@@ -466,6 +489,7 @@
 
       writeCart(items);
       syncUi(items);
+      updateAllCartCounts();
       flyToCart(line.icon);
 
       if (finalQty === MAX_QTY && args.qty > 0) notify('Maximum atteint', MAX_QTY + ' unités par article.', 'warn');
