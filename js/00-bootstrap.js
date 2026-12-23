@@ -395,7 +395,7 @@ window.showPrivacy = function () {
     'js/11-one-store.js', 'js/12-init.js', 'js/13-commerce-router.js',
     'js/14-commerce-public.js', 'js/15-client-order-cards.js',
     'js/16-commerce-dashboard-orders.js', 'js/17-session-restore.js',
-    'js/18-orders.js', 'js/19-cart.js'
+    'js/18-orders.js', 'js/19-cart.js', 'js/dashboard-banners.js', 'js/random-banners.js', 'js/20-banners.js'
   ];
 
 

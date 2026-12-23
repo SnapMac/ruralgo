@@ -8,23 +8,8 @@
        ========================================== -->
   <section id="driver-dashboard-section" class="page-container">
 
-    <!-- Bannière Livreur -->
-    <div class="page-banner page-banner-hero page-banner-driver">
-      <div class="hero-decoration">
-        <div class="floating-icon icon-1">🚗</div>
-        <div class="floating-icon icon-2">📍</div>
-        <div class="floating-icon icon-3">💵</div>
-      </div>
-      <div class="page-banner-content">
-        <span class="hero-badge">🚗 Espace Livreur</span>
-        <h1>Bonjour, <span id="dashboard-driver-name">Livreur</span> 👋</h1>
-        <p class="hero-subtitle">Consultez vos livraisons disponibles, suivez vos gains et gérez votre historique.</p>
-        <div class="hero-actions">
-          <button class="btn-primary-hero" onclick="showDriverDashboard()">📦 Commandes disponibles</button>
-          <button class="btn-secondary-hero" onclick="showDriverHistory()">📜 Historique</button>
-        </div>
-      </div>
-    </div>
+    <div data-ruralgo-banner="driver"></div>
+
 
     <!-- Header contextuel -->
     <header class="page-header">
@@ -34,12 +19,16 @@
       </div>
       <div class="page-header-actions">
         <button class="btn btn-outline btn-sm" onclick="showDriverHistory()">📜 Historique</button>
+        <button class="btn btn-outline btn-sm" onclick="showDriverEarnings()">💰 Gains</button>
       </div>
     </header>
 
     <main class="page-body">
 
-      <!-- STATS GRID (IDs conservés pour rétrocompatibilité) -->
+      <!-- Statut En ligne / Hors ligne -->
+      <div id="driver-status-container"></div>
+
+      <!-- STATS GRID -->
       <div class="driver-stats-grid">
         <div class="driver-stat-card">
           <div class="driver-stat-icon">🚗</div>
@@ -68,13 +57,61 @@
           </div>
         </div>
 
+        <!-- NOUVEAU : Position dans la file -->
         <div class="driver-stat-card">
-          <div class="driver-stat-icon">⭐</div>
+          <div class="driver-stat-icon">📍</div>
           <div class="driver-stat-content">
-            <div class="driver-stat-label">Note moyenne</div>
-            <div class="driver-stat-value" id="d-rating">4.8</div>
-            <div class="driver-stat-trend up">Excellent</div>
+            <div class="driver-stat-label">Position dans la file</div>
+            <div class="driver-stat-value" id="d-queue-position">—</div>
+            <div class="driver-stat-trend" id="d-queue-label">Aucune commande</div>
           </div>
+        </div>
+      </div>
+
+
+      <!-- Add this inside <main class="page-body"> in driver-dashboard-section, after the stats grid -->
+      <!-- 🗺️ CARTE & NAVIGATION -->
+      <div class="driver-section" id="driver-map-section">
+        <div class="driver-section-header">
+          <h3 class="driver-section-title">🗺️ Navigation & Position</h3>
+          <span id="driver-distance-display" class="badge"
+            style="background:#3b82f6;color:white;padding:8px 16px;border-radius:20px;">0.0 km</span>
+        </div>
+
+        <div id="driver-map" style="height:400px;width:100%;border-radius:12px;z-index:1;border:2px solid #e5e7eb;">
+        </div>
+
+        <!-- 🆕 Barre de boutons de navigation -->
+        <div id="driver-nav-buttons"
+          style="display:none; margin-top:1rem; padding:1rem; background:#f9fafb; border-radius:12px; border:1px solid #e5e7eb;">
+          <div style="font-size:0.85rem; color:#6b7280; margin-bottom:0.75rem; font-weight:600;">📲 Envoyer l'itinéraire
+            ou ouvrir dans une application :</div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+            <button class="btn btn-sm btn-outline" onclick="window.openInGoogleMaps()" style="flex:1; min-width:120px;">
+              🗺️ Google Maps
+            </button>
+            <button class="btn btn-sm btn-outline" onclick="window.openInAppleMaps()" style="flex:1; min-width:120px;">
+              🍎 Apple Maps
+            </button>
+            <button class="btn btn-sm btn-outline" onclick="window.openInWaze()" style="flex:1; min-width:120px;">
+              💜 Waze
+            </button>
+            <button class="btn btn-sm btn-outline" onclick="window.shareItinerary()" style="flex:1; min-width:120px;">
+              📤 Partager
+            </button>
+            <button class="btn btn-sm btn-primary" onclick="window.openInNewWindow()" style="flex:1; min-width:120px;">
+              🪟 Nouvelle fenêtre
+            </button>
+          </div>
+          <div style="margin-top:0.75rem; font-size:0.8rem; color:#6b7280; text-align:center;">
+            📍 Destination : <strong id="nav-destination-label">—</strong>
+          </div>
+        </div>
+
+        <div
+          style="display:flex; justify-content:space-between; align-items:center; font-size:0.9rem; color:#6b7280; margin-top:0.75rem; flex-wrap:wrap; gap:0.5rem;">
+          <span>📍 Ma position: <strong id="driver-coords">Chargement...</strong></span>
+          <button class="btn btn-sm btn-outline" onclick="window.centerMapOnDriver()">🎯 Centrer sur moi</button>
         </div>
       </div>
 
@@ -91,7 +128,7 @@
         </div>
       </div>
 
-      <!-- 🟡 COMMANDES PRÊTES (NOUVEAU) -->
+      <!-- 🟡 COMMANDES PRÊTES -->
       <div class="driver-section">
         <div class="driver-section-header">
           <h3 class="driver-section-title">
@@ -104,7 +141,7 @@
         </div>
       </div>
 
-      <!-- 🔵 LIVRAISON EN COURS (anciennement "En cours de livraison") -->
+      <!-- 🔵 LIVRAISON EN COURS -->
       <div class="driver-section">
         <div class="driver-section-header">
           <h3 class="driver-section-title">
@@ -120,17 +157,10 @@
     </main>
   </section>
 
-
-
-
   <!-- ==========================================
-       2. HISTORIQUE (REDESIGN COMPLET)
+       2. HISTORIQUE
        ========================================== -->
   <section id="driver-history-section" class="page-container" style="display:none;">
-
-
-
-    <!-- Header -->
     <header class="page-header">
       <div class="page-header-info">
         <h1 class="page-title">Historique des Livraisons</h1>
@@ -141,11 +171,7 @@
       </div>
     </header>
 
-
-    <!-- Corps -->
     <main class="page-body">
-
-      <!-- Stats Historique -->
       <div class="driver-stats-grid">
         <div class="driver-stat-card">
           <div class="driver-stat-icon">📦</div>
@@ -170,49 +196,54 @@
         </div>
       </div>
 
-
-      <!-- Tabs de filtre -->
       <div class="history-tabs" id="history-tabs">
         <button class="history-tab active" data-filter="all" onclick="window.filterDriverHistory('all')">
-          📋 Toutes
-          <span class="tab-count" id="history-count-all">0</span>
+          📋 Toutes <span class="tab-count" id="history-count-all">0</span>
         </button>
         <button class="history-tab" data-filter="delivered" onclick="window.filterDriverHistory('delivered')">
-          ✅ Livrées
-          <span class="tab-count" id="history-count-delivered">0</span>
+          ✅ Livrées <span class="tab-count" id="history-count-delivered">0</span>
         </button>
         <button class="history-tab" data-filter="cancelled" onclick="window.filterDriverHistory('cancelled')">
-          ❌ Annulées
-          <span class="tab-count" id="history-count-cancelled">0</span>
+          ❌ Annulées <span class="tab-count" id="history-count-cancelled">0</span>
         </button>
       </div>
 
-      <!-- Toolbar : Recherche + Export -->
       <div class="history-toolbar">
         <div class="history-search">
           <span class="search-icon">🔍</span>
-          <input type="text" id="history-search" placeholder="Rechercher par numéro de commande ou commerce..."
+          <input type="text" id="history-search" placeholder="Rechercher par numéro ou commerce..."
             oninput="window.searchDriverHistory()">
         </div>
         <div class="history-actions">
-          <button class="btn btn-sm btn-outline" onclick="window.exportDriverHistory()">
-            📥 Exporter CSV
-          </button>
-          <button class="btn btn-sm btn-outline" onclick="window.loadDriverHistory()">
-            🔄 Actualiser
-          </button>
+          <button class="btn btn-sm btn-outline" onclick="window.exportDriverHistory()">📥 Exporter CSV</button>
+          <button class="btn btn-sm btn-outline" onclick="window.loadDriverHistory()">🔄 Actualiser</button>
         </div>
       </div>
 
-      <div id="driver-history-list">
-        <!-- Injecté par JS -->
-      </div>
+      <div id="driver-history-list"></div>
     </main>
-
   </section>
 
   <!-- ==========================================
-       3. DÉTAIL COMMANDE
+       3. GAINS ET RÉMUNÉRATION
+       ========================================== -->
+  <section id="driver-earnings-section" class="page-container" style="display:none;">
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">💰 Gains et Rémunération</h1>
+        <p class="page-subtitle">Suivez vos revenus, vos paiements et la formule de calcul</p>
+      </div>
+      <div class="page-header-actions">
+        <button class="btn btn-outline btn-sm" onclick="showDriverDashboard()">← Retour</button>
+      </div>
+    </header>
+    <main class="page-body">
+      <div id="driver-earnings-content"></div>
+    </main>
+  </section>
+
+  <!-- ==========================================
+       4. DÉTAIL COMMANDE
        ========================================== -->
   <section id="driver-order-detail-section" class="page-container" style="display:none;">
     <header class="page-header">
