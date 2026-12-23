@@ -1767,6 +1767,10 @@ async function loadClientDashboard() {
     renderClientRecentProducts(orders);
     updateQuickCartCount();
 
+    if (window.RuralGoBannerState) {
+      window.RuralGoBannerState.sync('client', { orders });
+    }
+
     console.log("✅ [CLIENT] Dashboard chargé:", orders.length, "commandes");
 
   } catch (err) {
