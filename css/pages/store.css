@@ -112,46 +112,66 @@
   border: 1px solid var(--color-border);
   margin-bottom: var(--space-xl);
 }
-
+/* ==========================================
+   ⚡ QUICK ACTIONS COMPACTES
+   ========================================== */
 .quick-actions-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--space-md);
-  margin-top: var(--space-md);
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
 }
 
 .quick-action-btn {
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-lg) var(--space-md);
-  cursor: pointer;
-  transition: all var(--transition-fast);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-sm);
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.75rem 0.5rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
   text-align: center;
-  font-family: var(--font-family);
 }
 
 .quick-action-btn:hover {
-  background: var(--color-white);
-  border-color: var(--color-accent);
   transform: translateY(-2px);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-accent);
 }
 
 .quick-action-icon {
   font-size: 1.5rem;
+  line-height: 1;
 }
 
 .quick-action-label {
-  font-size: var(--font-size-sm);
+  font-size: 0.75rem;
   font-weight: var(--font-weight-semibold);
-  color: var(--color-primary);
+  color: var(--color-text);
+  line-height: 1.2;
 }
 
+@media (max-width: 768px) {
+  .quick-actions-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+  }
+  
+  .quick-action-btn {
+    padding: 0.6rem 0.4rem;
+  }
+  
+  .quick-action-icon {
+    font-size: 1.25rem;
+  }
+  
+  .quick-action-label {
+    font-size: 0.7rem;
+  }
+}
 /* ==========================================
    📦 SECTIONS DASHBOARD
    ========================================== */

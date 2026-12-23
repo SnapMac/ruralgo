@@ -9,19 +9,7 @@
   <section id="admin-dashboard-section" class="page-container" style="display:none;">
 
     <!-- Bannière Hero Admin -->
-    <div class="page-banner page-banner-hero page-banner-admin">
-      <div class="hero-decoration">
-        <div class="floating-icon icon-1">⚙️</div>
-        <div class="floating-icon icon-2">📊</div>
-        <div class="floating-icon icon-3">👥</div>
-      </div>
-      <div class="page-banner-content">
-        <span class="hero-badge">⚙️ Administration</span>
-        <h1>Tableau de Bord Global 👋</h1>
-        <p class="hero-subtitle">Supervisez la plateforme, gérez les utilisateurs et consultez les statistiques en temps
-          réel.</p>
-      </div>
-    </div>
+    <div data-ruralgo-banner="admin"></div>
 
     <!-- Header -->
     <header class="page-header">
@@ -29,8 +17,10 @@
         <h1 class="page-title">Tableau de bord</h1>
         <p class="page-subtitle">Gestion de ruralgo.ca, toutes les fonctionnalités administratives à portée de main.</p>
       </div>
+      <div class="page-header-actions">
+        <button class="btn btn-outline btn-sm" onclick="showAdminPayroll()">💰 Paie livreurs</button>
+      </div>
     </header>
-
 
     <!-- Corps -->
     <main class="page-body">
@@ -78,8 +68,7 @@
       <div class="quick-actions-container">
         <h3 class="section-title">⚡ Actions rapides</h3>
         <div class="quick-actions-grid">
-          <button class="quick-action-btn"
-            onclick="adminTab('pending-stores', document.querySelector('[data-tab=pending-stores]'))">
+          <button class="quick-action-btn" onclick="adminTab('pending-stores', document.querySelector('[data-tab=pending-stores]'))">
             <span class="quick-action-icon">🏪</span>
             <span class="quick-action-label">Approuver commerces</span>
           </button>
@@ -91,11 +80,29 @@
             <span class="quick-action-icon">📦</span>
             <span class="quick-action-label">Voir commandes</span>
           </button>
-          <button class="quick-action-btn"
-            onclick="adminTab('settings', document.querySelector('[data-tab=settings]'))">
+          <button class="quick-action-btn" onclick="adminTab('settings', document.querySelector('[data-tab=settings]'))">
             <span class="quick-action-icon">⚙️</span>
             <span class="quick-action-label">Paramètres</span>
           </button>
+        </div>
+      </div>
+
+      <!-- Dispatch & Driver Monitoring -->
+      <div class="dashboard-section">
+        <div id="admin-dispatch-queue-container" style="margin-bottom: 2rem; padding: 1.5rem; background: #f9fafb; border-radius: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="margin: 0; color: #0a1929;">🚨 File d'attente de dispatch</h3>
+            <button class="btn btn-sm btn-outline" onclick="window.loadDispatchQueueAdmin()">🔄 Actualiser</button>
+          </div>
+          <div id="dispatch-queue-list">⏳ Chargement...</div>
+        </div>
+
+        <div id="admin-driver-status-container-wrapper" style="padding: 1.5rem; background: #f9fafb; border-radius: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="margin: 0; color: #0a1929;">🚗 Statut des livreurs</h3>
+            <button class="btn btn-sm btn-outline" onclick="window.loadDriverStatusAdmin()">🔄 Actualiser</button>
+          </div>
+          <div id="admin-driver-status-container">⏳ Chargement...</div>
         </div>
       </div>
 
@@ -103,8 +110,7 @@
       <div class="dashboard-section">
         <div class="section-header">
           <h3 class="section-title">📦 Commandes récentes</h3>
-          <button class="btn btn-sm btn-outline"
-            onclick="adminTab('orders', document.querySelector('[data-tab=orders]'))">
+          <button class="btn btn-sm btn-outline" onclick="adminTab('orders', document.querySelector('[data-tab=orders]'))">
             Voir tout →
           </button>
         </div>
@@ -117,8 +123,7 @@
       <div class="dashboard-section">
         <div class="section-header">
           <h3 class="section-title">🏪 Demandes de commerces</h3>
-          <button class="btn btn-sm btn-outline"
-            onclick="adminTab('pending-stores', document.querySelector('[data-tab=pending-stores]'))">
+          <button class="btn btn-sm btn-outline" onclick="adminTab('pending-stores', document.querySelector('[data-tab=pending-stores]'))">
             Gérer →
           </button>
         </div>
@@ -131,11 +136,23 @@
 
   </section>
 
+  <!-- ==========================================
+       💰 GESTION DE LA PAIE DES LIVREURS
+       ========================================== -->
+  <section id="admin-payroll-section" class="page-container" style="display:none;">
+    
+    <header class="page-header">
+      <div class="page-header-info">
+        <h1 class="page-title">💰 Gestion de la paie des livreurs</h1>
+        <p class="page-subtitle">Configurez les formules de rémunération et gérez les paiements</p>
+      </div>
+    </header>
 
+    <main class="page-body">
+      <div id="admin-payroll-content"></div>
+    </main>
 
-
-
-
+  </section>
 
   <!-- ==========================================
        📦 GESTION DES COMMANDES
@@ -149,10 +166,7 @@
       </div>
     </header>
 
-
-    <!-- Corps -->
     <main class="page-body">
-
 
       <!-- Tabs de filtre -->
       <div class="inventory-tabs" id="admin-orders-tabs">
@@ -182,8 +196,7 @@
       <div class="inventory-toolbar">
         <div class="inventory-search">
           <span class="search-icon">🔍</span>
-          <input type="text" id="admin-orders-search" placeholder="Rechercher par ID, client ou commerce..."
-            oninput="searchAdminOrders()">
+          <input type="text" id="admin-orders-search" placeholder="Rechercher par ID, client ou commerce..." oninput="searchAdminOrders()">
         </div>
         <div class="inventory-actions">
           <button class="btn btn-sm btn-outline" onclick="exportAdminOrders()">📥 Exporter CSV</button>
@@ -214,11 +227,7 @@
       </div>
     </header>
 
-
-
-    <!-- Corps -->
     <main class="page-body">
-
 
       <div class="inventory-tabs" id="admin-stores-tabs">
         <button class="inventory-tab active" data-filter="all" onclick="filterAdminStores('all')">
@@ -242,10 +251,10 @@
       <div class="inventory-toolbar">
         <div class="inventory-search">
           <span class="search-icon">🔍</span>
-          <input type="text" id="admin-stores-search" placeholder="Rechercher un commerce..."
-            oninput="searchAdminStores()">
+          <input type="text" id="admin-stores-search" placeholder="Rechercher un commerce..." oninput="searchAdminStores()">
         </div>
         <div class="inventory-actions">
+          <button class="btn btn-sm btn-outline" onclick="window.geocodeAllStores()">📍 Géocoder les adresses</button>
           <button class="btn btn-sm btn-outline" onclick="exportAdminStores()">📥 Exporter CSV</button>
         </div>
       </div>
@@ -258,15 +267,6 @@
 
   </section>
 
-
-
-
-
-
-
-
-
-
   <!-- ==========================================
        👥 GESTION DES CLIENTS
        ========================================== -->
@@ -278,32 +278,26 @@
         <p class="page-subtitle">Consultez et gérez la base de clients</p>
       </div>
     </header>
-    <!-- Corps -->
+
     <main class="page-body">
 
-    <div class="inventory-toolbar">
-      <div class="inventory-search">
-        <span class="search-icon">🔍</span>
-        <input type="text" id="admin-clients-search" placeholder="Rechercher un client..."
-          oninput="searchAdminClients()">
+      <div class="inventory-toolbar">
+        <div class="inventory-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="admin-clients-search" placeholder="Rechercher un client..." oninput="searchAdminClients()">
+        </div>
+        <div class="inventory-actions">
+          <button class="btn btn-sm btn-outline" onclick="exportAdminClients()">📥 Exporter CSV</button>
+        </div>
       </div>
-      <div class="inventory-actions">
-        <button class="btn btn-sm btn-outline" onclick="exportAdminClients()">📥 Exporter CSV</button>
-      </div>
-    </div>
 
-    <div id="admin-clients-table-container">
-      <!-- Injecté par JS -->
-    </div>
+      <div id="admin-clients-table-container">
+        <!-- Injecté par JS -->
+      </div>
 
     </main>
 
   </section>
-
-
-
-
-
 
   <!-- ==========================================
        🚗 GESTION DES LIVREURS
@@ -317,67 +311,61 @@
       </div>
     </header>
 
-    <!-- Corps -->
     <main class="page-body">
 
-    <div class="admin-stats-grid" style="margin-bottom: var(--space-xl);">
-      <div class="stat-card">
-        <div class="stat-card-icon">🚗</div>
-        <div class="stat-card-content">
-          <div class="stat-card-label">Livreurs actifs</div>
-          <div class="stat-card-value" id="admin-drivers-active">0</div>
+      <div class="admin-stats-grid" style="margin-bottom: var(--space-xl);">
+        <div class="stat-card">
+          <div class="stat-card-icon">🚗</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">Livreurs actifs</div>
+            <div class="stat-card-value" id="admin-drivers-active">0</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">⏳</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">En attente</div>
+            <div class="stat-card-value" id="admin-drivers-pending">0</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">📦</div>
+          <div class="stat-card-content">
+            <div class="stat-card-label">Livraisons totales</div>
+            <div class="stat-card-value" id="admin-drivers-deliveries">0</div>
+          </div>
         </div>
       </div>
-      <div class="stat-card">
-        <div class="stat-card-icon">⏳</div>
-        <div class="stat-card-content">
-          <div class="stat-card-label">En attente</div>
-          <div class="stat-card-value" id="admin-drivers-pending">0</div>
+
+      <div class="inventory-tabs" id="admin-drivers-tabs">
+        <button class="inventory-tab active" data-filter="all" onclick="filterAdminDrivers('all')">
+          🚗 Tous
+          <span class="tab-count" id="admin-drivers-count-all">0</span>
+        </button>
+        <button class="inventory-tab" data-filter="active" onclick="filterAdminDrivers('active')">
+          ✅ Actifs
+          <span class="tab-count" id="admin-drivers-count-active">0</span>
+        </button>
+        <button class="inventory-tab" data-filter="pending" onclick="filterAdminDrivers('pending')">
+          ⏳ En attente
+          <span class="tab-count" id="admin-drivers-count-pending">0</span>
+        </button>
+      </div>
+
+      <div class="inventory-toolbar">
+        <div class="inventory-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="admin-drivers-search" placeholder="Rechercher un livreur..." oninput="searchAdminDrivers()">
         </div>
       </div>
-      <div class="stat-card">
-        <div class="stat-card-icon">📦</div>
-        <div class="stat-card-content">
-          <div class="stat-card-label">Livraisons totales</div>
-          <div class="stat-card-value" id="admin-drivers-deliveries">0</div>
-        </div>
+
+      <div id="admin-drivers-grid" class="products-grid">
+        <!-- Injecté par JS -->
       </div>
-    </div>
-
-    <div class="inventory-tabs" id="admin-drivers-tabs">
-      <button class="inventory-tab active" data-filter="all" onclick="filterAdminDrivers('all')">
-        🚗 Tous
-        <span class="tab-count" id="admin-drivers-count-all">0</span>
-      </button>
-      <button class="inventory-tab" data-filter="active" onclick="filterAdminDrivers('active')">
-        ✅ Actifs
-        <span class="tab-count" id="admin-drivers-count-active">0</span>
-      </button>
-      <button class="inventory-tab" data-filter="pending" onclick="filterAdminDrivers('pending')">
-        ⏳ En attente
-        <span class="tab-count" id="admin-drivers-count-pending">0</span>
-      </button>
-    </div>
-
-    <div class="inventory-toolbar">
-      <div class="inventory-search">
-        <span class="search-icon">🔍</span>
-        <input type="text" id="admin-drivers-search" placeholder="Rechercher un livreur..."
-          oninput="searchAdminDrivers()">
-      </div>
-    </div>
-
-    <div id="admin-drivers-grid" class="products-grid">
-      <!-- Injecté par JS -->
-    </div>
 
     </main>
 
   </section>
-
-
-
-
 
   <!-- ==========================================
        ⏳ DEMANDES DE COMMERCES (PENDING)
@@ -391,10 +379,7 @@
       </div>
     </header>
 
-
-    <!-- Corps -->
     <main class="page-body">
-
 
       <div id="admin-pending-stores-list">
         <!-- Injecté par JS -->
@@ -403,12 +388,6 @@
     </main>
 
   </section>
-
-
-
-
-
-
 
   <!-- ==========================================
        ⚙️ PARAMÈTRES
@@ -422,84 +401,80 @@
       </div>
     </header>
 
-    <!-- Corps -->
     <main class="page-body">
 
+      <div class="dashboard-section">
+        <form id="admin-settings-form" onsubmit="saveAdminSettings(event)">
 
-    <div class="dashboard-section">
-      <form id="admin-settings-form" onsubmit="saveAdminSettings(event)">
+          <h3 style="margin-bottom: var(--space-md); color: var(--color-primary);">💰 Frais de Livraison</h3>
 
-        <h3 style="margin-bottom: var(--space-md); color: var(--color-primary);">💰 Frais de Livraison</h3>
-
-        <div class="form-group">
-          <label>Frais de base de livraison ($)</label>
-          <input type="number" id="setting-base-fee" step="0.50" min="0" required>
-          <small style="color: var(--color-text-muted);">Frais minimum pour toute livraison</small>
-        </div>
-
-        <div class="form-group">
-          <label>Prix par km ($)</label>
-          <input type="number" id="setting-per-km" step="0.10" min="0" required>
-          <small style="color: var(--color-text-muted);">Coût additionnel par kilomètre</small>
-        </div>
-
-        <div class="form-group">
-          <label>Distance maximale (km)</label>
-          <input type="number" id="setting-max-distance" step="1" min="1" required>
-          <small style="color: var(--color-text-muted);">Distance maximale de livraison</small>
-        </div>
-
-        <hr style="margin: var(--space-xl) 0; border: none; border-top: 1px solid var(--color-border);">
-
-        <h3 style="margin-bottom: var(--space-md); color: var(--color-primary);">📊 Taxes & Commissions</h3>
-
-        <div class="form-group">
-          <label>Taux de taxes (ex: 0.14975 = 14.975%)</label>
-          <input type="number" id="setting-tax-rate" step="0.00001" min="0" max="1" required>
-        </div>
-
-        <div class="form-group">
-          <label>Commission livreur (ex: 0.20 = 20%)</label>
-          <input type="number" id="setting-driver-commission" step="0.05" min="0" max="1" required>
-        </div>
-
-        <div class="form-group">
-          <label>Commission plateforme (ex: 0.10 = 10%)</label>
-          <input type="number" id="setting-platform-commission" step="0.05" min="0" max="1" required>
-        </div>
-
-        <hr style="margin: var(--space-xl) 0; border: none; border-top: 1px solid var(--color-border);">
-
-      </form>
-
-        <h3 style="margin-bottom: var(--space-md); color: var(--color-primary);">🏪 Forfaits Commerces</h3>
-
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-md);">
           <div class="form-group">
-            <label>Forfait Essai (produits max)</label>
-            <input type="number" id="setting-plan-trial" min="1" required>
+            <label>Frais de base de livraison ($)</label>
+            <input type="number" id="setting-base-fee" step="0.50" min="0" required>
+            <small style="color: var(--color-text-muted);">Frais minimum pour toute livraison</small>
           </div>
-          <div class="form-group">
-            <label>Forfait Base (produits max)</label>
-            <input type="number" id="setting-plan-base" min="1" required>
-          </div>
-          <div class="form-group">
-            <label>Forfait Croissance (produits max)</label>
-            <input type="number" id="setting-plan-growth" min="1" required>
-          </div>
-          <div class="form-group">
-            <label>Forfait Partenaire (produits max)</label>
-            <input type="number" id="setting-plan-partner" min="1" required>
-          </div>
-        </div>
 
-        <div style="margin-top: var(--space-xl); display: flex; gap: var(--space-sm); justify-content: flex-end;">
-          <button type="button" class="btn btn-outline" onclick="loadAdminSettings()">↩️ Annuler</button>
-          <button type="submit" class="btn btn-primary">💾 Enregistrer les paramètres</button>
-        </div>
+          <div class="form-group">
+            <label>Prix par km ($)</label>
+            <input type="number" id="setting-per-km" step="0.10" min="0" required>
+            <small style="color: var(--color-text-muted);">Coût additionnel par kilomètre</small>
+          </div>
 
-      </form>
-    </div>
+          <div class="form-group">
+            <label>Distance maximale (km)</label>
+            <input type="number" id="setting-max-distance" step="1" min="1" required>
+            <small style="color: var(--color-text-muted);">Distance maximale de livraison</small>
+          </div>
+
+          <hr style="margin: var(--space-xl) 0; border: none; border-top: 1px solid var(--color-border);">
+
+          <h3 style="margin-bottom: var(--space-md); color: var(--color-primary);">📊 Taxes & Commissions</h3>
+
+          <div class="form-group">
+            <label>Taux de taxes (ex: 0.14975 = 14.975%)</label>
+            <input type="number" id="setting-tax-rate" step="0.00001" min="0" max="1" required>
+          </div>
+
+          <div class="form-group">
+            <label>Commission livreur (ex: 0.20 = 20%)</label>
+            <input type="number" id="setting-driver-commission" step="0.05" min="0" max="1" required>
+          </div>
+
+          <div class="form-group">
+            <label>Commission plateforme (ex: 0.10 = 10%)</label>
+            <input type="number" id="setting-platform-commission" step="0.05" min="0" max="1" required>
+          </div>
+
+          <hr style="margin: var(--space-xl) 0; border: none; border-top: 1px solid var(--color-border);">
+
+          <h3 style="margin-bottom: var(--space-md); color: var(--color-primary);">🏪 Forfaits Commerces</h3>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-md);">
+            <div class="form-group">
+              <label>Forfait Essai (produits max)</label>
+              <input type="number" id="setting-plan-trial" min="1" required>
+            </div>
+            <div class="form-group">
+              <label>Forfait Base (produits max)</label>
+              <input type="number" id="setting-plan-base" min="1" required>
+            </div>
+            <div class="form-group">
+              <label>Forfait Croissance (produits max)</label>
+              <input type="number" id="setting-plan-growth" min="1" required>
+            </div>
+            <div class="form-group">
+              <label>Forfait Partenaire (produits max)</label>
+              <input type="number" id="setting-plan-partner" min="1" required>
+            </div>
+          </div>
+
+          <div style="margin-top: var(--space-xl); display: flex; gap: var(--space-sm); justify-content: flex-end;">
+            <button type="button" class="btn btn-outline" onclick="loadAdminSettings()">↩️ Annuler</button>
+            <button type="submit" class="btn btn-primary">💾 Enregistrer les paramètres</button>
+          </div>
+
+        </form>
+      </div>
 
     </main>
   </section>
