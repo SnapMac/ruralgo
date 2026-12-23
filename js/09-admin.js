@@ -1,17 +1,75 @@
 // ==========================================
 // ⚙️ FICHIER 09 : DASHBOARD ADMIN
 // ==========================================
-// Version complète avec Design System
+// Version complète avec:
+// - Statut livreur non-redondant
+// - File de dispatch visible + ajout manuel
+// - Empty states corrects
+// - Quick actions compactes
 // ==========================================
 
 console.log("🔄 [09-admin.js] Chargement du dashboard admin...");
 
+// ==========================================
+// 🗺️ MAPBOX GEOCODING
+// ==========================================
+const geoCache = {};
+
+async function getLocalityName(lat, lng) {
+  if (!lat || !lng) return 'N/A';
+  const key = `${parseFloat(lat).toFixed(3)},${parseFloat(lng).toFixed(3)}`;
+  if (geoCache[key]) return geoCache[key];
+
+  if (!MAPBOX_TOKEN) {
+    return `${parseFloat(lat).toFixed(4)}, ${parseFloat(lng).toFixed(4)}`;
+  }
+
+  try {
+    const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?access_token=${MAPBOX_TOKEN}&types=place,locality,neighborhood,district&limit=1`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Mapbox API error: ${response.status}`);
+    const data = await response.json();
+    if (data.features && data.features.length > 0) {
+      const feature = data.features[0];
+      const locality = feature.text || feature.place_name.split(',')[0];
+      geoCache[key] = locality;
+      return locality;
+    }
+    geoCache[key] = 'Lieu isolé';
+    return 'Lieu isolé';
+  } catch (error) {
+    console.warn("❌ Erreur géocodage Mapbox:", error);
+    return `${parseFloat(lat).toFixed(4)}, ${parseFloat(lng).toFixed(4)}`;
+  }
+}
 
 // ==========================================
-// 🧭 NAVIGATION ADMIN (depuis le header)
+// 🌐 EDGE FUNCTION HELPER
 // ==========================================
-// Ces fonctions suivent le même pattern que
-// showClientStores(), showStoreOrders(), etc.
+async function callEdgeFunction(functionName, body) {
+  const isLocal = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+  if (isLocal) {
+    try {
+      const res = await fetch(`http://127.0.0.1:54321/functions/v1/${functionName}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabaseClient.auth.session()?.access_token || supabaseClient.supabaseKey}`
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      return { data, error: res.status >= 400 ? data : null };
+    } catch (e) {
+      return { data: null, error: { message: "Local Edge Function not running." } };
+    }
+  } else {
+    return await supabaseClient.functions.invoke(functionName, { body });
+  }
+}
+
+// ==========================================
+// 🧭 NAVIGATION ADMIN
 // ==========================================
 
 function showAdminDashboard() {
@@ -63,18 +121,19 @@ function showAdminSettings() {
   window.setActiveNavItem('nav-admin', 6);
 }
 
-/**
- * Helper interne pour naviguer vers une section admin
- * (évite la duplication de code)
- */
+function showAdminPayroll() {
+  console.log("💰 [ADMIN] Navigation vers Paie des livreurs");
+  _navigateToAdminSection('payroll', 'admin-payroll-section');
+  window.loadAdminPayroll();
+  window.setActiveNavItem('nav-admin', 7);
+}
+
 function _navigateToAdminSection(tabName, sectionId) {
-  // 1. Cacher toutes les vues
   document.querySelectorAll('.view').forEach(v => {
     v.style.display = 'none';
     v.classList.remove('active');
   });
 
-  // 2. Afficher la vue admin
   const adminView = document.getElementById('view-admin');
   if (!adminView) {
     console.error("❌ [ADMIN] Vue 'view-admin' introuvable");
@@ -83,10 +142,8 @@ function _navigateToAdminSection(tabName, sectionId) {
   adminView.style.display = 'block';
   adminView.classList.add('active');
 
-  // 3. Cacher toutes les sections admin
   adminView.querySelectorAll('section[id]').forEach(s => s.style.display = 'none');
 
-  // 4. Afficher la section demandée
   const section = document.getElementById(sectionId);
   if (section) {
     section.style.display = 'block';
@@ -94,7 +151,6 @@ function _navigateToAdminSection(tabName, sectionId) {
     console.warn(`⚠️ [ADMIN] Section '${sectionId}' introuvable`);
   }
 
-  // 5. Mettre à jour les tabs dans la sidebar (si elle existe)
   document.querySelectorAll('.admin-side li').forEach(li => {
     li.classList.remove('active');
     if (li.getAttribute('data-tab') === tabName) {
@@ -102,15 +158,8 @@ function _navigateToAdminSection(tabName, sectionId) {
     }
   });
 
-  // 6. Scroll to top
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-
-
-
-// ==========================================
-// 🧭 NAVIGATION ADMIN
-// ==========================================
 
 function adminTab(tabName, btnElement) {
   console.log("📑 [ADMIN] Onglet demandé:", tabName);
@@ -120,7 +169,6 @@ function adminTab(tabName, btnElement) {
     return;
   }
 
-  // Cacher toutes les vues
   document.querySelectorAll('.view').forEach(v => {
     v.style.display = 'none';
     v.classList.remove('active');
@@ -131,16 +179,13 @@ function adminTab(tabName, btnElement) {
   adminView.style.display = 'block';
   adminView.classList.add('active');
 
-  // Cacher toutes les sections
   adminView.querySelectorAll('section[id]').forEach(s => s.style.display = 'none');
 
-  // Mettre à jour les tabs actifs
   if (btnElement) {
     btnElement.closest('.inventory-tabs')?.querySelectorAll('.inventory-tab').forEach(t => t.classList.remove('active'));
     btnElement.classList.add('active');
   }
 
-  // Afficher la section correspondante
   const sectionMap = {
     'dashboard': 'admin-dashboard-section',
     'orders': 'admin-orders-section',
@@ -148,38 +193,23 @@ function adminTab(tabName, btnElement) {
     'pending-stores': 'admin-pending-stores-section',
     'clients': 'admin-clients-section',
     'drivers': 'admin-drivers-section',
-    'settings': 'admin-settings-section'
+    'settings': 'admin-settings-section',
+    'payroll': 'admin-payroll-section'
   };
 
   const sectionId = sectionMap[tabName];
   const section = document.getElementById(sectionId);
-  if (section) {
-    section.style.display = 'block';
-  }
+  if (section) section.style.display = 'block';
 
-  // Charger les données
   switch (tabName) {
-    case 'dashboard':
-      loadAdminDashboard();
-      break;
-    case 'orders':
-      loadAdminOrders();
-      break;
-    case 'stores':
-      loadAdminStores();
-      break;
-    case 'pending-stores':
-      loadAdminPendingStores();
-      break;
-    case 'clients':
-      loadAdminClients();
-      break;
-    case 'drivers':
-      loadAdminDrivers();
-      break;
-    case 'settings':
-      loadAdminSettings();
-      break;
+    case 'dashboard': loadAdminDashboard(); break;
+    case 'orders': loadAdminOrders(); break;
+    case 'stores': loadAdminStores(); break;
+    case 'pending-stores': loadAdminPendingStores(); break;
+    case 'clients': loadAdminClients(); break;
+    case 'drivers': loadAdminDrivers(); break;
+    case 'settings': loadAdminSettings(); break;
+    case 'payroll': window.loadAdminPayroll(); break;
   }
 }
 
@@ -194,11 +224,9 @@ async function loadAdminDashboard() {
     await loadAllData(true);
 
     const stores = window.appData.stores || [];
-    const products = window.appData.products || [];
     const orders = window.appData.orders || [];
     const profiles = window.appData.profiles || [];
 
-    // Calculer les stats
     const now = new Date();
     const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
@@ -214,7 +242,6 @@ async function loadAdminDashboard() {
     const totalUsers = profiles.length;
     const newUsersThisMonth = profiles.filter(p => new Date(p.created_at) >= firstDayOfMonth).length;
 
-    // Mettre à jour les stats
     const elRevenue = document.getElementById('admin-stat-revenue');
     if (elRevenue) elRevenue.textContent = `${monthlyRevenue.toFixed(2)} $`;
 
@@ -236,11 +263,11 @@ async function loadAdminDashboard() {
     const elUsersTrend = document.getElementById('admin-users-trend');
     if (elUsersTrend) elUsersTrend.textContent = `↑ ${newUsersThisMonth} ce mois`;
 
-    // Charger les commandes récentes
     renderAdminRecentOrders(orders.slice(0, 5));
-
-    // Charger les commerces en attente
     renderAdminPendingStores(pendingStores.slice(0, 3));
+
+    window.loadDriverStatusAdmin();
+    window.loadDispatchQueueAdmin();
 
     console.log("✅ [ADMIN] Dashboard chargé");
 
@@ -305,7 +332,8 @@ function renderAdminPendingStores(stores) {
   const container = document.getElementById('admin-pending-stores');
   if (!container) return;
 
-  if (stores.length === 0) {
+  // ✅ FIX: Empty state correct avec icône et style cohérent
+  if (!stores || stores.length === 0) {
     container.innerHTML = `
       <div class="admin-empty-state">
         <div class="admin-empty-icon">✅</div>
@@ -442,7 +470,7 @@ function updateAdminOrderCounts() {
   const counts = {
     all: currentAdminOrders.length,
     pending: currentAdminOrders.filter(o => o.status === 'pending').length,
-    in_progress: currentAdminOrders.filter(o => ['confirmed', 'preparing', 'driver_assigned', 'picked_up'].includes(o.status)).length,
+    in_progress: currentAdminOrders.filter(o => ['confirmed', 'preparing', 'driver_assigned', 'picked_up', 'searching_driver'].includes(o.status)).length,
     delivered: currentAdminOrders.filter(o => ['delivered', 'completed'].includes(o.status)).length,
     cancelled: currentAdminOrders.filter(o => o.status === 'cancelled').length
   };
@@ -471,7 +499,7 @@ function applyAdminOrderFilter() {
 
   if (currentAdminOrderFilter !== 'all') {
     if (currentAdminOrderFilter === 'in_progress') {
-      filtered = filtered.filter(o => ['confirmed', 'preparing', 'driver_assigned', 'picked_up'].includes(o.status));
+      filtered = filtered.filter(o => ['confirmed', 'preparing', 'driver_assigned', 'picked_up', 'searching_driver'].includes(o.status));
     } else {
       filtered = filtered.filter(o => o.status === currentAdminOrderFilter);
     }
@@ -854,6 +882,7 @@ async function loadAdminPendingStores() {
     await loadStoresFromDB(true);
     const pendingStores = (window.appData.stores || []).filter(s => s.status === 'pending');
 
+    // ✅ FIX: Empty state correct
     if (pendingStores.length === 0) {
       container.innerHTML = `
         <div class="admin-empty-state">
@@ -1035,7 +1064,6 @@ async function loadAdminDrivers() {
 
     currentAdminDrivers = drivers || [];
 
-    // Stats
     const activeDrivers = currentAdminDrivers.filter(d => d.status === 'active').length;
     const pendingDrivers = currentAdminDrivers.filter(d => d.status === 'pending').length;
     const totalDeliveries = currentAdminDrivers.reduce((sum, d) => sum + (d.total_deliveries || 0), 0);
@@ -1305,6 +1333,607 @@ async function saveAdminSettings(event) {
 }
 
 // ==========================================
+// 🚨 ADMIN: DISPATCH QUEUE & DRIVER STATUS
+// ==========================================
+
+window.loadDispatchQueueAdmin = async function() {
+  const container = document.getElementById('dispatch-queue-list');
+  if (!container) return;
+  container.innerHTML = '<div style="text-align:center; padding:2rem;">⏳ Chargement...</div>';
+
+  try {
+    const { data: orders, error } = await supabaseClient
+      .from('orders')
+      .select('*, driver_dispatch_queue(*, profiles(id, name)), stores(name)')
+      .eq('status', 'searching_driver')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    // ✅ FIX: Empty state correct
+    if (!orders || orders.length === 0) {
+      container.innerHTML = `
+        <div class="admin-empty-state">
+          <div class="admin-empty-icon">✅</div>
+          <h3>Aucune commande en attente de livreur</h3>
+          <p>Toutes les commandes ont été assignées ou sont en cours de traitement.</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = orders.map(order => {
+      const queue = order.driver_dispatch_queue || [];
+      const lastOffer = queue.sort((a,b) => new Date(b.offered_at) - new Date(a.offered_at))[0];
+      const offeredTo = lastOffer?.profiles?.name || 'Aucun';
+      const offerStatus = lastOffer?.status || 'N/A';
+      const attempts = queue.length;
+
+      const statusColor = offerStatus === 'pending' ? '#f59e0b' : (offerStatus === 'declined' || offerStatus === 'expired' ? '#ef4444' : '#6b7280');
+
+      // ✅ NOUVEAU: Liste des livreurs dans la file
+      const queueDriversHTML = queue.length > 0 ? `
+        <div style="margin-top:0.75rem; padding:0.75rem; background:#f9fafb; border-radius:6px;">
+          <div style="font-size:0.85rem; font-weight:600; color:#374151; margin-bottom:0.5rem;">👥 Livreurs dans la file (${queue.length}):</div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+            ${queue.map((q, idx) => {
+              const statusIcon = q.status === 'accepted' ? '✅' : q.status === 'pending' ? '⏳' : q.status === 'declined' ? '❌' : '⏰';
+              const statusColor = q.status === 'accepted' ? '#10b981' : q.status === 'pending' ? '#f59e0b' : '#ef4444';
+              return `<span style="background:white; padding:4px 10px; border-radius:12px; font-size:0.8rem; border:1px solid ${statusColor}; color:${statusColor};">${statusIcon} ${q.profiles?.name || 'Livreur'} <span style="color:#9ca3af;">#${idx + 1}</span></span>`;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      return `
+        <div style="background:white; padding:1rem; border-radius:8px; margin-bottom:1rem; border-left:4px solid #f59e0b; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+            <div>
+              <strong style="font-size:1.1rem;">Commande #${order.order_number}</strong>
+              <div style="font-size:0.85rem; color:#6b7280;">Client: ${order.client_name} | Total: ${parseFloat(order.total).toFixed(2)}$</div>
+              <div style="font-size:0.85rem; color:#6b7280;">Commerce: ${order.stores?.name || 'N/A'} | Tentatives: <strong>${attempts}</strong></div>
+            </div>
+            <div style="text-align:right;">
+              <div>Dernière offre à: <strong>${offeredTo}</strong></div>
+              <div style="font-size:0.85rem;">Statut: <span style="color:${statusColor}; font-weight:bold;">${offerStatus}</span></div>
+            </div>
+          </div>
+          ${queueDriversHTML}
+          <div style="margin-top:0.75rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary" onclick="window.openAddDriverToQueueModal('${order.id}')">➕ Ajouter un livreur</button>
+            <button class="btn btn-sm btn-primary" onclick="window.openManualAssignModal('${order.id}')">🛠️ Assigner directement</button>
+            <button class="btn btn-sm btn-outline" onclick="window.retryDispatch('${order.id}')">🔁 Relancer le dispatch</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (err) {
+    console.error(err);
+    container.innerHTML = '<p style="color:red;">❌ Erreur de chargement.</p>';
+  }
+};
+
+// ✅ NOUVEAU: Modal pour ajouter un livreur à la file
+window.openAddDriverToQueueModal = async function(orderId) {
+  // Fetch all drivers (not just available ones, since admin is manually adding)
+  const { data: drivers } = await supabaseClient
+    .from('profiles')
+    .select('id, name, is_online, driver_state, current_lat, current_lng')
+    .eq('role', 'driver');
+  
+  // Fetch existing queue to exclude drivers already in it
+  const { data: existingQueue } = await supabaseClient
+    .from('driver_dispatch_queue')
+    .select('driver_id')
+    .eq('order_id', orderId);
+  
+  const existingDriverIds = new Set((existingQueue || []).map(q => q.driver_id));
+  const availableDrivers = (drivers || []).filter(d => !existingDriverIds.has(d.id));
+
+  let modal = document.getElementById('add-driver-queue-modal');
+  if (modal) modal.remove();
+
+  modal = document.createElement('div');
+  modal.id = 'add-driver-queue-modal';
+  modal.className = 'modal-bg show';
+  modal.style.zIndex = '10000';
+  modal.innerHTML = `
+    <div class="modal" style="max-width:500px;">
+      <h2 style="color:#0a1929; margin-bottom:1rem;">➕ Ajouter un livreur à la file</h2>
+      <p style="color:#6b7280; font-size:0.9rem; margin-bottom:1rem;">Sélectionnez un livreur à ajouter à la file d'attente de cette commande.</p>
+      <select id="add-driver-select" style="width:100%; padding:10px; margin-bottom:1rem; border-radius:6px; border:1px solid #d1d5db;">
+        <option value="">-- Sélectionnez un livreur --</option>
+        ${(availableDrivers || []).map(d => {
+          const statusText = d.is_online ? (d.driver_state === 'busy' ? '🟠 Occupé' : '⚪ Disponible') : '⚫ Hors ligne';
+          return `<option value="${d.id}">${d.name} (${statusText})</option>`;
+        }).join('')}
+      </select>
+      <div style="display:flex; gap:1rem;">
+        <button class="btn btn-outline" style="flex:1;" onclick="document.getElementById('add-driver-queue-modal').remove()">Annuler</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="window.confirmAddDriverToQueue('${orderId}')">➕ Ajouter à la file</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+};
+
+window.confirmAddDriverToQueue = async function(orderId) {
+  const driverId = document.getElementById('add-driver-select').value;
+  if (!driverId) return showToast('⚠️ Sélectionnez un livreur');
+
+  try {
+    showToast('⏳ Ajout à la file...');
+    
+    // Insert into queue with status 'pending'
+    const { error } = await supabaseClient.from('driver_dispatch_queue').insert({
+      order_id: orderId,
+      driver_id: driverId,
+      status: 'pending',
+      offered_at: new Date().toISOString()
+    });
+
+    if (error) throw error;
+
+    document.getElementById('add-driver-queue-modal').remove();
+    showToast('✅ Livreur ajouté à la file');
+    window.loadDispatchQueueAdmin();
+  } catch (err) {
+    showToast('❌ Erreur: ' + err.message);
+  }
+};
+
+window.retryDispatch = async function(orderId) {
+  try {
+    showToast('🔁 Relance du dispatch...');
+    const { error } = await callEdgeFunction('dispatch-next-driver', { order_id: orderId });
+    if (error) {
+      console.error("Dispatch Error:", error);
+      showToast('❌ Erreur: ' + (error.message || 'Edge Function failed'));
+    } else {
+      showToast('✅ Dispatch relancé');
+      window.loadDispatchQueueAdmin();
+    }
+  } catch (err) {
+    showToast('❌ Erreur: ' + err.message);
+  }
+};
+
+window.openManualAssignModal = async function(orderId) {
+  const { data: drivers } = await supabaseClient
+    .from('profiles')
+    .select('id, name')
+    .eq('role', 'driver');
+  
+  let modal = document.getElementById('manual-assign-modal');
+  if (modal) modal.remove();
+
+  modal = document.createElement('div');
+  modal.id = 'manual-assign-modal';
+  modal.className = 'modal-bg show';
+  modal.style.zIndex = '10000';
+  modal.innerHTML = `
+    <div class="modal" style="max-width:400px;">
+      <h2 style="color:#0a1929;">🛠️ Assigner un livreur</h2>
+      <select id="manual-driver-select" style="width:100%; padding:10px; margin:1rem 0; border-radius:6px; border:1px solid #d1d5db;">
+        ${(drivers || []).map(d => `<option value="${d.id}">${d.name}</option>`).join('')}
+      </select>
+      <div style="display:flex; gap:1rem;">
+        <button class="btn btn-outline" style="flex:1;" onclick="document.getElementById('manual-assign-modal').remove()">Annuler</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="window.confirmManualAssign('${orderId}')">Confirmer</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+};
+
+window.confirmManualAssign = async function(orderId) {
+  const driverId = document.getElementById('manual-driver-select').value;
+  if (!driverId) return showToast('⚠️ Sélectionnez un livreur');
+
+  try {
+    showToast('⏳ Assignation en cours...');
+    await supabaseClient.from('orders').update({ 
+      driver_id: driverId, 
+      status: 'driver_assigned',
+      status_history: [{ status: 'driver_assigned', time: new Date().toISOString(), note: 'Assigné manuellement par Admin' }]
+    }).eq('id', orderId);
+    
+    await supabaseClient.from('driver_dispatch_queue').update({ status: 'expired' }).eq('order_id', orderId).eq('status', 'pending');
+
+    document.getElementById('manual-assign-modal').remove();
+    showToast('✅ Livreur assigné avec succès');
+    window.loadDispatchQueueAdmin();
+  } catch (err) {
+    showToast('❌ Erreur: ' + err.message);
+  }
+};
+
+// ==========================================
+// 🚗 ADMIN: DRIVER STATUS WITH WORKING ORDER LINKS
+// ==========================================
+window.loadDriverStatusAdmin = async function() {
+  const container = document.getElementById('admin-driver-status-container');
+  if (!container) return;
+  container.innerHTML = '<div style="text-align:center; padding:2rem;">⏳ Chargement des livreurs et de leurs localisations...</div>';
+
+  try {
+    const { data: drivers, error } = await supabaseClient
+      .from('profiles')
+      .select('id, name, email, is_online, driver_state, current_order_id, current_lat, current_lng, is_available_for_dispatch')
+      .eq('role', 'driver')
+      .order('is_online', { ascending: false });
+
+    if (error) throw error;
+
+    if (!drivers || drivers.length === 0) {
+      container.innerHTML = `
+        <div class="admin-empty-state">
+          <div class="admin-empty-icon">🚗</div>
+          <h3>Aucun livreur enregistré</h3>
+          <p>Les livreurs apparaîtront ici dès qu'ils s'inscriront.</p>
+        </div>
+      `;
+      return;
+    }
+
+    // 🆕 Fetch actual orders to get RG-XXXX numbers AND full order data
+    const orderIds = drivers.map(d => d.current_order_id).filter(Boolean);
+    let ordersMap = {};
+    if (orderIds.length > 0) {
+      const { data: orders } = await supabaseClient
+        .from('orders')
+        .select('*') // Fetch ALL fields so invoice modal works
+        .in('id', orderIds);
+      if (orders) orders.forEach(o => { ordersMap[o.id] = o; });
+    }
+
+    // Pré-fetcher les localités via Mapbox
+    const localityPromises = drivers.map(async (d) => {
+      if (d.current_lat && d.current_lng) {
+        d.locality = await getLocalityName(d.current_lat, d.current_lng);
+      } else {
+        d.locality = '📍 Position inconnue';
+      }
+    });
+    await Promise.all(localityPromises);
+
+    container.innerHTML = `
+      <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; background:white; border-radius:8px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+          <thead>
+            <tr style="background:#f9fafb; border-bottom:2px solid #e5e7eb;">
+              <th style="padding:12px; text-align:left; font-weight:600;">Livreur</th>
+              <th style="padding:12px; text-align:left; font-weight:600;">📊 Statut</th>
+              <th style="padding:12px; text-align:left; font-weight:600;">Commande</th>
+              <th style="padding:12px; text-align:left; font-weight:600;">📍 Localisation</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${drivers.map(driver => {
+              const isOnline = driver.is_online === true;
+              const state = driver.driver_state || 'active';
+              const isAvailable = driver.is_available_for_dispatch === true;
+              
+              let statusHTML = '';
+              if (!isOnline) {
+                statusHTML = `<span style="display:inline-flex; align-items:center; gap:6px; color:#9ca3af;"><span style="width:10px; height:10px; border-radius:50%; background:#9ca3af;"></span> Hors ligne</span>`;
+              } else if (state === 'busy') {
+                statusHTML = `<span style="display:inline-flex; align-items:center; gap:6px; color:#f59e0b; font-weight:600;"><span style="width:10px; height:10px; border-radius:50%; background:#f59e0b;"></span> 🟠 Occupé (en course)</span>`;
+              } else if (isAvailable) {
+                statusHTML = `<span style="display:inline-flex; align-items:center; gap:6px; color:#10b981; font-weight:600;"><span style="width:10px; height:10px; border-radius:50%; background:#10b981;"></span> ⚪ Disponible</span>`;
+              } else {
+                statusHTML = `<span style="display:inline-flex; align-items:center; gap:6px; color:#f59e0b;"><span style="width:10px; height:10px; border-radius:50%; background:#f59e0b;"></span> ⚠️ En ligne mais indisponible</span>`;
+              }
+
+              // 🆕 FIX: Use a button (no href) that directly opens the invoice modal
+              let orderCell = '<span style="color:#9ca3af;">—</span>';
+              if (driver.current_order_id) {
+                const order = ordersMap[driver.current_order_id];
+                const orderLabel = order?.order_number || `#${String(driver.current_order_id).slice(0, 8).toUpperCase()}`;
+                const orderStatus = order?.status || 'inconnu';
+                
+                // Encode order data as JSON for direct modal opening
+                const orderDataStr = order 
+                  ? encodeURIComponent(JSON.stringify(order))
+                  : '';
+                
+                orderCell = `
+                  <button type="button" 
+                     onclick="${orderDataStr ? `window._openOrderFromDriverStatus('${orderDataStr}')` : `window._openOrderById('${driver.current_order_id}')`}" 
+                     style="display:inline-flex; align-items:center; gap:6px; text-decoration:none; color:#1d4ed8; font-weight:600; padding:4px 10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; font-size:0.85rem; cursor:pointer; transition:all 0.2s;"
+                     onmouseover="this.style.background='#dbeafe'"
+                     onmouseout="this.style.background='#eff6ff'">
+                    📦 ${orderLabel}
+                    <span style="font-size:0.7rem; opacity:0.7;">(${orderStatus})</span>
+                  </button>
+                `;
+              }
+
+              return `
+                <tr style="border-bottom:1px solid #e5e7eb;">
+                  <td style="padding:12px;">
+                    <strong>${driver.name || 'Livreur'}</strong>
+                    <div style="font-size:0.8rem; color:#6b7280;">${driver.email || ''}</div>
+                  </td>
+                  <td style="padding:12px;">${statusHTML}</td>
+                  <td style="padding:12px;">${orderCell}</td>
+                  <td style="padding:12px; font-size:0.9rem; color:#374151;">
+                    <strong>${driver.locality}</strong>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } catch (error) {
+    console.error('❌ Erreur loadDriverStatusAdmin:', error);
+    container.innerHTML = `<p style="color:red; text-align:center; padding:2rem;">❌ Erreur de chargement: ${error.message}</p>`;
+  }
+};
+
+// ==========================================
+// 🆕 Helper: Open order modal directly from encoded data
+// ==========================================
+window._openOrderFromDriverStatus = function(encodedData) {
+  try {
+    const order = JSON.parse(decodeURIComponent(encodedData));
+    if (typeof window.openOrderInvoiceModal === 'function') {
+      window.openOrderInvoiceModal(order);
+    } else {
+      console.error('❌ openOrderInvoiceModal not found');
+      showToast('❌ Fonctionnalité indisponible');
+    }
+  } catch (e) {
+    console.error('❌ Erreur parsing order:', e);
+    showToast('❌ Erreur: ' + e.message);
+  }
+};
+
+// ==========================================
+// 🆕 Fallback: Fetch order by ID if not in cache
+// ==========================================
+window._openOrderById = async function(orderId) {
+  try {
+    showToast('⏳ Chargement de la commande...');
+    const { data: order, error } = await supabaseClient
+      .from('orders')
+      .select('*')
+      .eq('id', orderId)
+      .single();
+    
+    if (error) throw error;
+    if (!order) throw new Error('Commande introuvable');
+    
+    if (typeof window.openOrderInvoiceModal === 'function') {
+      window.openOrderInvoiceModal(order);
+    } else {
+      console.error('❌ openOrderInvoiceModal not found');
+      showToast('❌ Fonctionnalité indisponible');
+    }
+  } catch (e) {
+    console.error('❌ Erreur:', e);
+    showToast('❌ Erreur: ' + e.message);
+  }
+};
+
+
+// ==========================================
+// 🗺️ ADMIN: GÉOCODAGE EN MASSE DES COMMERCES
+// ==========================================
+window.geocodeAllStores = async function() {
+  if (!confirm('Voulez-vous géocoder toutes les adresses de commerces manquantes ?\n\nCela peut prendre quelques secondes.')) return;
+  
+  showToast('📍 Récupération des commerces...');
+  
+  try {
+    const { data: stores, error } = await supabaseClient
+      .from('stores')
+      .select('id, name, address, lat, lng')
+      .is('lat', null); // Seulement ceux sans coordonnées
+
+    if (error) throw error;
+    if (!stores || stores.length === 0) {
+      showToast('✅ Tous les commerces ont déjà des coordonnées !');
+      return;
+    }
+
+    showToast(`📍 Géocodage de ${stores.length} commerce(s)...`);
+    let success = 0, failed = 0;
+
+    for (const store of stores) {
+      if (!store.address) { failed++; continue; }
+      
+      // Petit délai pour respecter les limites de l'API Mapbox
+      await new Promise(r => setTimeout(r, 300));
+      
+      const coords = await geocodeAddress(store.address);
+      if (coords) {
+        const ok = await saveStoreCoords(store.id, coords.lat, coords.lng);
+        if (ok) success++; else failed++;
+      } else {
+        failed++;
+      }
+    }
+
+    showToast(`✅ Terminé : ${success} géocodé(s), ${failed} échoué(s)`);
+    if (typeof loadAdminStores === 'function') loadAdminStores();
+  } catch (err) {
+    console.error("❌ Erreur géocodage en masse:", err);
+    showToast('❌ Erreur: ' + err.message);
+  }
+};
+
+// ==========================================
+// 💰 ADMIN PAYROLL MANAGEMENT
+// ==========================================
+
+window.loadAdminPayroll = async function() {
+  const container = document.getElementById('admin-payroll-content');
+  if (!container) return;
+  container.innerHTML = '<div style="text-align:center; padding:3rem;"><div style="font-size:3rem; margin-bottom:1rem;">⏳</div><h3>Chargement...</h3></div>';
+
+  try {
+    const [
+      { data: drivers },
+      { data: settings },
+      { data: allEarnings },
+      { data: allPayouts }
+    ] = await Promise.all([
+      supabaseClient.from('profiles').select('id, name, email').eq('role', 'driver'),
+      supabaseClient.from('earnings_settings').select('*').eq('is_active', true),
+      supabaseClient.from('driver_earnings').select('driver_id, total_earning, status, created_at'),
+      supabaseClient.from('payouts').select('*').order('payout_date', { ascending: false }).limit(50)
+    ]);
+
+    const driverStats = {};
+    (allEarnings || []).forEach(e => {
+      if (!driverStats[e.driver_id]) {
+        driverStats[e.driver_id] = { pending: 0, paid: 0, pendingCount: 0, paidCount: 0 };
+      }
+      if (e.status === 'pending') {
+        driverStats[e.driver_id].pending += parseFloat(e.total_earning);
+        driverStats[e.driver_id].pendingCount++;
+      } else {
+        driverStats[e.driver_id].paid += parseFloat(e.total_earning);
+        driverStats[e.driver_id].paidCount++;
+      }
+    });
+
+    const currentSettings = settings?.[0] || {
+      base_fee: 7.00, per_km_fee: 1.00, min_order_fee: 5.00,
+      max_order_fee: 50.00, bonus_threshold_orders: 10, bonus_amount: 5.00
+    };
+
+    container.innerHTML = `
+      <div style="display:grid; gap:2rem;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:1rem;">
+          <div style="background:white; padding:1.5rem; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1); border-left:4px solid #f59e0b;">
+            <div style="font-size:0.9rem; color:#6b7280; margin-bottom:0.5rem;">💵 Total en attente</div>
+            <div style="font-size:2rem; font-weight:bold; color:#f59e0b;">${(drivers || []).reduce((sum, d) => sum + (driverStats[d.id]?.pending || 0), 0).toFixed(2)} $</div>
+            <div style="font-size:0.85rem; color:#6b7280; margin-top:0.5rem;">${(drivers || []).reduce((sum, d) => sum + (driverStats[d.id]?.pendingCount || 0), 0)} course(s)</div>
+          </div>
+          <div style="background:white; padding:1.5rem; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1); border-left:4px solid #10b981;">
+            <div style="font-size:0.9rem; color:#6b7280; margin-bottom:0.5rem;">✅ Total payé</div>
+            <div style="font-size:2rem; font-weight:bold; color:#10b981;">${(drivers || []).reduce((sum, d) => sum + (driverStats[d.id]?.paid || 0), 0).toFixed(2)} $</div>
+            <div style="font-size:0.85rem; color:#6b7280; margin-top:0.5rem;">${(drivers || []).reduce((sum, d) => sum + (driverStats[d.id]?.paidCount || 0), 0)} course(s)</div>
+          </div>
+          <div style="background:white; padding:1.5rem; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1); border-left:4px solid #3b82f6;">
+            <div style="font-size:0.9rem; color:#6b7280; margin-bottom:0.5rem;">👥 Livreurs actifs</div>
+            <div style="font-size:2rem; font-weight:bold; color:#3b82f6;">${(drivers || []).length}</div>
+            <div style="font-size:0.85rem; color:#6b7280; margin-top:0.5rem;">Total enregistré(s)</div>
+          </div>
+        </div>
+
+        <div style="background:white; padding:2rem; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1);">
+          <h3 style="margin:0 0 1.5rem 0; color:#0a1929; font-size:1.3rem;">⚙️ Formule de rémunération</h3>
+          <form onsubmit="window.saveEarningsSettings(event)">
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:1.5rem;">
+              <div><label style="display:block; margin-bottom:0.5rem; font-weight:600; color:#374151;">Frais de base ($)</label><input type="number" step="0.01" id="es-base-fee" value="${currentSettings.base_fee}" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; font-size:1rem;" required></div>
+              <div><label style="display:block; margin-bottom:0.5rem; font-weight:600; color:#374151;">Par kilomètre ($)</label><input type="number" step="0.01" id="es-per-km-fee" value="${currentSettings.per_km_fee}" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; font-size:1rem;" required></div>
+              <div><label style="display:block; margin-bottom:0.5rem; font-weight:600; color:#374151;">Minimum par course ($)</label><input type="number" step="0.01" id="es-min-fee" value="${currentSettings.min_order_fee}" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; font-size:1rem;" required></div>
+              <div><label style="display:block; margin-bottom:0.5rem; font-weight:600; color:#374151;">Maximum par course ($)</label><input type="number" step="0.01" id="es-max-fee" value="${currentSettings.max_order_fee}" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; font-size:1rem;" required></div>
+              <div><label style="display:block; margin-bottom:0.5rem; font-weight:600; color:#374151;">Seuil bonus (courses)</label><input type="number" id="es-bonus-threshold" value="${currentSettings.bonus_threshold_orders}" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; font-size:1rem;" required></div>
+              <div><label style="display:block; margin-bottom:0.5rem; font-weight:600; color:#374151;">Montant bonus ($)</label><input type="number" step="0.01" id="es-bonus-amount" value="${currentSettings.bonus_amount}" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; font-size:1rem;" required></div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top:1.5rem; padding:12px 24px; font-size:1rem;">💾 Enregistrer la formule</button>
+          </form>
+        </div>
+
+        <div style="background:white; padding:2rem; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1);">
+          <h3 style="margin:0 0 1.5rem 0; color:#0a1929; font-size:1.3rem;">👥 Gestion des paiements</h3>
+          ${drivers && drivers.length > 0 ? `
+            <table style="width:100%; border-collapse:collapse;">
+              <thead><tr style="background:#f9fafb; border-bottom:2px solid #e5e7eb;"><th style="padding:12px; text-align:left; font-weight:600;">Livreur</th><th style="padding:12px; text-align:right; font-weight:600;">En attente</th><th style="padding:12px; text-align:right; font-weight:600;">Total payé</th><th style="padding:12px; text-align:center; font-weight:600;">Actions</th></tr></thead>
+              <tbody>
+                ${drivers.map(driver => {
+                  const stats = driverStats[driver.id] || { pending: 0, paid: 0, pendingCount: 0, paidCount: 0 };
+                  return `
+                    <tr style="border-bottom:1px solid #e5e7eb;">
+                      <td style="padding:12px;"><strong>${driver.name || 'Livreur'}</strong><div style="font-size:0.85rem; color:#6b7280;">${driver.email || ''}</div></td>
+                      <td style="padding:12px; text-align:right;"><div style="color:#f59e0b; font-weight:bold; font-size:1.1rem;">${stats.pending.toFixed(2)} $</div><div style="font-size:0.85rem; color:#6b7280;">${stats.pendingCount} course(s)</div></td>
+                      <td style="padding:12px; text-align:right;"><div style="color:#10b981; font-weight:600;">${stats.paid.toFixed(2)} $</div><div style="font-size:0.85rem; color:#6b7280;">${stats.paidCount} course(s)</div></td>
+                      <td style="padding:12px; text-align:center;"><button class="btn btn-sm btn-success" onclick="window.processDriverPayout('${driver.id}', ${stats.pending})" ${stats.pending === 0 ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}>💳 Payer ${stats.pending.toFixed(2)}$</button></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : '<p style="color:#6b7280; text-align:center; padding:2rem;">Aucun livreur enregistré</p>'}
+        </div>
+
+        <div style="background:white; padding:2rem; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1);">
+          <h3 style="margin:0 0 1.5rem 0; color:#0a1929; font-size:1.3rem;">💳 Historique des paiements récents</h3>
+          ${allPayouts && allPayouts.length > 0 ? `
+            <table style="width:100%; border-collapse:collapse;">
+              <thead><tr style="background:#f9fafb; border-bottom:2px solid #e5e7eb;"><th style="padding:12px; text-align:left; font-weight:600;">Date</th><th style="padding:12px; text-align:left; font-weight:600;">Livreur</th><th style="padding:12px; text-align:right; font-weight:600;">Montant</th><th style="padding:12px; text-align:left; font-weight:600;">Méthode</th><th style="padding:12px; text-align:center; font-weight:600;">Statut</th></tr></thead>
+              <tbody>
+                ${allPayouts.slice(0, 20).map(p => {
+                  const driver = drivers?.find(d => d.id === p.driver_id);
+                  return `<tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:12px;">${new Date(p.payout_date).toLocaleDateString('fr-CA')}</td><td style="padding:12px;">${driver?.name || 'Livreur'}</td><td style="padding:12px; text-align:right; font-weight:bold; color:#10b981;">${parseFloat(p.amount).toFixed(2)} $</td><td style="padding:12px;">${p.payment_method}</td><td style="padding:12px; text-align:center;"><span class="badge badge-success">✅ ${p.status}</span></td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          ` : '<p style="color:#6b7280; text-align:center; padding:2rem;">Aucun paiement effectué</p>'}
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error("❌ Erreur loadAdminPayroll:", error);
+    container.innerHTML = `<div style="color:red; text-align:center; padding:2rem;">❌ Erreur: ${error.message}</div>`;
+  }
+};
+
+window.saveEarningsSettings = async function(event) {
+  event.preventDefault();
+  try {
+    showToast('⏳ Enregistrement...');
+    const { error } = await supabaseClient.from('earnings_settings').update({
+      base_fee: parseFloat(document.getElementById('es-base-fee').value),
+      per_km_fee: parseFloat(document.getElementById('es-per-km-fee').value),
+      min_order_fee: parseFloat(document.getElementById('es-min-fee').value),
+      max_order_fee: parseFloat(document.getElementById('es-max-fee').value),
+      bonus_threshold_orders: parseInt(document.getElementById('es-bonus-threshold').value),
+      bonus_amount: parseFloat(document.getElementById('es-bonus-amount').value),
+      updated_at: new Date().toISOString()
+    }).eq('is_active', true);
+
+    if (error) throw error;
+    showToast('✅ Formule de rémunération mise à jour');
+    window.loadAdminPayroll();
+  } catch (error) {
+    console.error('❌ Erreur:', error);
+    showToast('❌ Erreur: ' + error.message);
+  }
+};
+
+window.processDriverPayout = async function(driverId, amount) {
+  if (amount <= 0) {
+    showToast('⚠️ Aucun montant à payer');
+    return;
+  }
+  if (!confirm(`Confirmer le paiement de ${amount.toFixed(2)}$ à ce livreur ?`)) return;
+
+  try {
+    showToast('⏳ Traitement du paiement...');
+    const { error } = await supabaseClient.functions.invoke('process-payout', {
+      body: {
+        driver_id: driverId,
+        amount: amount,
+        admin_id: window.currentUser.id
+      }
+    });
+    if (error) throw error;
+    showToast('✅ Paiement effectué avec succès');
+    window.loadAdminPayroll();
+  } catch (error) {
+    console.error('❌ Erreur:', error);
+    showToast('❌ Erreur: ' + error.message);
+  }
+};
+
+// ==========================================
 // 🛠️ HELPERS
 // ==========================================
 
@@ -1312,6 +1941,7 @@ function getAdminOrderStatusMeta(status) {
   const statuses = {
     'pending':          { label: '⏳ En attente',     color: '#f59e0b' },
     'confirmed':        { label: '✅ Confirmée',      color: '#3b82f6' },
+    'searching_driver': { label: '🔍 Recherche livreur', color: '#8b5cf6' },
     'preparing':        { label: '🔥 En préparation', color: '#3b82f6' },
     'driver_assigned':  { label: '🚗 Livreur assigné', color: '#8b5cf6' },
     'picked_up':        { label: '📦 Récupérée',      color: '#8b5cf6' },
@@ -1326,8 +1956,24 @@ function getAdminOrderStatusMeta(status) {
 // 🚀 INITIALISATION
 // ==========================================
 
+let adminRefreshInterval = null;
+
 document.addEventListener('app:ready', () => {
   console.log('⚙️ [ADMIN] Module admin prêt');
+  
+  if (window.currentUser?.role === 'admin') {
+    window.loadDispatchQueueAdmin();
+    window.loadDriverStatusAdmin();
+    
+    if (adminRefreshInterval) clearInterval(adminRefreshInterval);
+    adminRefreshInterval = setInterval(() => {
+      const adminView = document.getElementById('view-admin');
+      if (adminView && adminView.style.display !== 'none') {
+        window.loadDispatchQueueAdmin();
+        window.loadDriverStatusAdmin();
+      }
+    }, 30000);
+  }
 });
 
 console.log("✅ [09-admin.js] Dashboard admin chargé !");
