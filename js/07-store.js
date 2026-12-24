@@ -8,6 +8,66 @@ console.log("🔄 [07-store.js] Chargement du dashboard commerce...");
 
 
 // ==========================================
+// 🗺️ GÉOCODAGE AUTO DES ADRESSES (Mapbox)
+// ==========================================
+// ⚠️ Assurez-vous que MAPBOX_ACCESS_TOKEN est défini (même token que dans 09-admin.js)
+
+async function geocodeAddress(address) {
+  if (!address) return null;
+  if (!MAPBOX_TOKEN) {
+    console.warn("⚠️ Token Mapbox manquant pour le géocodage des commerces.");
+    return null;
+  }
+  try {
+    const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json?access_token=${MAPBOX_TOKEN}&limit=1&country=ca`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('geocode ' + res.status);
+    const data = await res.json();
+    if (data.features && data.features.length > 0) {
+      const [lng, lat] = data.features[0].center;
+      return { lat, lng };
+    }
+    return null;
+  } catch (e) {
+    console.warn("❌ Erreur géocodage:", e);
+    return null;
+  }
+}
+
+// Sauvegarde les coordonnées dans la table stores
+async function saveStoreCoords(storeId, lat, lng) {
+  try {
+    const { error } = await supabaseClient
+      .from('stores')
+      .update({ lat: parseFloat(lat.toFixed(6)), lng: parseFloat(lng.toFixed(6)) })
+      .eq('id', storeId);
+    if (error) throw error;
+    return true;
+  } catch (e) {
+    console.error("❌ Erreur sauvegarde coords:", e);
+    return false;
+  }
+}
+
+async function callEdgeFunction(functionName, body) {
+  const { data, error } = await callEdgeFunction('dispatch-next-driver', {
+    order_id: orderId
+  });
+
+  if (error) {
+    showToast('⚠️ Confirmée, mais erreur dispatch');
+  } else {
+    showToast(`✅ Offre envoyée à ${data?.driver || 'un livreur'}`);
+  }
+
+  // In 08-driver.js — when driver declines
+  await callEdgeFunction('dispatch-next-driver', {
+    order_id: orderId,
+    declined_driver_id: user.id
+  });
+}
+
+// ==========================================
 // 🛡️ HELPERS SÉCURISÉS
 // ==========================================
 
@@ -59,7 +119,7 @@ function showStoreInventory() {
     'store-inventory-section'
   );
   switchInventoryTab('products');
-  window.setActiveNavItem('nav-store', 0); 
+  window.setActiveNavItem('nav-store', 0);
 }
 
 function showStoreOrders() {
@@ -130,17 +190,49 @@ async function showStoreDashboard() {
   }
 
   try {
+    // Older restored sessions may not have profile.status yet.
+    if (typeof window.ensureCurrentUserStatus === 'function') {
+      await window.ensureCurrentUserStatus();
+    }
+
     // Charger les données fraîches
     await loadStoresFromDB(true);
     await loadProductsFromDB(true);
     await loadCategoriesFromDB(true);
     await loadOrdersFromDB(window.currentUser.id, 'store', true);
 
-    const store = window.appData.stores.find(s => String(s.owner_id) === String(window.currentUser.id));
+    let store = window.appData.stores.find(s => String(s.owner_id) === String(window.currentUser.id));
+
+    // The public catalogue loader filters out pending stores. Fetch the
+    // owner's store directly so a pending account is not treated as active.
+    if (!store) {
+      const { data: ownerStore, error: ownerStoreError } = await supabaseClient
+        .from('stores')
+        .select('*')
+        .eq('owner_id', window.currentUser.id)
+        .maybeSingle();
+
+      if (ownerStoreError) {
+        console.warn('⚠️ [STORE] Lecture du commerce :', ownerStoreError);
+      }
+
+      store = ownerStore || null;
+    }
 
     if (!store) {
       const banner = document.querySelector('.page-banner-hero h1 span');
       if (banner) banner.textContent = 'Commerce introuvable';
+
+      if (window.RuralGoBannerState) {
+        window.RuralGoBannerState.sync('store', {
+          store: {
+            name: window.currentUser.storeName || 'Commerce',
+            status: window.currentUser.status || 'pending'
+          },
+          orders: [],
+          status: window.currentUser.status || 'pending'
+        });
+      }
       return;
     }
 
@@ -196,6 +288,14 @@ async function showStoreDashboard() {
 
     // Charger les produits récents
     renderRecentProducts(storeProducts.slice(0, 6));
+
+    if (window.RuralGoBannerState) {
+      window.RuralGoBannerState.sync('store', {
+        store,
+        orders: storeOrders,
+        status: store.status
+      });
+    }
 
     console.log("✅ [STORE] Dashboard mis à jour");
 
@@ -329,7 +429,7 @@ async function loadStoreOrders() {
   }
 }
 
-window.updateOrderTabCounts = function() {
+window.updateOrderTabCounts = function () {
   const counts = {
     all: window.currentStoreOrders.length,
     pending: window.currentStoreOrders.filter(o => o.status === 'pending').length,
@@ -357,7 +457,7 @@ window.updateOrderTabCounts = function() {
   if (pendingTab) pendingTab.classList.toggle('has-urgent', counts.pending > 0);
 };
 
-window.applyOrderFilter = function() {
+window.applyOrderFilter = function () {
   const container = document.getElementById('store-orders-container');
   if (!container) return;
 
@@ -382,8 +482,8 @@ window.applyOrderFilter = function() {
       const clientName = String(order.client_name || '').toLowerCase();
       const clientAddress = String(order.client_address || '').toLowerCase();
       const clientPhone = String(order.client_phone || '').toLowerCase();
-      return orderNum.includes(searchTerm) || clientName.includes(searchTerm) || 
-             clientAddress.includes(searchTerm) || clientPhone.includes(searchTerm);
+      return orderNum.includes(searchTerm) || clientName.includes(searchTerm) ||
+        clientAddress.includes(searchTerm) || clientPhone.includes(searchTerm);
     });
   }
 
@@ -398,7 +498,7 @@ window.applyOrderFilter = function() {
   }
 };
 
-window.filterStoreOrders = function(status) {
+window.filterStoreOrders = function (status) {
   console.log("🔍 [STORE] Filtre commandes:", status);
   window.currentOrderFilter = status;
 
@@ -414,17 +514,17 @@ window.filterStoreOrders = function(status) {
   window.applyOrderFilter();
 };
 
-window.searchStoreOrders = function() {
+window.searchStoreOrders = function () {
   window.applyOrderFilter();
 };
 
-window.resetOrderFilters = function() {
+window.resetOrderFilters = function () {
   window.filterStoreOrders('all');
   const searchInput = document.getElementById('order-search');
   if (searchInput) searchInput.value = '';
 };
 
-window.exportStoreOrders = function() {
+window.exportStoreOrders = function () {
   if (window.currentStoreOrders.length === 0) {
     showToast('⚠️ Aucune commande à exporter');
     return;
@@ -464,7 +564,7 @@ window.exportStoreOrders = function() {
 // 📭 EMPTY STATES
 // ==========================================
 
-window.renderNoStoreState = function() {
+window.renderNoStoreState = function () {
   const container = document.getElementById('store-orders-container');
   if (!container) return;
   container.innerHTML = `
@@ -476,7 +576,7 @@ window.renderNoStoreState = function() {
   `;
 };
 
-window.renderFilteredEmptyState = function(status) {
+window.renderFilteredEmptyState = function (status) {
   const container = document.getElementById('store-orders-container');
   if (!container) return;
 
@@ -505,7 +605,7 @@ window.renderFilteredEmptyState = function(status) {
   `;
 };
 
-window.renderNoResultsState = function(searchTerm) {
+window.renderNoResultsState = function (searchTerm) {
   const container = document.getElementById('store-orders-container');
   if (!container) return;
   container.innerHTML = `
@@ -522,22 +622,24 @@ window.renderNoResultsState = function(searchTerm) {
 // 📦 CARTE DE COMMANDE
 // ==========================================
 
-window.getStoreOrderStatusMeta = function(status) {
+window.getStoreOrderStatusMeta = function (status) {
   const statuses = {
-    'pending':          { label: '⏳ En attente',     color: '#f59e0b' },
-    'confirmed':        { label: '✅ Confirmée',      color: '#3b82f6' },
-    'preparing':        { label: '🔥 En préparation', color: '#3b82f6' },
-    'in_progress':      { label: '🔥 En préparation', color: '#3b82f6' },
-    'ready_for_pickup': { label: '📦 Prête',          color: '#8b5cf6' },
-    'picked_up':        { label: '🚗 Récupérée',      color: '#8b5cf6' },
-    'delivered':        { label: '🎉 Livrée',         color: '#10b981' },
-    'completed':        { label: '🎉 Terminée',       color: '#10b981' },
-    'cancelled':        { label: '❌ Annulée',        color: '#ef4444' }
+    'pending': { label: '⏳ En attente', color: '#f59e0b' },
+    'confirmed': { label: '✅ Confirmée', color: '#3b82f6' },
+    'searching_driver': { label: '🔍 Recherche livreur', color: '#8b5cf6' },
+    'driver_assigned': { label: '🚗 Livreur assigné', color: '#8b5cf6' }, // 🆕
+    'preparing': { label: '🔥 En préparation', color: '#3b82f6' },
+    'in_progress': { label: '🔥 En préparation', color: '#3b82f6' },
+    'ready_for_pickup': { label: '📦 Prête', color: '#8b5cf6' },
+    'picked_up': { label: '🚗 Récupérée', color: '#8b5cf6' },
+    'delivered': { label: '🎉 Livrée', color: '#10b981' },
+    'completed': { label: '🎉 Terminée', color: '#10b981' },
+    'cancelled': { label: '❌ Annulée', color: '#ef4444' }
   };
   return statuses[status] || { label: '❓ Inconnu', color: '#6b7280' };
 };
 
-window.generateStoreOrderCard = function(order) {
+window.generateStoreOrderCard = function (order) {
   const statusMeta = window.getStoreOrderStatusMeta(order.status);
   const date = new Date(order.created_at).toLocaleString('fr-CA', {
     year: 'numeric', month: 'short', day: 'numeric',
@@ -624,13 +726,24 @@ window.generateStoreOrderCard = function(order) {
   `;
 };
 
-window.updateStoreOrderStatus = async function(orderId, newStatus) {
+window.updateStoreOrderStatus = async function (orderId, newStatus, note = '') {
+  // 🛡️ Garde-fou : ne jamais envoyer un statut inconnu à la base
+  const ALLOWED = [
+    'pending', 'confirmed', 'searching_driver', 'driver_assigned',
+    'preparing', 'in_progress', 'ready_for_pickup', 'picked_up',
+    'driver_to_client', 'delivering', 'delivered', 'completed', 'cancelled'
+  ];
+  if (!ALLOWED.includes(newStatus)) {
+    console.error('❌ Statut non autorisé:', newStatus);
+    return showToast('❌ Statut invalide : ' + newStatus);
+  }
+
   const labels = {
     'confirmed': 'confirmer',
+    'searching_driver': 'confirmer et rechercher un livreur',
     'ready_for_pickup': 'marquer comme prête',
     'cancelled': 'annuler'
   };
-  
   if (!confirm(`Voulez-vous ${labels[newStatus] || 'changer le statut de'} cette commande ?`)) return;
 
   try {
@@ -638,19 +751,49 @@ window.updateStoreOrderStatus = async function(orderId, newStatus) {
 
     const { data: orderData } = await supabaseClient
       .from('orders')
-      .select('status_history')
+      .select('status_history, driver_id')
       .eq('id', orderId)
       .single();
 
-    const history = orderData?.status_history || [];
-    history.push({ status: newStatus, time: new Date().toISOString(), note: 'Mis à jour par le commerce' });
+    const history = Array.isArray(orderData?.status_history) ? orderData.status_history : [];
+    history.push({
+      status: newStatus,
+      time: new Date().toISOString(),
+      note: note || 'Mis à jour par le commerce'
+    });
+
+    // Quand on confirme, on passe réellement en 'searching_driver' pour déclencher le dispatch
+    const actualStatus = newStatus === 'confirmed' ? 'searching_driver' : newStatus;
 
     const { error } = await supabaseClient
       .from('orders')
-      .update({ status: newStatus, status_history: history })
+      .update({ status: actualStatus, status_history: history })
       .eq('id', orderId);
-
     if (error) throw error;
+
+    // 🚨 Déclencher la recherche de livreur
+    if (newStatus === 'confirmed') {
+      const { error: dispatchErr } = await callEdgeFunction('dispatch-next-driver', { order_id: orderId });
+      if (dispatchErr) {
+        console.warn("⚠️ Erreur dispatch:", dispatchErr);
+        showToast('⚠️ Confirmée, mais erreur de recherche de livreur.');
+      } else {
+        showToast('✅ Confirmée. Recherche de livreur en cours...');
+      }
+    }
+
+    // 🆕 Notifier le livreur assigné quand la commande est prête
+    if (newStatus === 'ready_for_pickup' && orderData?.driver_id) {
+      try {
+        await supabaseClient.from('notifications').insert({
+          user_id: orderData.driver_id,
+          title: '📦 Commande prête à récupérer',
+          message: 'Le commerce a préparé votre commande. Rendez-vous sur place.',
+          type: 'success',
+          is_read: false
+        });
+      } catch (e) { console.warn("⚠️ Notification:", e); }
+    }
 
     showToast('✅ Statut mis à jour !');
     await window.loadStoreOrders();
@@ -691,7 +834,7 @@ async function loadDashboardOrders(storeId, limit = 5) {
     }
 
     window._storeOrders = dashboardOrders;
-    container.innerHTML = dashboardOrders.map(order => 
+    container.innerHTML = dashboardOrders.map(order =>
       renderOrderProcessingCard(order)
     ).join("");
   } catch (err) {
@@ -755,8 +898,8 @@ async function renderProductsTable() {
 
     const allProducts = window.appData.products || [];
     const allCategories = window.appData.categories || [];
-    
-    const products = window.currentStoreId 
+
+    const products = window.currentStoreId
       ? allProducts.filter(p => String(p.store_id) === String(window.currentStoreId))
       : allProducts;
 
@@ -844,8 +987,8 @@ async function renderCategoriesTable() {
 
     const allCategories = window.appData.categories || [];
     const allProducts = window.appData.products || [];
-    
-    const categories = window.currentStoreId 
+
+    const categories = window.currentStoreId
       ? allCategories.filter(c => String(c.store_id) === String(window.currentStoreId))
       : allCategories;
 
@@ -988,7 +1131,7 @@ function editCategory(categoryId) {
 
 async function deleteCategory(categoryId) {
   const productCount = (window.appData.products || []).filter(p => String(p.category_id) === String(categoryId)).length;
-  
+
   if (productCount > 0) {
     if (!confirm(`Cette catégorie contient ${productCount} produit(s). Voulez-vous vraiment la supprimer ?`)) return;
   } else {
@@ -1065,7 +1208,7 @@ function openStoreProductModal(productId = null) {
       document.getElementById('prod-desc').value = p.description || '';
       document.getElementById('prod-price').value = p.price || '';
       document.getElementById('prod-available').value = p.available !== false ? 'true' : 'false';
-      
+
       setTimeout(() => {
         const catSelect = document.getElementById('prod-category');
         if (catSelect) catSelect.value = p.category_id || '';
@@ -1147,7 +1290,7 @@ async function saveStoreCategory(event) {
 // 🖨️ FACTURE
 // ==========================================
 
-window.openOrderInvoiceModal = function(order) {
+window.openOrderInvoiceModal = function (order) {
   if (!order) {
     alert("Erreur : Impossible de trouver les détails de cette commande.");
     return;
@@ -1333,17 +1476,32 @@ async function saveStoreInfo(e) {
   };
 
   try {
+    // 1. Sauvegarder les infos du commerce
     const { error } = await supabaseClient
       .from('stores')
       .update(updateData)
       .eq('owner_id', window.currentUser.id);
-
     if (error) throw error;
+
+    // 2. 🆕 Géocoder automatiquement la nouvelle adresse
+    if (updateData.address) {
+      showToast('📍 Géocodage de l\'adresse...');
+      const coords = await geocodeAddress(updateData.address);
+      if (coords) {
+        await saveStoreCoords(
+          (window.appData.stores.find(s => String(s.owner_id) === String(window.currentUser.id)) || {}).id,
+          coords.lat, coords.lng
+        );
+        showToast('✅ Commerce mis à jour + coordonnées enregistrées !');
+      } else {
+        showToast('⚠️ Commerce mis à jour, mais adresse introuvable sur la carte.');
+      }
+    } else {
+      showToast('✅ Commerce mis à jour !');
+    }
 
     const modal = document.getElementById('edit-store-info-modal');
     if (modal) modal.remove();
-
-    showToast('✅ Commerce mis à jour !');
     showStoreDashboard();
   } catch (err) {
     console.error("❌ Erreur sauvegarde commerce:", err);
@@ -1418,54 +1576,50 @@ function renderProductManagementCard(product) {
 
 function renderOrderProcessingCard(order) {
   const statusMap = {
-    'pending':          { label: 'À préparer',   class: 'pending' },
-    'confirmed':        { label: 'Confirmée',    class: 'confirmed' },
-    'preparing':        { label: 'En préparation', class: 'confirmed' },
-    'in_progress':      { label: 'En préparation', class: 'confirmed' },
-    'ready_for_pickup': { label: 'Prête',        class: 'ready' },
-    'picked_up':        { label: 'Récupérée',    class: 'ready' },
-    'delivered':        { label: 'Livrée',       class: 'completed' },
-    'completed':        { label: 'Terminée',     class: 'completed' },
-    'cancelled':        { label: 'Annulée',      class: 'cancelled' }
+    'pending': { label: 'À préparer', class: 'pending' },
+    'confirmed': { label: 'Confirmée', class: 'confirmed' },
+    'searching_driver': { label: 'Recherche livreur', class: 'confirmed' },
+    'driver_assigned': { label: 'Livreur assigné', class: 'confirmed' }, // 🆕
+    'preparing': { label: 'En préparation', class: 'confirmed' },
+    'in_progress': { label: 'En préparation', class: 'confirmed' },
+    'ready_for_pickup': { label: 'Prête', class: 'ready' },
+    'picked_up': { label: 'Récupérée', class: 'ready' },
+    'delivered': { label: 'Livrée', class: 'completed' },
+    'completed': { label: 'Terminée', class: 'completed' },
+    'cancelled': { label: 'Annulée', class: 'cancelled' }
   };
 
   const status = statusMap[order.status] || { label: 'Inconnue', class: 'pending' };
   const items = order.items || [];
   const orderNum = order.order_number || String(order.id).slice(0, 8).toUpperCase();
 
-  // Actions selon le statut
   let actionsHTML = '';
   if (order.status === 'pending') {
     actionsHTML = `
-      <button class="btn btn-success" onclick="window.updateStoreOrderStatus('${order.id}', 'confirmed')">
-        ✅ Confirmer
-      </button>
-      <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">
-        🖨️ Facture
-      </button>
+      <button class="btn btn-success" onclick="window.updateStoreOrderStatus('${order.id}', 'confirmed')">✅ Confirmer</button>
+      <button class="btn btn-outline" onclick="window.updateStoreOrderStatus('${order.id}', 'cancelled')">❌ Refuser</button>
+      <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">🖨️ Facture</button>
     `;
-  } else if (['confirmed', 'preparing', 'in_progress'].includes(order.status)) {
+  } else if (['confirmed', 'searching_driver', 'driver_assigned', 'preparing', 'in_progress'].includes(order.status)) {
+    // 🆕 driver_assigned ajouté → le store peut enfin marquer "Prête"
     actionsHTML = `
-      <button class="btn btn-success" onclick="window.updateStoreOrderStatus('${order.id}', 'ready_for_pickup')">
-        📦 Prête
-      </button>
-      <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">
-        🖨️ Facture
-      </button>
+      <button class="btn btn-success" onclick="window.updateStoreOrderStatus('${order.id}', 'ready_for_pickup')">📦 Prête</button>
+      <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">🖨️ Facture</button>
     `;
   } else if (order.status === 'ready_for_pickup') {
     actionsHTML = `
       <span style="color:var(--color-text-secondary); font-size:0.9rem;">⏳ En attente du livreur</span>
-      <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">
-        🖨️ Facture
-      </button>
+      <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">🖨️ Facture</button>
     `;
   } else if (['picked_up', 'delivered', 'completed'].includes(order.status)) {
     actionsHTML = `
       <span style="color:var(--color-success); font-size:0.9rem; font-weight:600;">✅ Terminée</span>
-      <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">
-        🖨️ Facture
-      </button>
+      <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">🖨️ Facture</button>
+    `;
+  } else if (order.status === 'cancelled') {
+    actionsHTML = `
+      <span style="color:var(--color-danger, #ef4444); font-size:0.9rem; font-weight:600;">❌ Annulée</span>
+      <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">🖨️ Facture</button>
     `;
   }
 
@@ -1475,41 +1629,20 @@ function renderOrderProcessingCard(order) {
         <h3 class="order-processing-title">Commande #${orderNum}</h3>
         <span class="order-processing-status ${status.class}">${status.label}</span>
       </div>
-
       <div class="order-processing-customer">
-        <div class="order-processing-customer-info">
-          <span class="icon">👤</span>
-          <strong>${order.client_name || 'Client'}</strong>
-        </div>
-        <div class="order-processing-customer-info">
-          <span class="icon">📍</span>
-          <span>${order.client_address || 'Adresse non fournie'}</span>
-        </div>
-        <div class="order-processing-customer-info">
-          <span class="icon">📞</span>
-          <span>${order.client_phone || 'Non spécifié'}</span>
-        </div>
+        <div class="order-processing-customer-info"><span class="icon">👤</span><strong>${order.client_name || 'Client'}</strong></div>
+        <div class="order-processing-customer-info"><span class="icon">📍</span><span>${order.client_address || 'Adresse non fournie'}</span></div>
+        <div class="order-processing-customer-info"><span class="icon">📞</span><span>${order.client_phone || 'Non spécifié'}</span></div>
       </div>
-
       <div>
         <strong style="color:var(--color-primary); font-size:var(--font-size-base);">Articles:</strong>
         <ul class="order-processing-items">
-          ${items.map(item => `
-            <li>
-              <strong>${item.qty || 1} × ${item.name || 'Produit'}</strong>
-              (${((item.price || 0) * (item.qty || 1)).toFixed(2)} $)
-            </li>
-          `).join('')}
+          ${items.map(item => `<li><strong>${item.qty || 1} × ${item.name || 'Produit'}</strong> (${((item.price || 0) * (item.qty || 1)).toFixed(2)} $)</li>`).join('')}
         </ul>
       </div>
-
       <div class="order-processing-footer">
-        <div class="order-processing-total">
-          Total: <span>${(order.total || 0).toFixed(2)} $</span>
-        </div>
-        <div class="order-processing-actions">
-          ${actionsHTML}
-        </div>
+        <div class="order-processing-total">Total: <span>${(order.total || 0).toFixed(2)} $</span></div>
+        <div class="order-processing-actions">${actionsHTML}</div>
       </div>
     </div>
   `;
@@ -1520,7 +1653,7 @@ function renderOrderProcessingCard(order) {
 // ==========================================
 
 // Remplacer generateStoreOrderCard par la nouvelle version
-window.generateStoreOrderCard = function(order) {
+window.generateStoreOrderCard = function (order) {
   return renderOrderProcessingCard(order);
 };
 
@@ -1541,7 +1674,7 @@ function renderRecentProducts(products) {
     return;
   }
 
-  container.innerHTML = products.map(product => 
+  container.innerHTML = products.map(product =>
     renderProductManagementCard(product)
   ).join('');
 }

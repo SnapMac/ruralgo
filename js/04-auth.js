@@ -6,6 +6,49 @@
 
 console.log("🔄 [04-auth.js] Chargement des fonctions d'authentification...");
 
+// Show the banner welcome only for a real login/registration, never for a
+// restored session. The adapter is optional so authentication keeps working
+// if the banner scripts are unavailable.
+function showFreshLoginBanner(user) {
+  if (!user) return;
+  if (window.RuralGoBannerState &&
+      typeof window.RuralGoBannerState.welcome === 'function') {
+    window.RuralGoBannerState.welcome(user);
+  }
+}
+
+// Older localStorage sessions may not contain profile.status. Fetch it once
+// before store/driver banner synchronization. Never invent an approved status.
+window.ensureCurrentUserStatus = async function () {
+  const user = window.currentUser;
+  if (!user || !user.id || user.status) return user;
+  if (typeof supabaseClient === 'undefined') return user;
+
+  try {
+    const { data: profile, error } = await supabaseClient
+      .from('profiles')
+      .select('status, payment_status, selected_plan_id, vehicle')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (profile) {
+      Object.assign(user, profile);
+
+      if (typeof currentUser !== 'undefined' && currentUser) {
+        Object.assign(currentUser, profile);
+      }
+
+      localStorage.setItem('currentUser', JSON.stringify(user));
+    }
+  } catch (error) {
+    console.warn('⚠️ [AUTH] Statut du compte indisponible :', error);
+  }
+
+  return user;
+};
+
 // ==========================================
 // 🔐 MODALE DE CHOIX DE TYPE DE COMPTE
 // ==========================================
@@ -111,8 +154,13 @@ const { error: dbError } = await supabaseClient.from('profiles').insert({
   };
   
   // 4. Finalisation
+  // Keep the legacy variable, window.currentUser, and localStorage in sync.
+  window.currentUser = currentUser;
+  localStorage.setItem('currentUser', JSON.stringify(currentUser));
+
   closeModal('register-client-modal');
   showUserInterface();
+  showFreshLoginBanner(currentUser);
   showToast('✅ Bienvenue ' + name.split(' ')[0] + ' !');
 }
 
@@ -256,14 +304,17 @@ async function registerStore(event) {
       address: address,
       selected_plan_id: planId
     };
+    window.currentUser = currentUser;
     localStorage.setItem('currentUser', JSON.stringify(currentUser));
-    
+
     closeModal('register-store-modal');
     showToast('✅ Compte créé avec succès !');
-    
+
     // 🔥 Déclenche l'affichage qui va détecter "unpaid" et ouvrir la page de paiement
     setTimeout(() => {
-      showUserInterface(); 
+      showUserInterface();
+      // A pending store receives pending-validation copy from the adapter.
+      showFreshLoginBanner(currentUser);
     }, 500);
 
   } catch (err) {
@@ -390,6 +441,10 @@ async function loginUser(event) {
       lng: profile.lng || null,
       role: profile.role || 'client',
       wallet_balance: parseFloat(profile.wallet_balance || 0),
+      status: profile.status || 'approved',
+      payment_status: profile.payment_status || null,
+      selected_plan_id: profile.selected_plan_id || null,
+      vehicle: profile.vehicle || '',
       created_at: profile.created_at
     };
 
@@ -427,6 +482,9 @@ async function loginUser(event) {
       } else {
         console.warn("⚠️ [LOGIN] redirectToRoleDashboard() non disponible");
       }
+
+      // Fresh credentials only. Session restoration never reaches this call.
+      showFreshLoginBanner(userToSave);
     }, 400);
 
     // Étape 3 : Initialiser les notifications
