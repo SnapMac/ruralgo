@@ -50,25 +50,21 @@ async function saveStoreCoords(storeId, lat, lng) {
 }
 
 async function callEdgeFunction(functionName, body) {
-  const isLocal = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
-  if (isLocal) {
-    try {
-      const res = await fetch(`http://127.0.0.1:54321/functions/v1/${functionName}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${supabaseClient.auth.session()?.access_token || supabaseClient.supabaseKey}`
-        },
-        body: JSON.stringify(body)
-      });
-      const data = await res.json();
-      return { data, error: res.status >= 400 ? data : null };
-    } catch (e) {
-      return { data: null, error: { message: "Local Edge Function not running." } };
-    }
+  const { data, error } = await callEdgeFunction('dispatch-next-driver', {
+    order_id: orderId
+  });
+
+  if (error) {
+    showToast('⚠️ Confirmée, mais erreur dispatch');
   } else {
-    return await supabaseClient.functions.invoke(functionName, { body });
+    showToast(`✅ Offre envoyée à ${data?.driver || 'un livreur'}`);
   }
+
+  // In 08-driver.js — when driver declines
+  await callEdgeFunction('dispatch-next-driver', {
+    order_id: orderId,
+    declined_driver_id: user.id
+  });
 }
 
 // ==========================================
@@ -123,7 +119,7 @@ function showStoreInventory() {
     'store-inventory-section'
   );
   switchInventoryTab('products');
-  window.setActiveNavItem('nav-store', 0); 
+  window.setActiveNavItem('nav-store', 0);
 }
 
 function showStoreOrders() {
@@ -433,7 +429,7 @@ async function loadStoreOrders() {
   }
 }
 
-window.updateOrderTabCounts = function() {
+window.updateOrderTabCounts = function () {
   const counts = {
     all: window.currentStoreOrders.length,
     pending: window.currentStoreOrders.filter(o => o.status === 'pending').length,
@@ -461,7 +457,7 @@ window.updateOrderTabCounts = function() {
   if (pendingTab) pendingTab.classList.toggle('has-urgent', counts.pending > 0);
 };
 
-window.applyOrderFilter = function() {
+window.applyOrderFilter = function () {
   const container = document.getElementById('store-orders-container');
   if (!container) return;
 
@@ -486,8 +482,8 @@ window.applyOrderFilter = function() {
       const clientName = String(order.client_name || '').toLowerCase();
       const clientAddress = String(order.client_address || '').toLowerCase();
       const clientPhone = String(order.client_phone || '').toLowerCase();
-      return orderNum.includes(searchTerm) || clientName.includes(searchTerm) || 
-             clientAddress.includes(searchTerm) || clientPhone.includes(searchTerm);
+      return orderNum.includes(searchTerm) || clientName.includes(searchTerm) ||
+        clientAddress.includes(searchTerm) || clientPhone.includes(searchTerm);
     });
   }
 
@@ -502,7 +498,7 @@ window.applyOrderFilter = function() {
   }
 };
 
-window.filterStoreOrders = function(status) {
+window.filterStoreOrders = function (status) {
   console.log("🔍 [STORE] Filtre commandes:", status);
   window.currentOrderFilter = status;
 
@@ -518,17 +514,17 @@ window.filterStoreOrders = function(status) {
   window.applyOrderFilter();
 };
 
-window.searchStoreOrders = function() {
+window.searchStoreOrders = function () {
   window.applyOrderFilter();
 };
 
-window.resetOrderFilters = function() {
+window.resetOrderFilters = function () {
   window.filterStoreOrders('all');
   const searchInput = document.getElementById('order-search');
   if (searchInput) searchInput.value = '';
 };
 
-window.exportStoreOrders = function() {
+window.exportStoreOrders = function () {
   if (window.currentStoreOrders.length === 0) {
     showToast('⚠️ Aucune commande à exporter');
     return;
@@ -568,7 +564,7 @@ window.exportStoreOrders = function() {
 // 📭 EMPTY STATES
 // ==========================================
 
-window.renderNoStoreState = function() {
+window.renderNoStoreState = function () {
   const container = document.getElementById('store-orders-container');
   if (!container) return;
   container.innerHTML = `
@@ -580,7 +576,7 @@ window.renderNoStoreState = function() {
   `;
 };
 
-window.renderFilteredEmptyState = function(status) {
+window.renderFilteredEmptyState = function (status) {
   const container = document.getElementById('store-orders-container');
   if (!container) return;
 
@@ -609,7 +605,7 @@ window.renderFilteredEmptyState = function(status) {
   `;
 };
 
-window.renderNoResultsState = function(searchTerm) {
+window.renderNoResultsState = function (searchTerm) {
   const container = document.getElementById('store-orders-container');
   if (!container) return;
   container.innerHTML = `
@@ -626,24 +622,24 @@ window.renderNoResultsState = function(searchTerm) {
 // 📦 CARTE DE COMMANDE
 // ==========================================
 
-window.getStoreOrderStatusMeta = function(status) {
+window.getStoreOrderStatusMeta = function (status) {
   const statuses = {
-    'pending':          { label: '⏳ En attente',        color: '#f59e0b' },
-    'confirmed':        { label: '✅ Confirmée',         color: '#3b82f6' },
+    'pending': { label: '⏳ En attente', color: '#f59e0b' },
+    'confirmed': { label: '✅ Confirmée', color: '#3b82f6' },
     'searching_driver': { label: '🔍 Recherche livreur', color: '#8b5cf6' },
-    'driver_assigned':  { label: '🚗 Livreur assigné',   color: '#8b5cf6' }, // 🆕
-    'preparing':        { label: '🔥 En préparation',    color: '#3b82f6' },
-    'in_progress':      { label: '🔥 En préparation',    color: '#3b82f6' },
-    'ready_for_pickup': { label: '📦 Prête',             color: '#8b5cf6' },
-    'picked_up':        { label: '🚗 Récupérée',         color: '#8b5cf6' },
-    'delivered':        { label: '🎉 Livrée',            color: '#10b981' },
-    'completed':        { label: '🎉 Terminée',          color: '#10b981' },
-    'cancelled':        { label: '❌ Annulée',           color: '#ef4444' }
+    'driver_assigned': { label: '🚗 Livreur assigné', color: '#8b5cf6' }, // 🆕
+    'preparing': { label: '🔥 En préparation', color: '#3b82f6' },
+    'in_progress': { label: '🔥 En préparation', color: '#3b82f6' },
+    'ready_for_pickup': { label: '📦 Prête', color: '#8b5cf6' },
+    'picked_up': { label: '🚗 Récupérée', color: '#8b5cf6' },
+    'delivered': { label: '🎉 Livrée', color: '#10b981' },
+    'completed': { label: '🎉 Terminée', color: '#10b981' },
+    'cancelled': { label: '❌ Annulée', color: '#ef4444' }
   };
   return statuses[status] || { label: '❓ Inconnu', color: '#6b7280' };
 };
 
-window.generateStoreOrderCard = function(order) {
+window.generateStoreOrderCard = function (order) {
   const statusMeta = window.getStoreOrderStatusMeta(order.status);
   const date = new Date(order.created_at).toLocaleString('fr-CA', {
     year: 'numeric', month: 'short', day: 'numeric',
@@ -730,12 +726,12 @@ window.generateStoreOrderCard = function(order) {
   `;
 };
 
-window.updateStoreOrderStatus = async function(orderId, newStatus, note = '') {
+window.updateStoreOrderStatus = async function (orderId, newStatus, note = '') {
   // 🛡️ Garde-fou : ne jamais envoyer un statut inconnu à la base
   const ALLOWED = [
-    'pending','confirmed','searching_driver','driver_assigned',
-    'preparing','in_progress','ready_for_pickup','picked_up',
-    'driver_to_client','delivering','delivered','completed','cancelled'
+    'pending', 'confirmed', 'searching_driver', 'driver_assigned',
+    'preparing', 'in_progress', 'ready_for_pickup', 'picked_up',
+    'driver_to_client', 'delivering', 'delivered', 'completed', 'cancelled'
   ];
   if (!ALLOWED.includes(newStatus)) {
     console.error('❌ Statut non autorisé:', newStatus);
@@ -838,7 +834,7 @@ async function loadDashboardOrders(storeId, limit = 5) {
     }
 
     window._storeOrders = dashboardOrders;
-    container.innerHTML = dashboardOrders.map(order => 
+    container.innerHTML = dashboardOrders.map(order =>
       renderOrderProcessingCard(order)
     ).join("");
   } catch (err) {
@@ -902,8 +898,8 @@ async function renderProductsTable() {
 
     const allProducts = window.appData.products || [];
     const allCategories = window.appData.categories || [];
-    
-    const products = window.currentStoreId 
+
+    const products = window.currentStoreId
       ? allProducts.filter(p => String(p.store_id) === String(window.currentStoreId))
       : allProducts;
 
@@ -991,8 +987,8 @@ async function renderCategoriesTable() {
 
     const allCategories = window.appData.categories || [];
     const allProducts = window.appData.products || [];
-    
-    const categories = window.currentStoreId 
+
+    const categories = window.currentStoreId
       ? allCategories.filter(c => String(c.store_id) === String(window.currentStoreId))
       : allCategories;
 
@@ -1135,7 +1131,7 @@ function editCategory(categoryId) {
 
 async function deleteCategory(categoryId) {
   const productCount = (window.appData.products || []).filter(p => String(p.category_id) === String(categoryId)).length;
-  
+
   if (productCount > 0) {
     if (!confirm(`Cette catégorie contient ${productCount} produit(s). Voulez-vous vraiment la supprimer ?`)) return;
   } else {
@@ -1212,7 +1208,7 @@ function openStoreProductModal(productId = null) {
       document.getElementById('prod-desc').value = p.description || '';
       document.getElementById('prod-price').value = p.price || '';
       document.getElementById('prod-available').value = p.available !== false ? 'true' : 'false';
-      
+
       setTimeout(() => {
         const catSelect = document.getElementById('prod-category');
         if (catSelect) catSelect.value = p.category_id || '';
@@ -1294,7 +1290,7 @@ async function saveStoreCategory(event) {
 // 🖨️ FACTURE
 // ==========================================
 
-window.openOrderInvoiceModal = function(order) {
+window.openOrderInvoiceModal = function (order) {
   if (!order) {
     alert("Erreur : Impossible de trouver les détails de cette commande.");
     return;
@@ -1580,17 +1576,17 @@ function renderProductManagementCard(product) {
 
 function renderOrderProcessingCard(order) {
   const statusMap = {
-    'pending':          { label: 'À préparer',        class: 'pending' },
-    'confirmed':        { label: 'Confirmée',         class: 'confirmed' },
+    'pending': { label: 'À préparer', class: 'pending' },
+    'confirmed': { label: 'Confirmée', class: 'confirmed' },
     'searching_driver': { label: 'Recherche livreur', class: 'confirmed' },
-    'driver_assigned':  { label: 'Livreur assigné',   class: 'confirmed' }, // 🆕
-    'preparing':        { label: 'En préparation',    class: 'confirmed' },
-    'in_progress':      { label: 'En préparation',    class: 'confirmed' },
-    'ready_for_pickup': { label: 'Prête',             class: 'ready' },
-    'picked_up':        { label: 'Récupérée',         class: 'ready' },
-    'delivered':        { label: 'Livrée',            class: 'completed' },
-    'completed':        { label: 'Terminée',          class: 'completed' },
-    'cancelled':        { label: 'Annulée',           class: 'cancelled' }
+    'driver_assigned': { label: 'Livreur assigné', class: 'confirmed' }, // 🆕
+    'preparing': { label: 'En préparation', class: 'confirmed' },
+    'in_progress': { label: 'En préparation', class: 'confirmed' },
+    'ready_for_pickup': { label: 'Prête', class: 'ready' },
+    'picked_up': { label: 'Récupérée', class: 'ready' },
+    'delivered': { label: 'Livrée', class: 'completed' },
+    'completed': { label: 'Terminée', class: 'completed' },
+    'cancelled': { label: 'Annulée', class: 'cancelled' }
   };
 
   const status = statusMap[order.status] || { label: 'Inconnue', class: 'pending' };
@@ -1657,7 +1653,7 @@ function renderOrderProcessingCard(order) {
 // ==========================================
 
 // Remplacer generateStoreOrderCard par la nouvelle version
-window.generateStoreOrderCard = function(order) {
+window.generateStoreOrderCard = function (order) {
   return renderOrderProcessingCard(order);
 };
 
@@ -1678,7 +1674,7 @@ function renderRecentProducts(products) {
     return;
   }
 
-  container.innerHTML = products.map(product => 
+  container.innerHTML = products.map(product =>
     renderProductManagementCard(product)
   ).join('');
 }
