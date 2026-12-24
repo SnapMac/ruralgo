@@ -27,7 +27,8 @@ function getSupabaseBaseUrl() {
 
   // Strategy 4: Hardcoded fallback (replace with your project URL)
   console.warn('⚠️ Could not detect Supabase URL, using fallback');
-  return 'https://abibgnvtgleonfzvcbzm.supabase.co';
+
+  return 'https://'+ URL +'.supabase.co';
 }
 
 /**
