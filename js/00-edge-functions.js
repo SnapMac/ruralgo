@@ -4,47 +4,49 @@
 // ==========================================
 
 /**
- * Resolves the Supabase base URL from the existing client.
- * Tries multiple strategies to be robust across supabase-js versions.
+ * Resolves the Supabase base URL robustly across all environments.
  */
 function getSupabaseBaseUrl() {
-  // Strategy 1: Global constant (most apps define this at bootstrap)
+  // Strategy 1: Check global variable (works if defined in 01-config.js)
+  if (typeof SUPABASE_URL !== 'undefined') {
+    return SUPABASE_URL;
+  }
+  
+  // Strategy 2: Check window object explicitly
   if (typeof window !== 'undefined' && window.SUPABASE_URL) {
     return window.SUPABASE_URL;
   }
 
-  // Strategy 2: Extract from supabaseClient internals (v2)
-  if (supabaseClient?.auth?.storage?.key) {
-    // The storage key is usually the project URL
-    const key = supabaseClient.auth.storage.key;
-    if (key.startsWith('http')) return key;
-  }
-
-  // Strategy 3: Parse from a known fetch call pattern
-  if (supabaseClient?.rest?.url) {
-    return supabaseClient.rest.url.replace(/\/rest\/v1$/, '');
-  }
-
-  // Strategy 4: Hardcoded fallback (replace with your project URL)
-  console.warn('⚠️ Could not detect Supabase URL, using fallback');
-
-  return 'https://'+ URL +'.supabase.co';
+  // Strategy 3: Fail explicitly rather than returning a malformed URL
+  console.error('❌ Could not detect Supabase URL. Ensure window.SUPABASE_URL is set in 01-config.js');
+  throw new Error('Supabase URL is not configured');
 }
 
 /**
  * Gets the best available auth token:
  * - User session token (if logged in)
- * - Anon key (fallback)
+ * - Anon key (fallback for public/unauthenticated edge function calls)
  */
 async function getAuthToken() {
   try {
     const { data } = await supabaseClient.auth.getSession();
-    if (data?.session?.access_token) return data.session.access_token;
+    if (data?.session?.access_token) {
+      return data.session.access_token;
+    }
   } catch (e) {
-    // Ignore — fall back to anon key
+    console.warn('⚠️ Error getting session, falling back to anon key:', e);
   }
-  // Fallback: anon key (usually exposed as supabaseKey on the client)
-  return supabaseClient?.supabaseKey || supabaseClient?.auth?.storage?.key || '';
+  
+  // Fallback: use the global anon key
+  if (typeof SUPABASE_KEY !== 'undefined') {
+    return SUPABASE_KEY;
+  }
+  if (typeof window !== 'undefined' && window.SUPABASE_KEY) {
+    return window.SUPABASE_KEY;
+  }
+  
+  console.error('❌ No auth token or anon key available');
+  return '';
 }
 
 /**

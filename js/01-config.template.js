@@ -30,8 +30,8 @@ window.currentUser = null;
 // ==========================================
 // 🔌 CONNEXION À SUPABASE
 // ==========================================
-const SUPABASE_URL = "{{SUPABASE_URL}}"; 
-const SUPABASE_KEY = "{{SUPABASE_ANON_KEY}}";
+window.SUPABASE_URL = "{{SUPABASE_URL}}"; 
+window.SUPABASE_KEY = "{{SUPABASE_ANON_KEY}}";
 const MAPBOX_TOKEN = "{{MAPBOX_TOKEN}}"; 
 if (typeof window.supabase === 'undefined') {
   console.error("❌ [01-config.js] ERREUR : La librairie Supabase n'est pas chargée !");
