@@ -14,14 +14,14 @@ const outputPath = path.join(__dirname, 'js', '01-config.js');
 //   - "deploy-preview"  → aperçu d'une PR
 // Tout ce qui n'est pas "production" est considéré comme "dev".
 const context = process.env.CONTEXT || 'production';
-const appEnv = (context === 'production') ? 'prod' : 'dev';
+const appEnv = (context === 'production') ? 'production' : 'dev';
 console.log(`🌍 [build] Contexte Netlify : "${context}" → APP_ENV = "${appEnv}"`);
 
 // ==========================================
 // 🔑 VARIABLES D'ENVIRONNEMENT REQUISES
 // ==========================================
 const url = process.env.SUPABASE_URL;
-const key = process.env.SUPABASE_KEY;
+const key = process.env.SUPABASE_ANON_KEY;
 const mapboxToken = process.env.MAPBOX_TOKEN;
 
 if (!url || !key) {
