@@ -38,11 +38,11 @@ async function getAuthToken() {
   }
   
   // Fallback: use the global anon key
-  if (typeof SUPABASE_KEY !== 'undefined') {
-    return SUPABASE_KEY;
+  if (typeof SUPABASE_ANON_KEY !== 'undefined') {
+    return SUPABASE_ANON_KEY;
   }
-  if (typeof window !== 'undefined' && window.SUPABASE_KEY) {
-    return window.SUPABASE_KEY;
+  if (typeof window !== 'undefined' && window.SUPABASE_ANON_KEY) {
+    return window.SUPABASE_ANON_KEY;
   }
   
   console.error('❌ No auth token or anon key available');
