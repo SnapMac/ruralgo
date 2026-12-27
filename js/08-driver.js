@@ -306,25 +306,55 @@ let positionWatchId = null;
 window.startDriverPositionTracking = function() {
   const user = getCurrentUser();
   if (!user || user.role !== 'driver' || !navigator.geolocation) return;
-  if (positionWatchId) navigator.geolocation.clearWatch(positionWatchId);
+  
+  // Clear any existing watcher to prevent duplicates
+  if (positionWatchId) {
+    navigator.geolocation.clearWatch(positionWatchId);
+    positionWatchId = null;
+  }
+
   const update = (pos) => {
     const { latitude, longitude } = pos.coords;
     supabaseClient.from('profiles').update({ current_lat: latitude, current_lng: longitude }).eq('id', user.id);
     window.updateDriverMapPosition(latitude, longitude);
   };
-  navigator.geolocation.getCurrentPosition(update, e => console.warn('Géo init:', e), { enableHighAccuracy: true, timeout: 10000 });
-  positionWatchId = navigator.geolocation.watchPosition(update, e => console.warn('Géo watch:', e), { enableHighAccuracy: true, maximumAge: 30000, timeout: 10000 });
-};
-window.stopDriverPositionTracking = function() { if (positionWatchId) { navigator.geolocation.clearWatch(positionWatchId); positionWatchId = null; } };
-window.updateMyPosition = function() {
-  if (!navigator.geolocation) return showToast('❌ Géolocalisation non supportée');
-  showToast('📍 Mise à jour...');
-  navigator.geolocation.getCurrentPosition(async (p) => {
-    const user = getCurrentUser();
-    await supabaseClient.from('profiles').update({ current_lat: p.coords.latitude, current_lng: p.coords.longitude }).eq('id', user.id);
-    window.updateDriverMapPosition(p.coords.latitude, p.coords.longitude);
-    showToast('✅ Position mise à jour');
-  }, e => showToast('❌ Erreur GPS: ' + e.message), { enableHighAccuracy: true });
+
+  // Unified error handler to prevent console spam and provide fallback
+  const handleError = (e, isInit = false) => {
+    const context = isInit ? 'Géo init' : 'Géo watch';
+    
+    if (e.code === 2) {
+      // POSITION_UNAVAILABLE: Device has no GPS or OS location services are off.
+      console.warn(`⚠️ [${context}] Position indisponible (Code 2). Utilisation de la position par défaut (Maniwaki).`);
+      window.updateDriverMapPosition(46.3767, -75.9653); // Fallback to MANIWAKI_CENTER
+      
+      // Stop watching to prevent infinite error loops on desktops
+      if (!isInit && positionWatchId) {
+        navigator.geolocation.clearWatch(positionWatchId);
+        positionWatchId = null;
+      }
+    } else if (e.code === 1) {
+      // PERMISSION_DENIED: User clicked "Block" on the location prompt.
+      console.warn(`⚠️ [${context}] Accès à la géolocalisation refusé par l'utilisateur.`);
+    } else {
+      // TIMEOUT or other errors
+      console.warn(`⚠️ [${context}] Erreur géolocalisation:`, e.message);
+    }
+  };
+
+  // Initial fetch
+  navigator.geolocation.getCurrentPosition(
+    update, 
+    (e) => handleError(e, true), 
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+
+  // Continuous watching (only if supported and not on a GPS-less desktop)
+  positionWatchId = navigator.geolocation.watchPosition(
+    update, 
+    (e) => handleError(e, false), 
+    { enableHighAccuracy: true, maximumAge: 30000, timeout: 10000 }
+  );
 };
 
 // ==========================================
