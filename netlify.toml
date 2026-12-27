@@ -1,0 +1,11 @@
+[build]
+  command = "" # Replace with your actual build command if you have one
+  publish = "." # Replace with your actual publish directory if applicable
+
+# This context applies to whatever branch is set as the "Production branch" in Netlify
+[context.production]
+  environment = { APP_ENV = "production" }
+
+# This context applies to the 'main' branch (and other non-production branches)
+[context.branch-deploy]
+  environment = { APP_ENV = "dev" }
