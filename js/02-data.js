@@ -18,7 +18,7 @@ console.log("🔄 [02-data.js] Chargement des données par défaut...");
   if (typeof window.categories === 'undefined') window.categories = [];
   if (typeof window.orders === 'undefined') window.orders = [];
   if (typeof window.profiles === 'undefined') window.profiles = [];
-  
+
   // Cache principal
   if (!window.appData) {
     window.appData = {
@@ -32,7 +32,7 @@ console.log("🔄 [02-data.js] Chargement des données par défaut...");
       initialized: false
     };
   }
-  
+
   console.log('🛡️ [DATA] Variables globales initialisées');
 })();
 
@@ -42,65 +42,65 @@ console.log("🔄 [02-data.js] Chargement des données par défaut...");
 // 📂 CATÉGORIES PAR DÉFAUT
 // ==========================================
 categories = [
-  {id:1, name:'Fruits et légumes', icon:'🥬'},
-  {id:2, name:'Produits laitiers', icon:'🥛'},
-  {id:3, name:'Viandes et poissons', icon:'🥩'},
-  {id:4, name:'Pain et boulangerie', icon:'🍞'},
-  {id:5, name:'Épicerie sèche', icon:'🥫'},
-  {id:6, name:'Boissons', icon:'🥤'},
-  {id:7, name:'Surgelés', icon:'🧊'},
-  {id:8, name:'Entretien ménager', icon:'🧹'},
-  {id:10, name:'Médicaments', icon:'💊'},
-  {id:11, name:'Soins personnels', icon:'🧴'},
-  {id:12, name:'Bébés', icon:'👶'},
-  {id:13, name:'Vitamines', icon:'💉'},
-  {id:15, name:'Collations', icon:'🍿'},
-  {id:16, name:'Glaces', icon:'🍦'},
-  {id:17, name:'Tabac', icon:'🚬'},
-  {id:20, name:'Plats principaux', icon:'🍲'},
-  {id:21, name:'Entrées', icon:'🥗'},
-  {id:22, name:'Desserts', icon:'🍰'},
-  {id:23, name:'Restauration rapide', icon:'🍟'},
-  {id:25, name:'Outils', icon:'🔧'},
-  {id:26, name:'Matériaux', icon:'🪵'},
-  {id:27, name:'Plomberie', icon:'🚿'},
-  {id:28, name:'Électricité', icon:'💡'},
-  {id:29, name:'Jardinage', icon:'🌱'},
-  {id:30, name:'Peinture', icon:'🎨'}
+  { id: 1, name: 'Fruits et légumes', icon: '🥬' },
+  { id: 2, name: 'Produits laitiers', icon: '🥛' },
+  { id: 3, name: 'Viandes et poissons', icon: '🥩' },
+  { id: 4, name: 'Pain et boulangerie', icon: '🍞' },
+  { id: 5, name: 'Épicerie sèche', icon: '🥫' },
+  { id: 6, name: 'Boissons', icon: '🥤' },
+  { id: 7, name: 'Surgelés', icon: '🧊' },
+  { id: 8, name: 'Entretien ménager', icon: '🧹' },
+  { id: 10, name: 'Médicaments', icon: '💊' },
+  { id: 11, name: 'Soins personnels', icon: '🧴' },
+  { id: 12, name: 'Bébés', icon: '👶' },
+  { id: 13, name: 'Vitamines', icon: '💉' },
+  { id: 15, name: 'Collations', icon: '🍿' },
+  { id: 16, name: 'Glaces', icon: '🍦' },
+  { id: 17, name: 'Tabac', icon: '🚬' },
+  { id: 20, name: 'Plats principaux', icon: '🍲' },
+  { id: 21, name: 'Entrées', icon: '🥗' },
+  { id: 22, name: 'Desserts', icon: '🍰' },
+  { id: 23, name: 'Restauration rapide', icon: '🍟' },
+  { id: 25, name: 'Outils', icon: '🔧' },
+  { id: 26, name: 'Matériaux', icon: '🪵' },
+  { id: 27, name: 'Plomberie', icon: '🚿' },
+  { id: 28, name: 'Électricité', icon: '💡' },
+  { id: 29, name: 'Jardinage', icon: '🌱' },
+  { id: 30, name: 'Peinture', icon: '🎨' }
 ];
 
 // ==========================================
 // 🛍️ PRODUITS PAR DÉFAUT
 // ==========================================
 products = [
-  {id:1, store_id:1, category_id:2, name:'Lait 2% 2L', desc:'Lait frais du Québec', price:4.99, icon:'🥛', available:true},
-  {id:2, store_id:1, category_id:4, name:'Pain tranché blanc', desc:'Pain frais du jour', price:3.49, icon:'🍞', available:true},
-  {id:3, store_id:1, category_id:2, name:'Douzaine d\'œufs', desc:'Œufs frais gros', price:5.29, icon:'🥚', available:true},
-  {id:4, store_id:1, category_id:2, name:'Fromage cheddar', desc:'Bloc 400g', price:7.99, icon:'🧀', available:true},
-  {id:5, store_id:1, category_id:1, name:'Pommes Gala 3lb', desc:'Pommes du Québec', price:6.49, icon:'🍎', available:true},
-  {id:6, store_id:1, category_id:1, name:'Carottes 2lb', desc:'Carottes fraîches', price:3.29, icon:'🥕', available:true},
-  {id:7, store_id:1, category_id:6, name:'Jus d\'orange 1.5L', desc:'100% pur jus', price:5.99, icon:'🍊', available:true},
-  {id:8, store_id:1, category_id:5, name:'Riz basmati 2kg', desc:'Riz importé', price:8.49, icon:'🍚', available:true},
-  {id:30, store_id:1, category_id:3, name:'Poitrine de poulet 1kg', desc:'Fraîche du jour', price:11.99, icon:'🍗', available:true},
-  {id:31, store_id:1, category_id:1, name:'Bananes (régime)', desc:'Par livre', price:0.79, icon:'🍌', available:true},
-  {id:32, store_id:1, category_id:1, name:'Tomates 2lb', desc:'Tomates de serre', price:4.49, icon:'🍅', available:true},
-  {id:33, store_id:1, category_id:7, name:'Pizza surgelée', desc:'Pepperoni', price:7.99, icon:'🍕', available:true},
-  {id:34, store_id:1, category_id:8, name:'Savon à vaisselle', desc:'Dawn 739ml', price:4.49, icon:'🧼', available:true},
-  {id:35, store_id:1, category_id:5, name:'Pâtes spaghetti 500g', desc:'Pâtes alimentaires', price:2.29, icon:'🍝', available:true},
-  {id:36, store_id:1, category_id:6, name:'Café régulier 300g', desc:'Café moulu', price:9.99, icon:'☕', available:true},
-  {id:9, store_id:2, category_id:10, name:'Acétaminophène 500mg', desc:'24 comprimés', price:8.99, icon:'💊', available:true},
-  {id:10, store_id:2, category_id:11, name:'Désinfectant mains', desc:'500ml', price:4.99, icon:'🧴', available:true},
-  {id:11, store_id:2, category_id:11, name:'Savon corporel', desc:'400ml Dove', price:6.49, icon:'🧼', available:true},
-  {id:12, store_id:3, category_id:6, name:'Coca-Cola 2L', desc:'Boisson gazeuse', price:2.99, icon:'🥤', available:true},
-  {id:13, store_id:3, category_id:15, name:'Chips Lay\'s nature', desc:'235g', price:4.29, icon:'🍟', available:true},
-  {id:14, store_id:5, category_id:23, name:'Hamburger classique', desc:'Bœuf, laitue, tomate', price:8.99, icon:'🍔', available:true},
-  {id:15, store_id:5, category_id:23, name:'Hot-dog', desc:'Classique avec moutarde', price:4.99, icon:'🌭', available:true},
-  {id:16, store_id:5, category_id:23, name:'Poutine', desc:'Frites, sauce, fromage', price:10.99, icon:'🍟', available:true},
-  {id:17, store_id:4, category_id:20, name:'Pizza pepperoni', desc:'Grand format 16 pouces', price:18.99, icon:'🍕', available:true},
-  {id:18, store_id:4, category_id:20, name:'Pâtes carbonara', desc:'Portion généreuse', price:14.99, icon:'🍝', available:true},
-  {id:19, store_id:4, category_id:21, name:'Salade César', desc:'Avec poulet grillé', price:12.99, icon:'🥗', available:true},
-  {id:20, store_id:6, category_id:25, name:'Marteau 16oz', desc:'Manche en bois', price:15.99, icon:'🔨', available:true},
-  {id:21, store_id:6, category_id:25, name:'Tournevis set 6 pcs', desc:'Plat et cruciforme', price:19.99, icon:'🪛', available:true}
+  { id: 1, store_id: 1, category_id: 2, name: 'Lait 2% 2L', desc: 'Lait frais du Québec', price: 4.99, icon: '🥛', available: true },
+  { id: 2, store_id: 1, category_id: 4, name: 'Pain tranché blanc', desc: 'Pain frais du jour', price: 3.49, icon: '🍞', available: true },
+  { id: 3, store_id: 1, category_id: 2, name: 'Douzaine d\'œufs', desc: 'Œufs frais gros', price: 5.29, icon: '🥚', available: true },
+  { id: 4, store_id: 1, category_id: 2, name: 'Fromage cheddar', desc: 'Bloc 400g', price: 7.99, icon: '🧀', available: true },
+  { id: 5, store_id: 1, category_id: 1, name: 'Pommes Gala 3lb', desc: 'Pommes du Québec', price: 6.49, icon: '🍎', available: true },
+  { id: 6, store_id: 1, category_id: 1, name: 'Carottes 2lb', desc: 'Carottes fraîches', price: 3.29, icon: '🥕', available: true },
+  { id: 7, store_id: 1, category_id: 6, name: 'Jus d\'orange 1.5L', desc: '100% pur jus', price: 5.99, icon: '🍊', available: true },
+  { id: 8, store_id: 1, category_id: 5, name: 'Riz basmati 2kg', desc: 'Riz importé', price: 8.49, icon: '🍚', available: true },
+  { id: 30, store_id: 1, category_id: 3, name: 'Poitrine de poulet 1kg', desc: 'Fraîche du jour', price: 11.99, icon: '🍗', available: true },
+  { id: 31, store_id: 1, category_id: 1, name: 'Bananes (régime)', desc: 'Par livre', price: 0.79, icon: '🍌', available: true },
+  { id: 32, store_id: 1, category_id: 1, name: 'Tomates 2lb', desc: 'Tomates de serre', price: 4.49, icon: '🍅', available: true },
+  { id: 33, store_id: 1, category_id: 7, name: 'Pizza surgelée', desc: 'Pepperoni', price: 7.99, icon: '🍕', available: true },
+  { id: 34, store_id: 1, category_id: 8, name: 'Savon à vaisselle', desc: 'Dawn 739ml', price: 4.49, icon: '🧼', available: true },
+  { id: 35, store_id: 1, category_id: 5, name: 'Pâtes spaghetti 500g', desc: 'Pâtes alimentaires', price: 2.29, icon: '🍝', available: true },
+  { id: 36, store_id: 1, category_id: 6, name: 'Café régulier 300g', desc: 'Café moulu', price: 9.99, icon: '☕', available: true },
+  { id: 9, store_id: 2, category_id: 10, name: 'Acétaminophène 500mg', desc: '24 comprimés', price: 8.99, icon: '💊', available: true },
+  { id: 10, store_id: 2, category_id: 11, name: 'Désinfectant mains', desc: '500ml', price: 4.99, icon: '🧴', available: true },
+  { id: 11, store_id: 2, category_id: 11, name: 'Savon corporel', desc: '400ml Dove', price: 6.49, icon: '🧼', available: true },
+  { id: 12, store_id: 3, category_id: 6, name: 'Coca-Cola 2L', desc: 'Boisson gazeuse', price: 2.99, icon: '🥤', available: true },
+  { id: 13, store_id: 3, category_id: 15, name: 'Chips Lay\'s nature', desc: '235g', price: 4.29, icon: '🍟', available: true },
+  { id: 14, store_id: 5, category_id: 23, name: 'Hamburger classique', desc: 'Bœuf, laitue, tomate', price: 8.99, icon: '🍔', available: true },
+  { id: 15, store_id: 5, category_id: 23, name: 'Hot-dog', desc: 'Classique avec moutarde', price: 4.99, icon: '🌭', available: true },
+  { id: 16, store_id: 5, category_id: 23, name: 'Poutine', desc: 'Frites, sauce, fromage', price: 10.99, icon: '🍟', available: true },
+  { id: 17, store_id: 4, category_id: 20, name: 'Pizza pepperoni', desc: 'Grand format 16 pouces', price: 18.99, icon: '🍕', available: true },
+  { id: 18, store_id: 4, category_id: 20, name: 'Pâtes carbonara', desc: 'Portion généreuse', price: 14.99, icon: '🍝', available: true },
+  { id: 19, store_id: 4, category_id: 21, name: 'Salade César', desc: 'Avec poulet grillé', price: 12.99, icon: '🥗', available: true },
+  { id: 20, store_id: 6, category_id: 25, name: 'Marteau 16oz', desc: 'Manche en bois', price: 15.99, icon: '🔨', available: true },
+  { id: 21, store_id: 6, category_id: 25, name: 'Tournevis set 6 pcs', desc: 'Plat et cruciforme', price: 19.99, icon: '🪛', available: true }
 ];
 
 // ==========================================
@@ -129,7 +129,7 @@ async function loadStoresFromDB(forceRefresh = false) {
   }
 
   const now = Date.now();
-  
+
   if (!forceRefresh && window.appData.stores.length > 0 && (now - window.appData.lastUpdate) < window.appData.cacheTTL) {
     return window.appData.stores;
   }
@@ -142,7 +142,7 @@ async function loadStoresFromDB(forceRefresh = false) {
 
     if (error) throw error;
 
-    const filteredStores = (dbStores || []).filter(s => 
+    const filteredStores = (dbStores || []).filter(s =>
       !s.status || s.status === 'active' || s.status === 'approved'
     );
 
@@ -167,7 +167,7 @@ async function loadProductsFromDB(forceRefresh = false) {
   }
 
   const now = Date.now();
-  
+
   if (!forceRefresh && window.appData.products.length > 0 && (now - window.appData.lastUpdate) < window.appData.cacheTTL) {
     return window.appData.products;
   }
@@ -220,17 +220,17 @@ async function loadProductsFromDB(forceRefresh = false) {
   }
 
   const now = Date.now();
-  
-  if (!forceRefresh && 
-      window.appData.products.length > 0 && 
-      (now - window.appData.lastUpdate) < window.appData.cacheTTL) {
+
+  if (!forceRefresh &&
+    window.appData.products.length > 0 &&
+    (now - window.appData.lastUpdate) < window.appData.cacheTTL) {
     console.log("⚡ [DATA] Produits chargés depuis le cache");
     return window.appData.products;
   }
 
   try {
     console.log("🔄 [DATA] Chargement des produits depuis Supabase...");
-    
+
     // ✅ CORRECTION : Ne pas filtrer sur 'available' si la colonne n'existe pas
     // Charger tous les produits, puis filtrer côté client si nécessaire
     const { data: dbProducts, error } = await supabaseClient
@@ -278,7 +278,7 @@ async function loadCategoriesFromDB(forceRefresh = false) {
   }
 
   const now = Date.now();
-  
+
   if (!forceRefresh && window.appData.categories.length > 0 && (now - window.appData.lastUpdate) < window.appData.cacheTTL) {
     return window.appData.categories;
   }
@@ -316,10 +316,10 @@ async function loadOrdersFromDB(userId = null, role = null, forceRefresh = false
   }
 
   const now = Date.now();
-  
-  if (!forceRefresh && 
-      window.appData.orders.length > 0 && 
-      (now - window.appData.lastUpdate) < window.appData.cacheTTL) {
+
+  if (!forceRefresh &&
+    window.appData.orders.length > 0 &&
+    (now - window.appData.lastUpdate) < window.appData.cacheTTL) {
     return window.appData.orders;
   }
 
@@ -329,12 +329,15 @@ async function loadOrdersFromDB(userId = null, role = null, forceRefresh = false
     if (role === 'client' && userId) {
       query = query.eq('client_id', userId);
     } else if (role === 'store' && userId) {
-      const { data: store } = await supabaseClient
-        .from('stores')
-        .select('id')
-        .eq('owner_id', userId)
-        .maybeSingle();
-      
+      const { data: orders, error } = await supabaseClient
+        .from('orders')
+        .select(`
+    *,
+    store:stores!orders_store_id_fkey(id, name, icon, address),
+    billing_store:stores!orders_billing_store_id_fkey(id, name)
+  `)
+        .order('created_at', { ascending: false });
+
       if (store) {
         query = query.eq('store_id', store.id);
       }
@@ -364,7 +367,7 @@ async function loadOrdersFromDB(userId = null, role = null, forceRefresh = false
 // ==========================================
 async function loadAllData(forceRefresh = false) {
   console.log("🔄 [DATA] Chargement complet des données...");
-  
+
   if (!window.appData) {
     window.appData = {
       stores: [], products: [], categories: [],
@@ -372,14 +375,14 @@ async function loadAllData(forceRefresh = false) {
       lastUpdate: 0, cacheTTL: 30000, initialized: false
     };
   }
-  
+
   try {
     await Promise.all([
       loadStoresFromDB(forceRefresh),
       loadProductsFromDB(forceRefresh),
       loadCategoriesFromDB(forceRefresh)
     ]);
-    
+
     console.log("✅ [DATA] Toutes les données chargées avec succès");
     return true;
   } catch (error) {
@@ -399,8 +402,8 @@ function startDataRefresh(interval = 60000) {
     clearInterval(dataRefreshInterval);
   }
 
-  console.log(`⏱️ [DATA] Rafraîchissement automatique toutes les ${interval/1000}s`);
-  
+  console.log(`⏱️ [DATA] Rafraîchissement automatique toutes les ${interval / 1000}s`);
+
   dataRefreshInterval = setInterval(async () => {
     if (document.visibilityState === 'visible') {
       // ✅ Sécurité : vérifier que appData existe avant de rafraîchir
@@ -418,7 +421,7 @@ function startDataRefresh(interval = 60000) {
 // ==========================================
 document.addEventListener('app:ready', async () => {
   console.log("🚀 [DATA] Initialisation des données...");
-  
+
   // ✅ Sécurité : réinitialiser appData si nécessaire
   if (!window.appData) {
     window.appData = {
@@ -432,7 +435,7 @@ document.addEventListener('app:ready', async () => {
       initialized: false
     };
   }
-  
+
   await loadAllData(true);
   startDataRefresh(60000); // Rafraîchir toutes les 60s
 });

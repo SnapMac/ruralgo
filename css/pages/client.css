@@ -663,3 +663,27 @@ button[onclick="openEditProfileModal()"]:active {
   flex: 1;
   justify-content: center;
 }
+
+
+/* 🚚 Carte "Livraison en cours" — bordure latérale UNIQUE = couleur du statut */
+.active-delivery-card {
+  /* Empêche toute bordure/striate latérale héritée du thème */
+  border-left-width: 4px !important;
+  border-left-style: solid !important;
+  /* La couleur est injectée en inline par JS (data-status-color) */
+}
+
+/* Supprime les fausses barres décoratives (souvent la source de l'orange) */
+.active-delivery-card::before,
+.active-delivery-card::after {
+  display: none !important;
+  content: none !important;
+  border: none !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+/* Si l'ancien thème utilisait un gradient latéral, on le coupe */
+.active-delivery-card {
+  background-image: none !important;
+}

@@ -395,10 +395,14 @@ async function loadStoreOrders() {
     }
 
     // 2. Charger les commandes DIRECTEMENT depuis Supabase
-    const { data: orders, error } = await supabaseClient
+    const { data: orders } = await supabaseClient
       .from('orders')
-      .select('*')
-      .eq('store_id', window.currentStoreId)
+      .select(`
+    *,
+    store:stores!orders_store_id_fkey(id, name),
+    billing_store:stores!orders_billing_store_id_fkey(id, name)
+  `)
+      .or(`store_id.eq.${currentStoreId},billing_store_id.eq.${currentStoreId}`)
       .order('created_at', { ascending: false });
 
     if (error) throw error;

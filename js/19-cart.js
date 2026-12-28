@@ -12,12 +12,12 @@
   if (window.__rgCartBooted) return;
   window.__rgCartBooted = true;
 
-  var STORAGE_KEY = 'cart';
+  var STORAGE_KEY = 'ruralgo_cart';
   var MAX_QTY = 99;
   var OWNER = '__ruralgoCartV1';
 
   // ------------------------------------------
-  // Styles注入 (idempotent, autonome)
+  // Styles injectés (idempotent, autonome)
   // ------------------------------------------
   function injectStyles() {
     if (document.getElementById('rg-cart-styles')) return;
@@ -84,7 +84,7 @@
       if (name === 'cart' && typeof cart !== 'undefined' && Array.isArray(cart)) return cart;
       if (name === 'products' && typeof products !== 'undefined' && Array.isArray(products)) return products;
       if (name === 'stores' && typeof stores !== 'undefined' && Array.isArray(stores)) return stores;
-    } catch (e) {}
+    } catch (e) { }
     return null;
   }
 
@@ -97,8 +97,8 @@
     return [];
   }
 
-  function stores() { return listOf('stores'); }
-  function products() { return listOf('products'); }
+  function storesList() { return listOf('stores'); }
+  function productsList() { return listOf('products'); }
 
   function sameId(a, b) {
     return a !== null && a !== undefined && b !== null && b !== undefined && String(a) === String(b);
@@ -107,7 +107,7 @@
   function findProduct(ref) {
     if (ref && typeof ref === 'object') return ref;
     if (ref === null || ref === undefined || ref === '') return null;
-    var all = products();
+    var all = productsList();
     for (var i = 0; i < all.length; i++) {
       var p = all[i];
       if (!p) continue;
@@ -119,7 +119,7 @@
   function findStore(ref) {
     if (ref && typeof ref === 'object' && ref.id !== undefined) return ref;
     if (ref === null || ref === undefined || ref === '') return null;
-    var all = stores();
+    var all = storesList();
     for (var i = 0; i < all.length; i++) if (all[i] && sameId(all[i].id, ref)) return all[i];
     return null;
   }
@@ -166,7 +166,7 @@
     if (g !== null) return g;
     var dom = storeIdFromDom();
     if (dom !== null) return dom;
-    var all = stores();
+    var all = storesList();
     if (all.length === 1 && all[0]) return all[0].id;
     return null;
   }
@@ -232,14 +232,15 @@
   }
 
   function writeCart(items) {
+    var newCart = items.slice();
     var target = lexical('cart');
     if (target) {
       target.length = 0;
-      for (var i = 0; i < items.length; i++) target.push(items[i]);
+      for (var i = 0; i < newCart.length; i++) target.push(newCart[i]);
     }
-    window.cart = target || items.slice();
-    if (window.appData) window.appData.cart = window.cart;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (e) {}
+    window.cart = newCart;
+    if (window.appData) window.appData.cart = newCart;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(newCart)); } catch (e) { }
     return window.cart;
   }
 
@@ -369,15 +370,11 @@
     var nodes = document.querySelectorAll(sel);
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = v;
   }
-  // ==========================================
-  // 🛒 MISE À JOUR DE TOUS LES BADGES DU PANIER
-  // ==========================================
+
   function updateAllCartCounts() {
     var items = currentItems();
     var n = count(items);
-
     var ids = ['header-cart-count', 'cart-count', 'quick-cart-count', 'inline-cart-count', 'store-public-cart-count'];
-
     for (var i = 0; i < ids.length; i++) {
       var el = document.getElementById(ids[i]);
       if (el) {
@@ -387,11 +384,31 @@
     }
   }
 
+  // ✅ UNIFIED syncDom — handles empty state + badges + totals
   function syncDom(items) {
     var n = count(items), sum = subtotal(items);
     setText('#store-public-cart-count', String(n));
     setText('#cart-count, .cart-count, #cart-badge, .cart-badge', String(n));
     setText('#cart-total, .cart-total, #sticky-cart-total', money(sum));
+
+    var cartItemsContainer = document.getElementById('cart-items');
+    var summarySection = document.getElementById('cart-summary-section');
+    var checkoutSection = document.getElementById('checkout-confirmation-section');
+
+    if (n === 0) {
+      if (cartItemsContainer) {
+        cartItemsContainer.innerHTML =
+          '<div style="text-align:center;padding:3rem 1rem;color:#64748b;">' +
+          '<div style="font-size:3rem;margin-bottom:1rem;">🛒</div>' +
+          '<h3 style="margin:0 0 .5rem 0;color:#0a1929;">Votre panier est vide</h3>' +
+          '<p>Ajoutez des articles pour commencer votre commande.</p>' +
+          '</div>';
+      }
+      if (summarySection) summarySection.style.display = 'none';
+      if (checkoutSection) checkoutSection.style.display = 'none';
+    } else {
+      if (summarySection) summarySection.style.display = 'block';
+    }
 
     var footer = document.getElementById('store-public-footer');
     if (footer) footer.style.display = n > 0 ? '' : 'none';
@@ -410,20 +427,195 @@
 
   function syncUi(items) {
     var legacy = window.__rgLegacyUpdateCartUI;
-    if (typeof legacy === 'function') { try { legacy(); } catch (e) {} }
+    if (typeof legacy === 'function') { try { legacy(); } catch (e) { } }
     var helpers = ['updateCartCount', 'updateCartBadge', 'renderCart', 'updateStickyCartBar', 'renderCartSummary'];
     for (var i = 0; i < helpers.length; i++) {
       var fn = window[helpers[i]];
-      if (typeof fn === 'function' && !fn[OWNER]) { try { fn(); } catch (e) {} }
+      if (typeof fn === 'function' && !fn[OWNER]) { try { fn(); } catch (e) { } }
     }
     syncDom(items);
     try {
       document.dispatchEvent(new CustomEvent('cart:updated', {
         detail: { items: items, count: count(items), subtotal: subtotal(items) }
       }));
-    } catch (e) {}
+    } catch (e) { }
     if (typeof updateCartSummary === 'function') updateCartSummary();
+    if (typeof window.updateCart === 'function') { try { window.updateCart(); } catch (e) { } }
+    // ✅ Safe call — initCartSummary is exposed below after definition
+    if (typeof window.initCartSummary === 'function') { try { window.initCartSummary(); } catch (e) { } }
   }
+
+  // ------------------------------------------
+  // 📍 CALCUL DE LA DISTANCE (Mapbox Directions)
+  // ------------------------------------------
+  window.currentDeliveryDistance = window.currentDeliveryDistance || 0;
+
+  async function computeDeliveryDistance(storeId) {
+    var store = (window.appData && window.appData.stores ? window.appData.stores : []).find(function (s) { return String(s.id) === String(storeId); });
+    var client = window.currentUser || {};
+    var sLat = store ? store.lat : null;
+    var sLng = store ? store.lng : null;
+    var cLat = client.lat || client.client_lat || null;
+    var cLng = client.lng || client.client_lng || null;
+
+    if (!sLat || !sLng || !cLat || !cLng) {
+      window.currentDeliveryDistance = 0;
+      return 0;
+    }
+
+    var haversine = function () {
+      var R = 6371, toR = Math.PI / 180;
+      var dLat = (cLat - sLat) * toR, dLng = (cLng - sLng) * toR;
+      var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(sLat * toR) * Math.cos(cLat * toR) *
+              Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    if (typeof MAPBOX_TOKEN === 'undefined' || !MAPBOX_TOKEN) {
+      window.currentDeliveryDistance = Math.round(haversine() * 10) / 10;
+      return window.currentDeliveryDistance;
+    }
+
+    try {
+      var url = 'https://api.mapbox.com/directions/v5/mapbox/driving/' + sLng + ',' + sLat + ';' + cLng + ',' + cLat + '?geometries=geojson&access_token=' + MAPBOX_TOKEN;
+      var res = await fetch(url);
+      if (!res.ok) throw new Error('Mapbox directions ' + res.status);
+      var data = await res.json();
+      var meters = (data && data.routes && data.routes[0] && data.routes[0].distance) || 0;
+      window.currentDeliveryDistance = Math.round((meters / 1000) * 10) / 10;
+    } catch (e) {
+      console.warn('⚠️ [CART] Mapbox indisponible, distance haversine utilisée', e);
+      window.currentDeliveryDistance = Math.round(haversine() * 10) / 10;
+    }
+    return window.currentDeliveryDistance;
+  }
+
+  // ------------------------------------------
+  // 🧮 RECALCUL DYNAMIQUE DU PANIER + CARTE FACTURATION
+  // ------------------------------------------
+  async function recalculateCartTotal() {
+    var items = currentItems();
+    if (items.length === 0) return;
+
+    // ✅ Ensure profile prefs are loaded
+    if (window.currentUser && window.currentUser.id &&
+        (typeof window.currentUser.is_senior === 'undefined' || typeof window.currentUser.is_first_nation === 'undefined')) {
+      try {
+        var resp = await supabaseClient.from('profiles')
+          .select('is_senior, is_first_nation').eq('id', window.currentUser.id).maybeSingle();
+        if (resp && resp.data) {
+          window.currentUser.is_senior = !!resp.data.is_senior;
+          window.currentUser.is_first_nation = !!resp.data.is_first_nation;
+        }
+      } catch (e) { /* silent */ }
+    }
+
+    var is_senior = (window.currentUser && window.currentUser.is_senior) || false;
+    var is_first_nation = (window.currentUser && window.currentUser.is_first_nation) || false;
+
+    var settings = await (typeof window.fetchAppSettings === 'function' ? window.fetchAppSettings() : Promise.resolve({}));
+    var subtotalVal = items.reduce(function (sum, item) { return sum + (parseFloat(item.price || 0) * parseInt(item.qty || 1)); }, 0);
+    var distance = parseFloat(window.currentDeliveryDistance || 0);
+
+    var baseFee = Number(settings.delivery_base_fee) || 7.00;
+    var perKm = Number(settings.delivery_per_km_fee) || 1.00;
+    var maxDist = Number(settings.max_delivery_distance) || 80;
+    var seniorRate = Number(settings.senior_discount_rate) || 0.35;
+    var gstRate = Number(settings.gst_rate) || 0.05;
+    var qstRate = Number(settings.qst_rate) || 0.09975;
+    var tooFar = distance > maxDist;
+
+    var kmFee = perKm * distance;
+    var delivery_fee = baseFee + kmFee;
+    var seniorSaving = is_senior ? delivery_fee * seniorRate : 0;
+    if (is_senior) delivery_fee = delivery_fee * (1 - seniorRate);
+
+    var gst_amount = 0, qst_amount = 0;
+    if (!is_first_nation) {
+      gst_amount = subtotalVal * gstRate;
+      qst_amount = (subtotalVal + gst_amount) * qstRate;
+    }
+
+    var total = subtotalVal + delivery_fee + gst_amount + qst_amount;
+    var fmt = function (n) { return (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' $'; };
+    var setTextLocal = function (id, val) { var el = document.getElementById(id); if (el) el.textContent = val; };
+
+    setTextLocal('cart-subtotal', fmt(subtotalVal));
+    setTextLocal('cart-distance', distance > 0 ? '~ ' + distance.toFixed(1) + ' km' : '— km');
+    setTextLocal('cart-delivery-fee', fmt(delivery_fee));
+    setTextLocal('cart-taxes', fmt(gst_amount + qst_amount));
+    setTextLocal('cart-total', fmt(total));
+    setTextLocal('checkout-confirm-total', fmt(total));
+
+    // 🧾 Fee breakdown
+    var bd = document.getElementById('cart-fee-breakdown');
+    if (bd) {
+      var rows = '<div style="display:flex;justify-content:space-between;"><span>Frais de base (forfait)</span><span>' + fmt(baseFee) + '</span></div>';
+      rows += '<div style="display:flex;justify-content:space-between;"><span>Distance (' + distance.toFixed(1) + ' km × ' + fmt(perKm) + ')</span><span>' + fmt(kmFee) + '</span></div>';
+      if (is_senior) rows += '<div style="display:flex;justify-content:space-between;color:#1e40af;"><span>Rabais aîné 65+ (-' + Math.round(seniorRate * 100) + '%)</span><span>− ' + fmt(seniorSaving) + '</span></div>';
+      bd.innerHTML = rows;
+    }
+
+    // ✅ Address display — shows client's actual address, clickable to edit
+    var addrEl = document.getElementById('cart-delivery-address');
+    if (addrEl && window.currentUser) {
+      var addr = window.currentUser.address || '';
+      if (addr) {
+        addrEl.textContent = addr;
+        addrEl.style.cursor = 'pointer';
+        addrEl.title = 'Cliquez pour modifier l\'adresse';
+        addrEl.onclick = function () {
+          if (typeof window.openEditProfileModal === 'function') window.openEditProfileModal();
+        };
+      } else {
+        addrEl.textContent = '⚠️ Adresse non définie — cliquez pour ajouter';
+        addrEl.style.cursor = 'pointer';
+        addrEl.style.color = '#ef4444';
+        addrEl.onclick = function () {
+          if (typeof window.openEditProfileModal === 'function') window.openEditProfileModal();
+        };
+      }
+    }
+
+    var currentBalance = parseFloat((window.currentUser && window.currentUser.wallet_balance) || 0);
+    setTextLocal('checkout-confirm-remaining', fmt(Math.max(0, currentBalance - total)));
+
+    // ✅ Billing options card
+    var statusContainer = document.getElementById('cart-billing-status');
+    if (statusContainer) {
+      var badges = '';
+      if (is_senior) badges += '<span style="background:#dbeafe;color:#1e40af;padding:4px 10px;border-radius:12px;font-size:0.8rem;font-weight:600;margin-right:6px;">👵 65+ actif</span>';
+      if (is_first_nation) badges += '<span style="background:#fef3c7;color:#92400e;padding:4px 10px;border-radius:12px;font-size:0.8rem;font-weight:600;">🪶 Exonération taxes</span>';
+      if (tooFar) badges += '<span style="background:#fee2e2;color:#991b1b;padding:4px 10px;border-radius:12px;font-size:0.8rem;font-weight:600;display:inline-block;margin-top:6px;">⚠️ Adresse hors zone (max ' + maxDist + ' km)</span>';
+      statusContainer.innerHTML = badges || '<span style="color:#64748b;font-size:0.85rem;">Aucune option de facturation spéciale</span>';
+    }
+
+    var warningEl = document.getElementById('cart-balance-warning');
+    if (warningEl) warningEl.style.display = currentBalance < total ? 'block' : 'none';
+
+    var blocked = currentBalance < total || tooFar;
+    var btnConfirm = document.getElementById('btn-final-confirm');
+    if (btnConfirm) { btnConfirm.disabled = blocked; btnConfirm.style.opacity = blocked ? '0.5' : '1'; btnConfirm.style.cursor = blocked ? 'not-allowed' : 'pointer'; }
+    var btnGo = document.getElementById('btn-go-to-checkout');
+    if (btnGo) { btnGo.disabled = tooFar; btnGo.style.opacity = tooFar ? '0.5' : '1'; }
+  }
+
+  // ------------------------------------------
+  // 🔁 INITIALISATION DE LA SECTION PANIER
+  // ------------------------------------------
+  async function initCartSummary() {
+    var items = currentItems();
+    if (items.length === 0) return;
+    var storeId = items[0] && items[0].store_id ? items[0].store_id : null;
+    await computeDeliveryDistance(storeId);
+    await recalculateCartTotal();
+  }
+
+  // Expose globally so 06-client.js and others can call them
+  window.recalculateCartTotal = recalculateCartTotal;
+  window.initCartSummary = initCartSummary;
+  window.computeDeliveryDistance = computeDeliveryDistance;
 
   // ------------------------------------------
   // API
@@ -444,14 +636,14 @@
       var storeId = resolveStoreId(args.storeRef, product);
 
       if (storeId === null || storeId === undefined || storeId === '') {
-        notify('Commerce non identifié', 'Ouvrez un commerce avant d’ajouter au panier.', 'error');
+        notify('Commerce non identifié', 'Ouvrez un commerce avant d\'ajouter au panier.', 'error');
         return { ok: false, error: 'store_not_found' };
       }
 
       var items = currentItems();
       for (var i = 0; i < items.length; i++) {
         if (items[i].store_id && !sameId(items[i].store_id, storeId)) {
-          if (!window.confirm('Votre panier contient des articles d’un autre commerce.\n\nVider le panier et commencer une nouvelle commande ?')) {
+          if (!window.confirm('Votre panier contient des articles d\'un autre commerce.\n\nVider le panier et commencer une nouvelle commande ?')) {
             return { ok: false, error: 'other_store' };
           }
           items = [];
@@ -536,7 +728,7 @@
   }
   function updateCartUI() { syncUi(currentItems()); }
 
-  function mark(fn) { try { fn[OWNER] = true; } catch (e) {} return fn; }
+  function mark(fn) { try { fn[OWNER] = true; } catch (e) { } return fn; }
 
   function install() {
     injectStyles();

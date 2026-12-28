@@ -384,7 +384,7 @@ function renderClientOrderTrackingCard(order) {
   const distance = calculateRemainingDistance(order);
   const progress = meta.progress;
 
-  const storeName = order.store_name || 'Commerce';
+  const storeName = order.store?.name || order.store_name || 'Commerce';
   const clientCity = extractCityFromAddress(order.client_address) || 'Chez vous';
   const route = `${storeName} → ${clientCity}`;
 
