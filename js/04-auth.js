@@ -171,9 +171,6 @@ function correctPassword(pass) {
 // ==========================================
 // 🏪 INSCRIPTION COMMERCE
 // ==========================================
-// ==========================================
-// 🏪 INSCRIPTION COMMERCE (AVEC GPS)
-// ==========================================
 async function registerStore(event) {
   event.preventDefault();
 
