@@ -384,9 +384,6 @@ async function registerDriver(e) {
 // ==========================================
 // 🔑 CONNEXION
 // ==========================================
-// ==========================================
-// 🔑 CONNEXION (VERSION CORRIGÉE & COMPLÈTE)
-// ==========================================
 async function loginUser(event) {
   event.preventDefault();
 
