@@ -40,7 +40,6 @@ async function showClientDashboard() {
 // 🏪 NAVIGATION : LISTE DES COMMERCES
 // ==========================================
 async function showClientStores() {
-  // 🛡️ Bouclier page de remerciement
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.has('session_id') || urlParams.get('payment_success') === 'true') {
     console.log("🛡️ [BLOQUÉ] showClientStores annulé");
@@ -102,7 +101,7 @@ async function renderStoresGrid(containerId) {
         : { isOpen: true, color: '#10b981', badge: '🟢 Ouvert' };
 
       return `
-        <div class="store-card" onclick="openStoreDetail('${store.id}')"
+        <div class="store-card" data-store-id="${store.id}"
              style="cursor:pointer; transition:transform 0.2s, box-shadow 0.2s; background:white; border-radius:12px; padding:1.5rem; border:1px solid #e5e7eb;"
              onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 12px 24px rgba(0,0,0,0.1)'"
              onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
@@ -132,6 +131,14 @@ async function renderStoresGrid(containerId) {
           </div>
         </div>`;
     }).join('') + '</div>';
+
+    // ✅ Attach listeners safely
+    container.querySelectorAll('.store-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const storeId = card.getAttribute('data-store-id');
+        openStoreDetail(storeId);
+      });
+    });
 
   } catch (error) {
     console.error("❌ [CLIENT] Erreur affichage commerces:", error);
@@ -190,12 +197,12 @@ async function openStoreDetail(store_id) {
 
   if (storeCats.length > 0) {
     html += `<div class="categories-bar" style="display:flex; gap:0.5rem; overflow-x:auto; padding-bottom:0.5rem; margin-bottom:1rem;">
-      <button class="cat-btn active" onclick="filterClientProducts('${store.id}','all',this, window.currentStoreProducts)" style="padding:8px 16px; background:#0a1929; color:white; border:none; border-radius:20px; cursor:pointer;">
+      <button class="cat-btn active" data-store-id="${store.id}" data-category="all" style="padding:8px 16px; background:#0a1929; color:white; border:none; border-radius:20px; cursor:pointer;">
         🏷️ Tout (${validProducts.length})
       </button>`;
     storeCats.forEach(c => {
       const catCount = validProducts.filter(p => String(p.category_id) === String(c.id)).length;
-      html += `<button class="cat-btn" onclick="filterClientProducts('${store.id}','${c.id}',this, window.currentStoreProducts)" style="padding:8px 16px; background:#f3f4f6; color:#374151; border:none; border-radius:20px; cursor:pointer;">
+      html += `<button class="cat-btn" data-store-id="${store.id}" data-category="${c.id}" style="padding:8px 16px; background:#f3f4f6; color:#374151; border:none; border-radius:20px; cursor:pointer;">
         ${c.icon || '📂'} ${c.name} (${catCount})
       </button>`;
     });
@@ -205,7 +212,7 @@ async function openStoreDetail(store_id) {
   html += `<div class="products-grid" id="products-grid-detail" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:1rem;"></div>`;
 
   html += `<div style="margin-top:2rem; text-align:center; padding-bottom: 2rem;">
-    <button onclick="scrollToCart()" style="background:linear-gradient(135deg, #f5a623 0%, #d48a1b 100%); color:#0a1929; border:none; padding:1rem 2rem; border-radius:10px; font-size:1.1rem; font-weight:700; cursor:pointer;">
+    <button id="btn-view-cart" style="background:linear-gradient(135deg, #f5a623 0%, #d48a1b 100%); color:#0a1929; border:none; padding:1rem 2rem; border-radius:10px; font-size:1.1rem; font-weight:700; cursor:pointer;">
       🛒 Voir mon panier et Commander
     </button>
   </div>`;
@@ -214,6 +221,18 @@ async function openStoreDetail(store_id) {
   window.currentStoreProducts = validProducts;
   renderClientProductsGrid(store.id, 'all', validProducts);
   if (typeof updateInlineCartCount === 'function') updateInlineCartCount();
+
+  // ✅ Attach category filter listeners
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const storeId = btn.getAttribute('data-store-id');
+      const category = btn.getAttribute('data-category');
+      filterClientProducts(storeId, category, btn, window.currentStoreProducts);
+    });
+  });
+
+  // ✅ Attach view cart button
+  document.getElementById('btn-view-cart')?.addEventListener('click', scrollToCart);
 }
 
 // ==========================================
@@ -330,10 +349,11 @@ function renderCartItems(container) {
         <div style="font-size:3rem; margin-bottom:1rem;">🛒</div>
         <h3 style="margin:0 0 0.5rem 0; color:#0a1929;">Votre panier est vide</h3>
         <p>Ajoutez des produits pour commencer.</p>
-        <button class="btn btn-primary" onclick="showClientStores()" style="margin-top:1rem;">🛍️ Voir les commerces</button>
+        <button id="btn-empty-stores" class="btn btn-primary" style="margin-top:1rem;">🛍️ Voir les commerces</button>
       </div>`;
     const summary = document.getElementById('cart-summary-section');
     if (summary) summary.style.display = 'none';
+    document.getElementById('btn-empty-stores')?.addEventListener('click', showClientStores);
     return;
   }
   const summary = document.getElementById('cart-summary-section');
@@ -448,8 +468,9 @@ async function renderClientOrders() {
           <div style="font-size:3rem; margin-bottom:1rem;">📦</div>
           <h3>Aucune commande</h3>
           <p>Vous n'avez pas encore passé de commande.</p>
-          <button class="btn btn-primary" onclick="showClientStores()" style="margin-top:1rem;">🛍️ Commencer mes achats</button>
+          <button id="btn-empty-orders-stores" class="btn btn-primary" style="margin-top:1rem;">🛍️ Commencer mes achats</button>
         </div>`;
+      document.getElementById('btn-empty-orders-stores')?.addEventListener('click', showClientStores);
       return;
     }
 
@@ -515,12 +536,21 @@ function attachOrderCardListeners() {
 // 📋 DÉTAIL COMMANDE
 // ==========================================
 async function showClientOrderDetail(orderId) {
-  if (!orderId) { showToast("❌ ID de commande manquant"); return; }
+  console.log("📋 [CLIENT] Ouverture détail commande:", orderId);
+  if (!orderId) {
+    showToast("❌ ID de commande manquant");
+    return;
+  }
 
   document.querySelectorAll('.view').forEach(v => { v.style.display = 'none'; v.classList.remove('active'); });
   const clientView = document.getElementById('view-client');
   if (clientView) { clientView.style.display = 'block'; clientView.classList.add('active'); }
-  clientView.querySelectorAll('section[id]').forEach(s => s.style.display = 'none');
+
+  ['client-dashboard-section', 'stores-section', 'store-detail-section', 'cart-section', 
+   'client-orders-section', 'client-profile-section'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
 
   const detailSection = document.getElementById('client-order-detail-section');
   if (detailSection) detailSection.style.display = 'block';
@@ -534,19 +564,31 @@ async function renderClientOrderDetail(orderId) {
   const subtitle = document.getElementById('client-order-detail-subtitle');
   if (!container) return;
 
-  container.innerHTML = '<div style="text-align:center; padding:2rem;">⏳ Chargement...</div>';
+  container.innerHTML = '<div style="text-align:center; padding:3rem; color:#6b7280;"><div style="font-size:2rem; margin-bottom:1rem;">⏳</div><h3>Chargement des détails...</h3></div>';
 
   try {
-    const { data: order } = await supabaseClient
+    const { data: order, error } = await supabaseClient
       .from('orders')
-      .select(`*, store:stores!orders_store_id_fkey(name), billing_store:stores!orders_billing_store_id_fkey(name)`)
+      .select(`
+        *,
+        store:stores!orders_store_id_fkey(name),
+        billing_store:stores!orders_billing_store_id_fkey(name)
+      `)
       .eq('id', orderId)
       .maybeSingle();
 
-    if (!order) {
-      container.innerHTML = `<div style="text-align:center; padding:2rem;"><h3>Commande introuvable</h3>
-        <button class="btn btn-outline" onclick="showClientDashboard()" style="margin-top:1rem;">🏠 Tableau de bord</button>
-        <button class="btn btn-primary" onclick="showClientOrders()" style="margin-top:1rem;">← Retour aux commandes</button></div>`;
+    if (error || !order) {
+      container.innerHTML = `
+        <div style="text-align:center; padding:3rem;">
+          <div style="font-size:3rem; margin-bottom:1rem;">❌</div>
+          <h3 style="color:#0a1929;">Commande introuvable</h3>
+          <p style="color:#6b7280; margin-bottom:1.5rem;">Cette commande n'existe pas ou vous n'y avez pas accès.</p>
+          <button id="btn-fallback-dashboard" class="btn btn-outline" style="padding:10px 20px; margin:0 0.5rem;">🏠 Tableau de bord</button>
+          <button id="btn-fallback-orders" class="btn btn-primary" style="padding:10px 20px; margin:0 0.5rem;">← Retour aux commandes</button>
+        </div>`;
+      
+      document.getElementById('btn-fallback-dashboard')?.addEventListener('click', showClientDashboard);
+      document.getElementById('btn-fallback-orders')?.addEventListener('click', showClientOrders);
       return;
     }
 
@@ -554,71 +596,177 @@ async function renderClientOrderDetail(orderId) {
 
     const statusMeta = getClientOrderStatusMeta(order.status);
     const date = new Date(order.created_at).toLocaleString('fr-CA', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    
     const items = order.items || [];
     const itemsHTML = items.map(item => `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:1rem; border-bottom:1px solid #e5e7eb;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:1rem; border-bottom:1px solid #f3f4f6;">
         <div style="display:flex; align-items:center; gap:1rem; flex:1;">
-          <div style="width:48px; height:48px; background:#f3f4f6; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1.5rem;">${item.icon || '📦'}</div>
+          <div style="width:48px; height:48px; background:#f9fafb; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1.5rem;">${item.icon || '📦'}</div>
           <div>
-            <strong style="color:#0a1929;">${item.name || 'Produit'}</strong>
-            ${item.remarque ? `<div style="font-size:0.85rem; color:#6b7280; margin-top:0.25rem;">💬 ${item.remarque}</div>` : ''}
+            <strong style="color:#0a1929; display:block;">${item.name || 'Produit'}</strong>
+            ${item.remarque ? `<span style="font-size:0.85rem; color:#6b7280; font-style:italic;">💬 ${item.remarque}</span>` : ''}
           </div>
         </div>
-        <div style="text-align:right;">
-          <div style="font-weight:600;">${item.qty || 1} × ${(item.price || 0).toFixed(2)} $</div>
-          <div style="font-weight:700; color:#f5a623; margin-top:0.25rem;">${((item.price || 0) * (item.qty || 1)).toFixed(2)} $</div>
+        <div style="text-align:right; min-width:100px;">
+          <div style="font-weight:600; color:#0a1929;">${item.qty || 1} × ${(item.price || 0).toFixed(2)} $</div>
+          <div style="font-weight:700; color:#f5a623; font-size:1.05rem;">${((item.price || 0) * (item.qty || 1)).toFixed(2)} $</div>
         </div>
       </div>`).join('');
 
     const history = order.status_history || [];
     const historyHTML = history.map(h => `
-      <div style="display:flex; gap:1rem; padding:0.75rem 0; border-bottom:1px solid #e5e7eb;">
+      <div style="display:flex; gap:1rem; padding:0.75rem 0; border-bottom:1px solid #f3f4f6;">
         <div style="width:32px; height:32px; background:#f3f4f6; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">${getStatusIcon(h.status)}</div>
         <div style="flex:1;">
           <div style="font-weight:600; color:#0a1929;">${getStatusLabel(h.status)}</div>
-          <div style="font-size:0.85rem; color:#6b7280; margin-top:0.25rem;">${new Date(h.time).toLocaleString('fr-CA')}${h.note ? `<br><em>${h.note}</em>` : ''}</div>
+          <div style="font-size:0.85rem; color:#6b7280; margin-top:0.25rem;">${new Date(h.time).toLocaleString('fr-CA')}${h.note ? `<br><em style="color:#9ca3af;">${h.note}</em>` : ''}</div>
         </div>
       </div>`).join('');
 
-    const addressHTML = order.client_address ? `<div style="background:#f9fafb; padding:1rem; border-radius:8px; margin-bottom:1rem;"><div style="font-weight:600; margin-bottom:0.5rem;">📍 Adresse de livraison</div><div style="color:#4b5563;">${order.client_address}</div></div>` : '';
-    const driverHTML = order.driver_name ? `<div style="background:#eff6ff; padding:1rem; border-radius:8px; margin-bottom:1rem; border-left:4px solid #3b82f6;"><div style="font-weight:600; margin-bottom:0.5rem;">🚗 Livreur assigné</div><div>${order.driver_name}</div>${order.driver_phone ? `<div style="font-size:0.85rem; color:#6b7280; margin-top:0.5rem;">📞 ${order.driver_phone}</div>` : ''}</div>` : '';
+    const addressHTML = order.client_address ? `
+      <div style="background:#f9fafb; padding:1rem; border-radius:8px; margin-bottom:1rem; border-left:4px solid #f5a623;">
+        <div style="font-size:0.75rem; color:#6b7280; text-transform:uppercase; font-weight:700; margin-bottom:0.25rem;">📍 Adresse de livraison</div>
+        <div style="color:#0a1929; font-weight:500;">${order.client_address}</div>
+      </div>` : '';
+      
+    const driverHTML = order.driver_name ? `
+      <div style="background:#eff6ff; padding:1rem; border-radius:8px; margin-bottom:1rem; border-left:4px solid #3b82f6;">
+        <div style="font-size:0.75rem; color:#6b7280; text-transform:uppercase; font-weight:700; margin-bottom:0.25rem;">🚗 Livreur assigné</div>
+        <div style="color:#0a1929; font-weight:600;">${order.driver_name}</div>
+        ${order.driver_phone ? `<div style="font-size:0.85rem; color:#3b82f6; margin-top:0.25rem;">📞 ${order.driver_phone}</div>` : ''}
+      </div>` : '';
+
+    const subtotal = parseFloat(order.subtotal || 0);
+    const deliveryFee = parseFloat(order.delivery_fee || 0);
+    const baseFee = parseFloat(order.delivery_base_fee || 0);
+    const distFee = Math.max(0, deliveryFee - baseFee);
+    const gst = parseFloat(order.gst_amount || 0);
+    const qst = parseFloat(order.qst_amount || 0);
+    const tip = parseFloat(order.tip || 0);
+    const total = parseFloat(order.total || 0);
+    
+    let seniorDiscountHTML = '';
+    if (order.is_senior) {
+      const originalDelivery = baseFee + distFee;
+      const discount = originalDelivery - deliveryFee;
+      if (discount > 0) {
+        seniorDiscountHTML = `
+          <div style="display:flex; justify-content:space-between; padding:0.4rem 0; color:#1e40af; font-size:0.9rem;">
+            <span style="padding-left:1rem;">👵 Rabais aîné (65+)</span>
+            <span style="font-weight:600;">- ${discount.toFixed(2)} $</span>
+          </div>`;
+      }
+    }
 
     container.innerHTML = `
-      <div style="background:white; border-radius:12px; padding:1.5rem; box-shadow:0 2px 8px rgba(0,0,0,0.05); border:1px solid #e5e7eb;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; padding-bottom:1rem; border-bottom:2px solid #e5e7eb;">
+      <div style="background:white; border-radius:12px; padding:1.5rem; box-shadow:0 4px 6px -1px rgba(0,0,0,0.1); border:1px solid #e5e7eb; max-width:800px; margin:0 auto;">
+        
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; padding-bottom:1rem; border-bottom:2px solid #f3f4f6; flex-wrap:wrap; gap:1rem;">
           <div>
-            <h2 style="margin:0 0 0.5rem 0; color:#0a1929; font-size:1.5rem;">Commande ${order.order_number || order.id.slice(0, 8).toUpperCase()}</h2>
+            <h2 style="margin:0 0 0.5rem 0; color:#0a1929; font-size:1.5rem; font-weight:800;">
+              Commande ${order.order_number || order.id.slice(0, 8).toUpperCase()}
+            </h2>
             <div style="font-size:0.9rem; color:#6b7280;">📅 ${date}</div>
+            ${order.store_name ? `<div style="font-size:0.9rem; color:#6b7280; margin-top:0.25rem;">🏪 ${order.store_name}</div>` : ''}
           </div>
-          <span style="background:${statusMeta.color}; color:white; padding:0.5rem 1rem; border-radius:20px; font-weight:700; font-size:0.9rem;">${statusMeta.label}</span>
+          <span style="background:${statusMeta.color}; color:white; padding:0.5rem 1rem; border-radius:999px; font-weight:700; font-size:0.85rem; white-space:nowrap;">
+            ${statusMeta.label}
+          </span>
         </div>
+
         ${addressHTML}
         ${driverHTML}
-        <h3 style="margin:1.5rem 0 1rem 0; color:#0a1929; font-size:1.1rem;">🛒 Articles commandés</h3>
-        <div style="border:1px solid #e5e7eb; border-radius:8px; overflow:hidden;">${itemsHTML}</div>
-        <div style="margin-top:1.5rem; padding-top:1rem; border-top:2px solid #e5e7eb;">
-          <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;"><span style="color:#6b7280;">Sous-total</span><span style="font-weight:600;">${(order.subtotal || 0).toFixed(2)} $</span></div>
-          <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;"><span style="color:#6b7280;">Livraison</span><span style="font-weight:600;">${(order.delivery_fee || 0).toFixed(2)} $</span></div>
-          <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;"><span style="color:#6b7280;">Taxes</span><span style="font-weight:600;">${(order.tax || 0).toFixed(2)} $</span></div>
-          ${order.tip > 0 ? `<div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;"><span style="color:#6b7280;">Pourboire</span><span style="font-weight:600;">${(order.tip || 0).toFixed(2)} $</span></div>` : ''}
-          <div style="display:flex; justify-content:space-between; margin-top:1rem; padding-top:1rem; border-top:2px solid #e5e7eb;"><span style="font-size:1.1rem; font-weight:700; color:#0a1929;">Total</span><span style="font-size:1.25rem; font-weight:700; color:#f5a623;">${(order.total || 0).toFixed(2)} $</span></div>
+
+        <h3 style="margin:1.5rem 0 1rem 0; color:#0a1929; font-size:1.1rem; font-weight:700;">🛒 Articles commandés</h3>
+        <div style="border:1px solid #e5e7eb; border-radius:8px; overflow:hidden; background:white;">
+          ${itemsHTML || '<div style="padding:1rem; color:#6b7280; text-align:center;">Aucun article</div>'}
         </div>
-        <h3 style="margin:1.5rem 0 1rem 0; color:#0a1929; font-size:1.1rem;">📜 Historique</h3>
-        <div style="border:1px solid #e5e7eb; border-radius:8px; padding:1rem;">${historyHTML || '<div style="color:#6b7280; text-align:center; padding:1rem;">Aucun historique</div>'}</div>
-        <!-- ✅ ACTIONS : retour dashboard + retour commandes + annulation -->
-        <div style="margin-top:1.5rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
-          ${['pending', 'confirmed', 'searching_driver'].includes(order.status) ? `<button class="btn btn-danger" onclick="cancelClientOrder('${order.id}')" style="padding:10px 20px; background:#ef4444; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:600;">❌ Annuler</button>` : ''}
-          <button class="btn btn-outline" onclick="showClientDashboard()" style="padding:10px 20px; background:#f1f5f9; color:#475569; border:1px solid #d1d5db; border-radius:8px; cursor:pointer; font-weight:600;">🏠 Tableau de bord</button>
-          <button class="btn btn-outline" onclick="showClientOrders()" style="padding:10px 20px; background:#f1f5f9; color:#475569; border:1px solid #d1d5db; border-radius:8px; cursor:pointer; font-weight:600;">← Retour aux commandes</button>
+
+        <h3 style="margin:1.5rem 0 1rem 0; color:#0a1929; font-size:1.1rem; font-weight:700;">💰 Facturation détaillée</h3>
+        <div style="background:#f9fafb; border-radius:8px; padding:1.25rem; border:1px solid #e5e7eb;">
+          <div style="display:flex; justify-content:space-between; padding:0.4rem 0; font-size:0.95rem;">
+            <span style="color:#4b5563;">Sous-total articles</span>
+            <span style="font-weight:600; color:#0a1929;">${subtotal.toFixed(2)} $</span>
+          </div>
+          
+          <div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px dashed #d1d5db;">
+            <div style="display:flex; justify-content:space-between; padding:0.4rem 0; font-size:0.9rem; color:#4b5563;">
+              <span>Frais de livraison</span>
+              <span style="font-weight:600;">${deliveryFee.toFixed(2)} $</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:0.2rem 0 0.2rem 1rem; font-size:0.8rem; color:#9ca3af;">
+              <span>• Frais de base (forfait)</span>
+              <span>${baseFee.toFixed(2)} $</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:0.2rem 0 0.2rem 1rem; font-size:0.8rem; color:#9ca3af;">
+              <span>• Distance (${order.delivery_distance_km || 0} km)</span>
+              <span>${distFee.toFixed(2)} $</span>
+            </div>
+            ${seniorDiscountHTML}
+          </div>
+
+          <div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px dashed #d1d5db;">
+            <div style="display:flex; justify-content:space-between; padding:0.4rem 0; font-size:0.9rem; color:#4b5563;">
+              <span>Taxes</span>
+              <span style="font-weight:600;">${(gst + qst).toFixed(2)} $</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:0.2rem 0 0.2rem 1rem; font-size:0.8rem; color:#9ca3af;">
+              <span>• TPS (GST)</span>
+              <span>${gst.toFixed(2)} $</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:0.2rem 0 0.2rem 1rem; font-size:0.8rem; color:#9ca3af;">
+              <span>• TVQ (QST)</span>
+              <span>${qst.toFixed(2)} $</span>
+            </div>
+          </div>
+
+          ${tip > 0 ? `
+          <div style="display:flex; justify-content:space-between; padding:0.4rem 0; font-size:0.9rem; color:#4b5563;">
+            <span>Pourboire</span>
+            <span style="font-weight:600;">${tip.toFixed(2)} $</span>
+          </div>` : ''}
+
+          <div style="display:flex; justify-content:space-between; margin-top:1rem; padding-top:1rem; border-top:2px solid #d1d5db; font-size:1.25rem; font-weight:800; color:#0a1929;">
+            <span>TOTAL PAYÉ</span>
+            <span style="color:#f5a623;">${total.toFixed(2)} $</span>
+          </div>
         </div>
+
+        <h3 style="margin:1.5rem 0 1rem 0; color:#0a1929; font-size:1.1rem; font-weight:700;">📜 Historique des statuts</h3>
+        <div style="border:1px solid #e5e7eb; border-radius:8px; padding:1rem; background:white;">
+          ${historyHTML || '<div style="color:#6b7280; text-align:center; padding:1rem;">Aucun historique disponible</div>'}
+        </div>
+
+        <div style="margin-top:1.5rem; display:flex; gap:0.75rem; flex-wrap:wrap; justify-content:flex-end;">
+          ${['pending', 'confirmed', 'searching_driver'].includes(order.status) ? 
+            `<button id="btn-cancel-order" data-order-id="${order.id}" class="btn" style="padding:10px 20px; background:#ef4444; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:600; font-size:0.95rem;">❌ Annuler la commande</button>` : ''}
+          <button id="btn-back-orders" class="btn" style="padding:10px 20px; background:white; color:#4b5563; border:1px solid #d1d5db; border-radius:8px; cursor:pointer; font-weight:600; font-size:0.95rem;">← Retour aux commandes</button>
+          <button id="btn-back-dashboard" class="btn" style="padding:10px 20px; background:#0a1929; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:600; font-size:0.95rem;">🏠 Tableau de bord</button>
+        </div>
+
       </div>`;
+
+    const btnCancel = document.getElementById('btn-cancel-order');
+    if (btnCancel) {
+      btnCancel.addEventListener('click', () => cancelClientOrder(btnCancel.getAttribute('data-order-id')));
+    }
+    
+    document.getElementById('btn-back-orders')?.addEventListener('click', showClientOrders);
+    document.getElementById('btn-back-dashboard')?.addEventListener('click', showClientDashboard);
+
   } catch (error) {
-    console.error("❌ [CLIENT] Erreur renderClientOrderDetail:", error);
-    container.innerHTML = `<div style="text-align:center; padding:2rem; color:#ef4444;">❌ Erreur : ${error.message}
-      <div style="margin-top:1rem; display:flex; gap:0.5rem; justify-content:center;">
-        <button class="btn btn-outline" onclick="showClientDashboard()">🏠 Tableau de bord</button>
-        <button class="btn btn-primary" onclick="showClientOrders()">← Retour aux commandes</button>
-      </div></div>`;
+    console.error("❌ [CLIENT] Erreur critique renderClientOrderDetail:", error);
+    container.innerHTML = `
+      <div style="text-align:center; padding:3rem; color:#ef4444;">
+        <div style="font-size:3rem; margin-bottom:1rem;">⚠️</div>
+        <h3 style="color:#0a1929;">Erreur de chargement</h3>
+        <p style="color:#6b7280; margin-bottom:1.5rem; font-family:monospace; font-size:0.85rem;">${error.message}</p>
+        <button id="btn-error-dashboard" class="btn btn-outline" style="padding:10px 20px; margin:0 0.5rem;">🏠 Tableau de bord</button>
+        <button id="btn-error-orders" class="btn btn-primary" style="padding:10px 20px; margin:0 0.5rem;">← Retour aux commandes</button>
+      </div>`;
+    
+    document.getElementById('btn-error-dashboard')?.addEventListener('click', showClientDashboard);
+    document.getElementById('btn-error-orders')?.addEventListener('click', showClientOrders);
   }
 }
 
@@ -648,7 +796,6 @@ function updateCartSummary() {
     return;
   }
 
-  // Use dynamic settings if available, fallback to defaults
   const settings = (window._appSettingsCache || {});
   const baseFee = Number(settings.delivery_base_fee) || 7.00;
   const perKm = Number(settings.delivery_per_km_fee) || 1.00;
@@ -824,31 +971,60 @@ async function confirmAndPay() {
     return;
   }
 
-  const btnConfirm = document.getElementById('btn-final-confirm');
-  if (btnConfirm) {
-    btnConfirm.disabled = true;
-    btnConfirm.textContent = '⏳ Traitement...';
-  }
-
-  console.log("🚀 [PANIER] Envoi des données à createOrder:", window.pendingOrderData);
-
-  const { order, error } = await window.createOrder(window.pendingOrderData);
-
-  if (error) {
-    console.error("❌ [PANIER] Erreur détaillée :", JSON.stringify(error, null, 2));
-    const msg = error.message || (error.error && error.error.message) || "Erreur inconnue";
-    showToast("❌ " + msg);
-    if (btnConfirm) {
-      btnConfirm.disabled = false;
-      btnConfirm.textContent = '✅ Confirmer et Payer';
-    }
+  if (typeof window.createOrder !== 'function') {
+    console.error("❌ [PANIER] window.createOrder n'est pas défini. 18-orders.js a-t-il chargé ?");
+    showToast("❌ Module de commande indisponible. Rechargez la page.");
     return;
   }
 
-  showToast(`✅ Commande ${order.order_number} payée avec succès !`);
-  window.pendingOrderData = null;
+  const uid = (window.currentUser && window.currentUser.id) || null;
+  if (!uid) {
+    try {
+      const { data: sess } = await supabaseClient.auth.getUser();
+      if (sess?.user?.id) {
+        window.currentUser = { ...(window.currentUser || {}), id: sess.user.id };
+        localStorage.setItem('currentUser', JSON.stringify(window.currentUser));
+      }
+    } catch (e) {}
+  }
+  if (!window.currentUser?.id) {
+    showToast("❌ Session expirée, reconnectez-vous.");
+    return;
+  }
 
-  if (typeof showClientOrders === 'function') showClientOrders();
+  const btnConfirm = document.getElementById('btn-final-confirm');
+  if (btnConfirm) { btnConfirm.disabled = true; btnConfirm.textContent = '⏳ Traitement...'; }
+
+  try {
+    console.log("🚀 [PANIER] Envoi des données à createOrder:", window.pendingOrderData);
+
+    const result = await window.createOrder(window.pendingOrderData);
+
+    if (!result || typeof result !== 'object') {
+      throw new Error("createOrder a retourné undefined (voir console)");
+    }
+
+    const { order, error } = result;
+
+    if (error || !order) {
+      const msg = (error && (error.message || (error.error && error.error.message))) || "Erreur inconnue";
+      console.error("❌ [PANIER] Erreur détaillée :", error);
+      showToast("❌ " + msg);
+      if (btnConfirm) { btnConfirm.disabled = false; btnConfirm.textContent = '✅ Confirmer et Payer'; }
+      return;
+    }
+
+    showToast(`✅ Commande ${order.order_number} payée avec succès !`);
+    window.pendingOrderData = null;
+
+    if (typeof showClientOrders === 'function') showClientOrders();
+    else if (typeof showClientDashboard === 'function') showClientDashboard();
+
+  } catch (err) {
+    console.error("❌ [PANIER] Exception confirmAndPay:", err);
+    showToast("❌ " + (err.message || "Erreur inattendue"));
+    if (btnConfirm) { btnConfirm.disabled = false; btnConfirm.textContent = '✅ Confirmer et Payer'; }
+  }
 }
 
 // ==========================================
@@ -901,9 +1077,8 @@ async function performSearch(query) {
   if (results.length === 0) {
     suggestionsDiv.innerHTML = '<div style="text-align:center; color:#999; padding:1rem;">Aucun résultat</div>';
   } else {
-    suggestionsDiv.innerHTML = results.map(r => `
-      <div style="padding:0.8rem; cursor:pointer; border-bottom:1px solid #eee; display:flex; align-items:center; gap:1rem;"
-           onclick="handleSearchClick('${r.type}', '${r.id}', '${r.store_id || ''}')">
+    suggestionsDiv.innerHTML = results.map((r, idx) => `
+      <div class="search-result-item" data-type="${r.type}" data-id="${r.id}" data-store-id="${r.store_id || ''}" style="padding:0.8rem; cursor:pointer; border-bottom:1px solid #eee; display:flex; align-items:center; gap:1rem;">
         <div style="font-size:1.5rem;">${r.icon}</div>
         <div style="flex:1;">
           <div style="font-weight:bold; color:#0a1929;">${r.title}</div>
@@ -911,6 +1086,16 @@ async function performSearch(query) {
         </div>
       </div>
     `).join('');
+
+    // ✅ Attach listeners safely
+    suggestionsDiv.querySelectorAll('.search-result-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const type = item.getAttribute('data-type');
+        const id = item.getAttribute('data-id');
+        const store_id = item.getAttribute('data-store-id');
+        handleSearchClick(type, id, store_id);
+      });
+    });
   }
   suggestionsDiv.style.display = 'block';
 }
@@ -955,7 +1140,7 @@ function renderLandingStores() {
       : '<span style="position:absolute; top:10px; right:10px; background:#0a1929; color:white; font-size:0.7rem; padding:4px 10px; border-radius:20px; font-weight:bold; box-shadow:0 2px 8px rgba(10,25,41,0.3);">🚀 CROISSANCE</span>';
 
     return `
-      <div onclick="openStoreFromLanding('${s.id}')"
+      <div class="landing-store-card" data-store-id="${s.id}"
         style="background:white; border-radius:12px; padding:1.5rem; border:1px solid #e5e7eb; cursor:pointer; text-align:center; transition: all 0.3s ease; box-shadow: 0 2px 8px rgba(0,0,0,0.05); position:relative; overflow:hidden;"
         onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 10px 20px rgba(0,0,0,0.1)'; this.style.borderColor='#f5a623'"
         onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(0,0,0,0.05)'; this.style.borderColor='#e5e7eb'">
@@ -971,6 +1156,14 @@ function renderLandingStores() {
       </div>
     `;
   }).join('');
+
+  // ✅ Attach listeners safely
+  g.querySelectorAll('.landing-store-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const storeId = card.getAttribute('data-store-id');
+      openStoreFromLanding(storeId);
+    });
+  });
 
   console.log(`✅ [LANDING] ${activeStores.length} commerces partenaires affichés`);
 }
@@ -1036,49 +1229,76 @@ function renderClientActiveDelivery(orders) {
   const section = document.getElementById('client-active-delivery-container');
   if (!container) return;
 
-  const active = orders.find(o => ACTIVE_STATUSES.includes(o.status));
-  if (!active) { if (section) section.style.display = 'none'; return; }
+  const active = (orders || []).filter(o => ACTIVE_STATUSES.includes(o.status));
+
+  // Header dynamique + compteur
+  const titleEl = document.querySelector('#client-active-delivery-container .section-title');
+  if (titleEl) {
+    titleEl.textContent = active.length > 0
+      ? `🚚 Livraisons en cours (${active.length})`
+      : '🚚 Livraisons en cours';
+  }
+
+  if (active.length === 0) {
+    if (section) section.style.display = 'none';
+    container.innerHTML = '';
+    return;
+  }
   if (section) section.style.display = 'block';
 
-  const progress = computeDeliveryProgress(active.status);
-  const eta = computeDeliveryETA(active);
-  const route = `${active.store_name || 'Commerce'} → ${shortenAddress(active.client_address)}`;
-  const statusLabel = getDeliveryStatusLabel(active.status);
-  const distance = active.delivery_distance_km ? `${active.delivery_distance_km} km` : '—';
+  container.innerHTML = active.map(buildActiveCard).join('');
 
-  // ✅ Couleur unique = couleur du statut (plus de bleu codé en dur)
-  const statusMeta = getClientOrderStatusMeta(active.status);
+  // Délégation : clic carte + bouton Détails (aucun inline onclick)
+  container.querySelectorAll('.active-delivery-card').forEach(card => {
+    if (card.__bound) return; card.__bound = true;
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.btn-detail-view')) return;
+      showClientOrderDetail(card.getAttribute('data-order-id'));
+    });
+  });
+  container.querySelectorAll('.btn-detail-view').forEach(btn => {
+    if (btn.__bound) return; btn.__bound = true;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showClientOrderDetail(btn.getAttribute('data-order-id'));
+    });
+  });
+}
+
+function buildActiveCard(order) {
+  const progress = computeDeliveryProgress(order.status);
+  const eta = computeDeliveryETA(order);
+  const statusMeta = getClientOrderStatusMeta(order.status);
   const statusColor = statusMeta.color || '#3b82f6';
+  const statusLabel = getDeliveryStatusLabel(order.status);
+  const distance = order.delivery_distance_km ? `${order.delivery_distance_km} km` : '—';
+  const storeName = order.store_name || 'Livraison autonome';
+  // ✅ Adresse COMPLÈTE (plus de shortenAddress)
+  const fullAddress = order.client_address || 'Adresse non spécifiée';
+  const safeId = String(order.id).replace(/"/g, '&quot;');
+  const safeStore = (storeName || '').replace(/</g, '&lt;');
+  const safeAddr = (fullAddress || '').replace(/</g, '&lt;');
 
-  container.innerHTML = `
-    <div class="active-delivery-card status-${active.status}"
-         data-order-id="${active.id}"
-         data-status-color="${statusColor}"
-         onclick="showClientOrderDetail('${active.id}')"
-         style="
-           background:white;
-           padding:1.5rem;
-           border-radius:12px;
-           box-shadow:0 2px 8px rgba(0,0,0,0.05);
-           cursor:pointer;
-           border-left:4px solid ${statusColor};   /* seule bordure latérale */
-           border-top:1px solid #e5e7eb;
-           border-right:1px solid #e5e7eb;
-           border-bottom:1px solid #e5e7eb;
-         ">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-        <div>
-          <h4 style="margin:0; color:#0a1929;">📦 Livraison en cours</h4>
-          <p style="margin:0.3rem 0; color:#6b7280; font-size:0.9rem;">${route}</p>
+  return `
+    <div class="active-delivery-card" data-order-id="${safeId}"
+         style="background:white; padding:1.25rem; border-radius:12px; margin-bottom:0.85rem;
+                border-left:4px solid ${statusColor}; box-shadow:0 2px 8px rgba(0,0,0,0.05); cursor:pointer;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem; gap:1rem;">
+        <div style="flex:1; min-width:0;">
+          <h4 style="margin:0 0 0.35rem 0; color:#0a1929; font-size:1rem;">📦 ${safeStore}</h4>
+          <p style="margin:0; color:#6b7280; font-size:0.9rem; line-height:1.4; word-break:break-word;">
+            📍 ${safeAddr}
+          </p>
         </div>
-        <div style="font-weight:700; color:${statusColor};">${eta}</div>
+        <div style="font-weight:700; color:${statusColor}; white-space:nowrap;">${eta}</div>
       </div>
-      <div style="background:#e5e7eb; border-radius:8px; height:8px; overflow:hidden; margin-bottom:1rem;">
+      <div style="background:#e5e7eb; border-radius:8px; height:8px; overflow:hidden; margin-bottom:0.75rem;">
         <div style="background:${statusColor}; height:100%; width:${progress}%; transition:width 0.5s;"></div>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-size:0.9rem; color:#6b7280;">${statusLabel} • ${distance}</span>
-        <button class="btn btn-sm btn-outline" onclick="event.stopPropagation(); showClientOrderDetail('${active.id}')" style="padding:6px 12px; border-radius:6px; font-size:0.85rem;">👁️ Détails</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+        <span style="font-size:0.85rem; color:#6b7280;">${statusLabel} • ${distance}</span>
+        <button class="btn-detail-view" data-order-id="${safeId}"
+                style="padding:6px 12px; background:#f1f5f9; border:1px solid #d1d5db; border-radius:6px; cursor:pointer; font-size:0.85rem; white-space:nowrap;">👁️ Détails</button>
       </div>
     </div>`;
 }
@@ -1142,12 +1362,13 @@ function renderClientRecentProducts(orders) {
 
   const top = recent.slice(0, 8);
   if (top.length === 0) {
-    container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:2rem; color:#6b7280;"><div style="font-size:2rem; margin-bottom:0.5rem;">🛒</div><h3>Aucun produit commandé</h3><p>Vos produits récemment commandés apparaîtront ici.</p><button class="btn btn-primary" onclick="showClientStores()" style="margin-top:1rem;">🏪 Explorer les commerces</button></div>`;
+    container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:2rem; color:#6b7280;"><div style="font-size:2rem; margin-bottom:0.5rem;">🛒</div><h3>Aucun produit commandé</h3><p>Vos produits récemment commandés apparaîtront ici.</p><button id="btn-recent-stores" class="btn btn-primary" style="margin-top:1rem;">🏪 Explorer les commerces</button></div>`;
+    document.getElementById('btn-recent-stores')?.addEventListener('click', showClientStores);
     return;
   }
 
   container.innerHTML = top.map(item => `
-    <div class="recent-product-card" onclick="reorderProduct('${item.id}','${item.store_id}')" style="background:white; border-radius:10px; padding:1rem; border:1px solid #e5e7eb; cursor:pointer; transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+    <div class="recent-product-card" data-product-id="${item.id}" data-store-id="${item.store_id}" style="background:white; border-radius:10px; padding:1rem; border:1px solid #e5e7eb; cursor:pointer; transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
       <div style="font-size:2rem; margin-bottom:0.5rem;">${item.icon || '📦'}</div>
       <h4 style="margin:0 0 0.3rem 0; color:#0a1929; font-size:0.95rem;">${item.name || 'Produit'}</h4>
       <p style="margin:0; color:#6b7280; font-size:0.8rem;">Commandé récemment</p>
@@ -1156,6 +1377,15 @@ function renderClientRecentProducts(orders) {
         <span style="font-size:0.8rem; color:#3b82f6; font-weight:600;">🔄 Commander</span>
       </div>
     </div>`).join('');
+
+  // ✅ Attach listeners safely
+  container.querySelectorAll('.recent-product-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const productId = card.getAttribute('data-product-id');
+      const storeId = card.getAttribute('data-store-id');
+      reorderProduct(productId, storeId);
+    });
+  });
 }
 
 async function reorderProduct(productId, storeId) {
@@ -1193,12 +1423,32 @@ function renderFeaturedStores() {
     return;
   }
 
+  // ✅ Helper : retire les emojis d'une chaîne (conserve le texte)
+  const stripEmoji = (str) => String(str || '')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
+    .trim();
+
   container.innerHTML = '<div class="content-grid">' + stores.map(s => {
     const count = products.filter(p => String(p.store_id) === String(s.id) && p.available !== false).length;
+
+    const status = typeof getStoreStatus === 'function'
+      ? getStoreStatus(s)
+      : { isOpen: true, color: '#10b981', badge: 'Ouvert' };
+
+    // ✅ Badge sans emoji (ex: "Ouvert" au lieu de "🟢 Ouvert")
+    const badgeText = stripEmoji(status.badge) || (status.isOpen ? 'Ouvert' : 'Fermé');
+
     return `
-      <div onclick="openStoreDetail('${s.id}')" style="background:white; border-radius:12px; padding:1.5rem; border:1px solid #e5e7eb; cursor:pointer; text-align:center; transition:all 0.3s ease; box-shadow:0 2px 8px rgba(0,0,0,0.05);"
+      <div onclick="openStoreDetail('${s.id}')" 
+           style="background:white; border-radius:12px; padding:1.5rem; border:1px solid #e5e7eb; cursor:pointer; text-align:center; transition:all 0.3s ease; box-shadow:0 2px 8px rgba(0,0,0,0.05); position:relative; overflow:hidden;"
            onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 10px 20px rgba(0,0,0,0.1)'; this.style.borderColor='#f5a623'"
            onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(0,0,0,0.05)'; this.style.borderColor='#e5e7eb'">
+        
+        <!-- ✅ Badge Statut (sans emoji) -->
+        <span style="position:absolute; top:12px; right:12px; background:${status.color}; color:white; padding:4px 10px; border-radius:20px; font-size:0.75rem; font-weight:bold; box-shadow:0 2px 4px rgba(0,0,0,0.1); z-index:2;">
+          ${badgeText}
+        </span>
+
         <div style="font-size:3rem; margin-bottom:1rem;">${s.icon || '🏪'}</div>
         <h3 style="margin:0 0 0.5rem 0; color:#0a1929; font-size:1.1rem; font-weight:700;">${s.name}</h3>
         <p style="margin:0 0 0.5rem 0; color:#f5a623; font-size:0.85rem; font-weight:600;">${s.type || 'Commerce'}</p>
@@ -1216,7 +1466,7 @@ function getClientOrderStatusMeta(status) {
   const statuses = {
     'pending':          { label: '⏳ En attente',        color: '#f59e0b' },
     'confirmed':        { label: '✅ Confirmée',         color: '#3b82f6' },
-    'searching_driver': { label: '🔍 Recherche livreur', color: '#8b5cf6' }, // aligné avec admin
+    'searching_driver': { label: '🔍 Recherche livreur', color: '#8b5cf6' },
     'driver_assigned':  { label: '🚗 Livreur assigné',   color: '#8b5cf6' },
     'driver_to_store':  { label: '🛣️ Vers commerce',     color: '#8b5cf6' },
     'at_store':         { label: '🏪 Au commerce',       color: '#8b5cf6' },

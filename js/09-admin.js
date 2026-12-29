@@ -1637,9 +1637,7 @@ window.loadDispatchQueueAdmin = async function() {
 window.openAddDriverToQueueModal = async function(orderId) {
   // Fetch all drivers (not just available ones, since admin is manually adding)
   const { data: drivers } = await supabaseClient
-    .from('profiles')
-    .select('id, name, is_online, driver_state, current_lat, current_lng')
-    .eq('role', 'driver');
+    .from('admin_profiles_view').select('*')
   
   // Fetch existing queue to exclude drivers already in it
   const { data: existingQueue } = await supabaseClient
@@ -1778,9 +1776,7 @@ window.loadDriverStatusAdmin = async function() {
 
   try {
     const { data: drivers, error } = await supabaseClient
-      .from('profiles')
-      .select('id, name, email, is_online, driver_state, current_order_id, current_lat, current_lng, is_available_for_dispatch')
-      .eq('role', 'driver')
+      .from('admin_profiles_view').select('*')
       .order('is_online', { ascending: false });
 
     if (error) throw error;
@@ -2001,7 +1997,7 @@ window.loadAdminPayroll = async function() {
       { data: allEarnings },
       { data: allPayouts }
     ] = await Promise.all([
-      supabaseClient.from('profiles').select('id, name, email').eq('role', 'driver'),
+      supabaseClient.from('admin_profiles_view').select('*'),
       supabaseClient.from('earnings_settings').select('*').eq('is_active', true),
       supabaseClient.from('driver_earnings').select('driver_id, total_earning, status, created_at'),
       supabaseClient.from('payouts').select('*').order('payout_date', { ascending: false }).limit(50)

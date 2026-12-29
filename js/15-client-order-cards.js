@@ -1,670 +1,527 @@
 // ==========================================
-// 📦 FICHIER 15 : COMMANDES CLIENT UNIFIÉES
+// 📦 FICHIER 15 : COMMANDES CLIENT — SEARCH / FILTER / GROUP / PAGINATE
 // ==========================================
-// Rôle : remplacer le rendu des commandes client
-// par des cartes visuelles alignées avec le commerce.
+// Remplace le rendu des commandes client par une version enrichie :
+//   - Recherche (numéro, commerce, adresse, articles)
+//   - Filtres (statut, commerce, période)
+//   - Regroupement (aucun / par statut / par commerce / par mois)
+//   - Pagination (10 par page)
 // ==========================================
 
 (function () {
+  'use strict';
+
+  // ==========================================
+  // ⚙️ STATE (état de la page commandes)
+  // ==========================================
+  const state = {
+    allOrders: [],          // toutes les commandes chargées (client-side)
+    filtered: [],           // après recherche + filtres
+    grouped: {},            // après regroupement
+    page: 1,
+    pageSize: 10,
+    search: '',
+    statusFilter: 'all',
+    storeFilter: 'all',
+    dateFilter: 'all',      // all | week | month | year
+    groupBy: 'none'         // none | status | store | month
+  };
+
+  // ==========================================
+  // 🎨 STATUTS (alignés avec 06-client.js)
+  // ==========================================
   function getClientOrderStatusMeta(status) {
-    if (status === "confirmed" || status === "in_progress") {
-      return {
-        key: "active",
-        label: "🚚 En cours",
-        color: "#3b82f6"
-      };
-    }
-
-    if (status === "delivered" || status === "completed") {
-      return {
-        key: "completed",
-        label: "✅ Livrée",
-        color: "#10b981"
-      };
-    }
-
-    if (status === "cancelled") {
-      return {
-        key: "cancelled",
-        label: "❌ Annulée",
-        color: "#ef4444"
-      };
-    }
-
-    return {
-      key: "pending",
-      label: "⏳ En attente",
-      color: "#f59e0b"
+    const map = {
+      'pending':          { key: 'pending',   label: '⏳ En attente',        color: '#f59e0b' },
+      'confirmed':        { key: 'active',    label: '✅ Confirmée',         color: '#3b82f6' },
+      'searching_driver': { key: 'active',    label: '🔍 Recherche livreur', color: '#8b5cf6' },
+      'driver_assigned':  { key: 'active',    label: '🚗 Livreur assigné',   color: '#8b5cf6' },
+      'driver_to_store':  { key: 'active',    label: '🛣️ Vers commerce',     color: '#8b5cf6' },
+      'at_store':         { key: 'active',    label: '🏪 Au commerce',       color: '#8b5cf6' },
+      'picked_up':        { key: 'active',    label: '📦 Récupérée',         color: '#6366f1' },
+      'driver_to_client': { key: 'active',    label: '🚗 En route',          color: '#10b981' },
+      'delivered':        { key: 'completed', label: '✅ Livrée',            color: '#10b981' },
+      'completed':        { key: 'completed', label: '✅ Terminée',          color: '#10b981' },
+      'cancelled':        { key: 'cancelled', label: '❌ Annulée',           color: '#ef4444' }
     };
+    return map[status] || { key: 'pending', label: '⏳ En attente', color: '#f59e0b' };
   }
 
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function formatMonth(dateStr) {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('fr-CA', { year: 'numeric', month: 'long' });
+  }
+
+  function monthKey(dateStr) {
+    const d = new Date(dateStr);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function isInDateRange(dateStr, range) {
+    const d = new Date(dateStr);
+    const now = new Date();
+    if (range === 'all') return true;
+    if (range === 'week') {
+      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      return d >= weekAgo;
+    }
+    if (range === 'month') {
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    }
+    if (range === 'year') {
+      return d.getFullYear() === now.getFullYear();
+    }
+    return true;
+  }
+
+  // ==========================================
+  // 🔍 FILTRAGE + RECHERCHE
+  // ==========================================
+  function applyFilters() {
+    const q = state.search.toLowerCase().trim();
+    state.filtered = state.allOrders.filter(o => {
+      // Filtre statut
+      if (state.statusFilter !== 'all' && o.status !== state.statusFilter) return false;
+      // Filtre commerce
+      if (state.storeFilter !== 'all' && String(o.store_id) !== state.storeFilter) return false;
+      // Filtre période
+      if (!isInDateRange(o.createdAt, state.dateFilter)) return false;
+      // Recherche textuelle
+      if (q) {
+        const hay = [
+          o.orderNumber || '',
+          o.storeName || '',
+          o.clientAddress || '',
+          (o.items || []).map(i => i.name || '').join(' ')
+        ].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    state.page = 1; // reset page on filter change
+  }
+
+  // ==========================================
+  // 🗂️ REGROUPEMENT
+  // ==========================================
+  function applyGrouping() {
+    state.grouped = {};
+    if (state.groupBy === 'none') {
+      state.grouped['__all__'] = state.filtered;
+      return;
+    }
+    state.filtered.forEach(o => {
+      let key = '';
+      if (state.groupBy === 'status') {
+        key = getClientOrderStatusMeta(o.status).label;
+      } else if (state.groupBy === 'store') {
+        key = o.storeName || 'Commerce inconnu';
+      } else if (state.groupBy === 'month') {
+        key = formatMonth(o.createdAt);
+      }
+      if (!state.grouped[key]) state.grouped[key] = [];
+      state.grouped[key].push(o);
+    });
+  }
+
+  // ==========================================
+  // 🃏 RENDU D'UNE CARTE COMMANDE (safe, data-*)
+  // ==========================================
   function renderClientOrderCard(order) {
     const status = getClientOrderStatusMeta(order.status);
+    const orderId = String(order.id);
+    const canCancel = ['pending', 'confirmed', 'searching_driver'].includes(order.status);
 
-    let remarquesHTML = "";
-
+    let remarquesHTML = '';
     if (Array.isArray(order.items)) {
       order.items.forEach((item) => {
-        if (item.remarque && item.remarque.trim() !== "") {
+        if (item.remarque && String(item.remarque).trim() !== '') {
           remarquesHTML += `
-            <div style="background:#fef3c7; padding:0.6rem 0.8rem; border-radius:6px; margin-top:0.5rem; border-left:4px solid #f59e0b; font-size:0.9rem;">
-              <strong>💬 ${item.name || "Produit"} :</strong>
-              <span style="color:#92400e;">${item.remarque}</span>
-            </div>
-          `;
+            <div style="background:#fef3c7; padding:0.6rem 0.8rem; border-radius:6px; margin-top:0.5rem; border-left:4px solid #f5a623; font-size:0.9rem;">
+              <strong>💬 ${escapeHtml(item.name || 'Produit')} :</strong>
+              <span style="color:#92400e;">${escapeHtml(item.remarque)}</span>
+            </div>`;
         }
       });
     }
 
     let actionsHTML = `
-      <button class="btn-sm btn-gray" onclick="showClientOrderDetail(${order.id})">
-        🔎 Détails
-      </button>
-    `;
-
-    if (order.status === "pending" || order.status === "confirmed") {
+      <button class="btn-sm btn-gray order-action" data-action="view-detail" data-order-id="${escapeHtml(orderId)}">🔎 Détails</button>`;
+    if (canCancel) {
       actionsHTML += `
-        <button class="btn-sm btn-red" onclick="cancelOrder(${order.id})">
-          ❌ Annuler
-        </button>
-      `;
+      <button class="btn-sm btn-red order-action" data-action="cancel-order" data-order-id="${escapeHtml(orderId)}">❌ Annuler</button>`;
     }
 
-    const itemsHTML = (order.items || [])
-      .map((item) => {
-        const qty = parseInt(item.qty || 1);
-        const price = parseFloat(item.price || 0);
-        const lineTotal = qty * price;
+    const itemsHTML = (order.items || []).map((item) => {
+      const qty = parseInt(item.qty || 1, 10);
+      const price = parseFloat(item.price || 0);
+      const lineTotal = qty * price;
+      return `<li>${qty} × ${escapeHtml(item.name || 'Produit')} <span style="color:#10b981; font-weight:bold;">(${lineTotal.toFixed(2)} $)</span></li>`;
+    }).join('');
 
-        return `
-          <li>
-            ${qty} × ${item.name}
-            <span style="color:#10b981; font-weight:bold;">
-              (${lineTotal.toFixed(2)} $)
-            </span>
-          </li>
-        `;
-      })
-      .join("");
+    const orderLabel = escapeHtml(order.orderNumber || orderId.slice(0, 8).toUpperCase());
+    const dateLabel = escapeHtml(new Date(order.createdAt).toLocaleString('fr-CA'));
+    const storeLabel = escapeHtml(order.storeName || 'Commerce');
+    const addrLabel = escapeHtml(order.clientAddress || 'Adresse non spécifiée');
 
     return `
-      <div
-        class="order-card"
-        data-status="${status.key}"
-        style="
-          background:white;
-          padding:1.25rem;
-          border-radius:10px;
-          border:1px solid #e5e7eb;
-          border-left:5px solid ${status.color};
-          box-shadow:0 2px 4px rgba(0,0,0,0.05);
-        "
-      >
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+      <div class="order-card" data-status="${status.key}" data-order-id="${escapeHtml(orderId)}"
+           style="background:white; padding:1.25rem; border-radius:10px; border:1px solid #e5e7eb; border-left:5px solid ${status.color}; box-shadow:0 2px 4px rgba(0,0,0,0.05); margin-bottom:1rem;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem; flex-wrap:wrap; gap:0.5rem;">
           <div>
-            <strong style="font-size:1.1rem; color:#0a1929;">
-              Commande #${order.orderNumber || order.id}
-            </strong>
-            <span style="display:block; font-size:0.8rem; color:#6b7280; margin-top:2px;">
-              ${new Date(order.createdAt).toLocaleString("fr-CA")}
-            </span>
+            <strong style="font-size:1.1rem; color:#0a1929;">Commande #${orderLabel}</strong>
+            <span style="display:block; font-size:0.8rem; color:#6b7280; margin-top:2px;">${dateLabel}</span>
           </div>
-
-          <span style="background:${status.color}; color:white; padding:4px 12px; border-radius:20px; font-size:0.8rem; font-weight:bold;">
-            ${status.label}
-          </span>
+          <span style="background:${status.color}; color:white; padding:4px 12px; border-radius:20px; font-size:0.8rem; font-weight:bold;">${status.label}</span>
         </div>
-
         <div style="font-size:0.9rem; color:#4b5563; margin-bottom:0.75rem; padding:0.75rem; background:#f9fafb; border-radius:6px;">
-          <strong style="color:#0a1929;">🏪 Commerce :</strong> ${order.storeName || "Commerce"}<br>
-          <strong style="color:#0a1929;">📍 Livraison :</strong> ${order.clientAddress || "Adresse non spécifiée"}<br>
-          <strong style="color:#0a1929;">🚗 Frais de livraison :</strong> ${(order.deliveryFee || 0).toFixed(2)} $
+          <strong style="color:#0a1929;">🏪 Commerce :</strong> ${storeLabel}<br>
+          <strong style="color:#0a1929;">📍 Livraison :</strong> ${addrLabel}<br>
+          <strong style="color:#0a1929;">🚗 Frais de livraison :</strong> ${(parseFloat(order.deliveryFee || 0)).toFixed(2)} $
         </div>
-
         <div style="margin-bottom:0.75rem;">
-          <strong style="font-size:0.9rem; color:#0a1929;">
-            🛒 Articles (${(order.items || []).length}) :
-          </strong>
-
-          <ul style="margin:0.5rem 0 0 1.2rem; padding:0; font-size:0.85rem; color:#4b5563;">
-            ${itemsHTML}
-          </ul>
+          <strong style="font-size:0.9rem; color:#0a1929;">🛒 Articles (${(order.items || []).length}) :</strong>
+          <ul style="margin:0.5rem 0 0 1.2rem; padding:0; font-size:0.85rem; color:#4b5563;">${itemsHTML}</ul>
         </div>
-
         ${remarquesHTML}
-
-        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e5e7eb; padding-top:0.75rem; margin-top:0.75rem; flex-wrap:wrap; gap:0.5rem;">
-          <span style="font-size:1.1rem; font-weight:bold; color:#0a1929;">
-            💰 Total : ${(order.total || 0).toFixed(2)} $
-          </span>
-
-          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-            ${actionsHTML}
-          </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e5e7eb; padding-top:0.75rem; flex-wrap:wrap; gap:0.5rem;">
+          <span style="font-size:1.1rem; font-weight:bold; color:#0a1929;">💰 Total : ${(parseFloat(order.total || 0)).toFixed(2)} $</span>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">${actionsHTML}</div>
         </div>
-      </div>
-    `;
+      </div>`;
   }
 
-  async function renderClientOrdersUnified() {
-    const list = document.getElementById("client-orders-list");
+  // ==========================================
+  // 🧰 BARRE D'OUTILS (recherche + filtres + group)
+  // ==========================================
+  function renderToolbar() {
+    // Liste des commerces uniques (pour le filtre)
+    const stores = [...new Set(state.allOrders.map(o => o.storeName).filter(Boolean))];
 
+    return `
+      <div id="orders-toolbar" style="background:white; padding:1rem; border-radius:10px; border:1px solid #e5e7eb; margin-bottom:1rem; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+        <div style="display:grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap:0.75rem; align-items:end;">
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#6b7280; margin-bottom:0.25rem; font-weight:600;">🔍 Rechercher</label>
+            <input type="text" id="order-search" placeholder="N°, commerce, adresse, article..."
+              value="${escapeHtml(state.search)}"
+              style="width:100%; padding:0.5rem 0.75rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem;">
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#6b7280; margin-bottom:0.25rem; font-weight:600;">Statut</label>
+            <select id="order-filter-status" style="width:100%; padding:0.5rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem;">
+              <option value="all" ${state.statusFilter === 'all' ? 'selected' : ''}>Tous</option>
+              <option value="pending" ${state.statusFilter === 'pending' ? 'selected' : ''}>⏳ En attente</option>
+              <option value="confirmed" ${state.statusFilter === 'confirmed' ? 'selected' : ''}>✅ Confirmée</option>
+              <option value="searching_driver" ${state.statusFilter === 'searching_driver' ? 'selected' : ''}>🔍 Recherche livreur</option>
+              <option value="driver_assigned" ${state.statusFilter === 'driver_assigned' ? 'selected' : ''}>🚗 Livreur assigné</option>
+              <option value="delivered" ${state.statusFilter === 'delivered' ? 'selected' : ''}>✅ Livrée</option>
+              <option value="completed" ${state.statusFilter === 'completed' ? 'selected' : ''}>✅ Terminée</option>
+              <option value="cancelled" ${state.statusFilter === 'cancelled' ? 'selected' : ''}>❌ Annulée</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#6b7280; margin-bottom:0.25rem; font-weight:600;">Commerce</label>
+            <select id="order-filter-store" style="width:100%; padding:0.5rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem;">
+              <option value="all" ${state.storeFilter === 'all' ? 'selected' : ''}>Tous</option>
+              ${stores.map(s => `<option value="${escapeHtml(s)}" ${state.storeFilter === s ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#6b7280; margin-bottom:0.25rem; font-weight:600;">Période</label>
+            <select id="order-filter-date" style="width:100%; padding:0.5rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem;">
+              <option value="all" ${state.dateFilter === 'all' ? 'selected' : ''}>Tout</option>
+              <option value="week" ${state.dateFilter === 'week' ? 'selected' : ''}>7 derniers jours</option>
+              <option value="month" ${state.dateFilter === 'month' ? 'selected' : ''}>Ce mois</option>
+              <option value="year" ${state.dateFilter === 'year' ? 'selected' : ''}>Cette année</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:#6b7280; margin-bottom:0.25rem; font-weight:600;">Regrouper par</label>
+            <select id="order-group-by" style="width:100%; padding:0.5rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem;">
+              <option value="none" ${state.groupBy === 'none' ? 'selected' : ''}>Aucun</option>
+              <option value="status" ${state.groupBy === 'status' ? 'selected' : ''}>Statut</option>
+              <option value="store" ${state.groupBy === 'store' ? 'selected' : ''}>Commerce</option>
+              <option value="month" ${state.groupBy === 'month' ? 'selected' : ''}>Mois</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:0.75rem; display:flex; justify-content:space-between; align-items:center; font-size:0.85rem; color:#6b7280;">
+          <span id="orders-result-count">—</span>
+          <button id="order-reset-filters" class="btn-sm btn-gray" style="padding:0.35rem 0.75rem; font-size:0.8rem;">🔄 Réinitialiser</button>
+        </div>
+      </div>`;
+  }
+
+  // ==========================================
+  // 📄 PAGINATION
+  // ==========================================
+  function renderPagination(totalItems) {
+    const totalPages = Math.max(1, Math.ceil(totalItems / state.pageSize));
+    if (totalPages <= 1) return '';
+    const from = (state.page - 1) * state.pageSize + 1;
+    const to = Math.min(state.page * state.pageSize, totalItems);
+
+    return `
+      <div id="orders-pagination" style="background:white; padding:0.75rem 1rem; border-radius:10px; border:1px solid #e5e7eb; margin-top:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <span style="font-size:0.9rem; color:#6b7280;">Affichage ${from}–${to} sur ${totalItems}</span>
+        <div style="display:flex; gap:0.5rem;">
+          <button class="btn-sm btn-gray order-page-btn" data-page="prev" ${state.page === 1 ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>← Précédent</button>
+          <span style="padding:0.35rem 0.75rem; font-size:0.9rem; font-weight:600; color:#0a1929;">Page ${state.page} / ${totalPages}</span>
+          <button class="btn-sm btn-gray order-page-btn" data-page="next" ${state.page === totalPages ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>Suivant →</button>
+        </div>
+      </div>`;
+  }
+
+  // ==========================================
+  // 📋 RENDU PRINCIPAL
+  // ==========================================
+  async function renderClientOrdersUnified() {
+    const list = document.getElementById('client-orders-list');
     if (!list) return;
 
-    if (!currentUser || !currentUser.id) {
-      list.innerHTML = `
-        <div class="empty-state">
-          <p>🔑 Veuillez vous connecter pour voir vos commandes.</p>
-        </div>
-      `;
+    const uid = (window.currentUser && window.currentUser.id) || null;
+    if (!uid) {
+      list.innerHTML = '<div class="empty-state"><p>🔑 Veuillez vous connecter pour voir vos commandes.</p></div>';
       return;
     }
 
+    // Loading state
+    list.innerHTML = '<div style="text-align:center; padding:3rem; color:#6b7280;">⏳ Chargement des commandes...</div>';
+
     try {
       const { data: ordersData, error } = await supabaseClient
-        .from("orders")
-        .select("*")
-        .eq("client_id", currentUser.id)
-        .order("created_at", { ascending: false });
+        .from('orders')
+        .select('*')
+        .eq('client_id', uid)
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      orders = ordersData.map((o) => ({
+      state.allOrders = (ordersData || []).map((o) => ({
         id: o.id,
         orderNumber: o.order_number,
-        clientId: o.client_id,
-        clientName: o.client_name,
-        clientPhone: o.client_phone,
         clientAddress: o.client_address,
-        clientLat: o.client_lat,
-        clientLng: o.client_lng,
         items: o.items || [],
-        subtotal: o.subtotal || 0,
-        deliveryBaseFee: o.delivery_base_fee || 7,
-        deliveryDistanceKm: o.delivery_distance_km || 0,
-        deliveryPerKmFee: o.delivery_per_km_fee || 0,
         deliveryFee: o.delivery_fee || 0,
-        tax: o.tax || 0,
         total: o.total || 0,
         status: o.status,
-        driverId: o.driver_id,
-        driverName: o.driver_name,
         store_id: o.store_id,
-        storeName: o.store_name,
+        storeName: o.store_name || 'Commerce',
         createdAt: o.created_at,
         statusHistory: o.status_history || []
       }));
 
-      if (orders.length === 0) {
-        list.innerHTML = `
-          <div class="empty-state">
-            <div class="empty-state-icon">📦</div>
-            <p>Aucune commande</p>
-            <button class="btn" style="margin-top:1rem" onclick="showClientStores()">
-              🛍️ Commencer mes achats
-            </button>
-          </div>
-        `;
-        return;
-      }
+      window._clientOrders = state.allOrders;
 
-      list.innerHTML = orders.map(renderClientOrderCard).join("");
+      // Toolbar
+      let html = renderToolbar();
+
+      // Apply filters + grouping
+      applyFilters();
+      applyGrouping();
+
+      // Result count
+      const totalFiltered = state.filtered.length;
+      html += `<div id="orders-list-body"></div>`;
+      html += renderPagination(totalFiltered);
+
+      list.innerHTML = html;
+
+      // Render body (groups or flat list)
+      renderBody();
+
+      // Bind toolbar events
+      bindToolbar();
+      bindPagination(totalFiltered);
+      bindOrderCardActions(list);
+
     } catch (error) {
-      console.error("❌ [15-client-order-cards] Erreur :", error);
-
-      list.innerHTML = `
-        <div class="empty-state">
-          <p>Erreur lors du chargement des commandes.</p>
-        </div>
-      `;
+      console.error('❌ [15-client-order-cards] Erreur :', error);
+      list.innerHTML = '<div class="empty-state"><p>Erreur lors du chargement des commandes.</p></div>';
     }
   }
 
-  // Override the original client order renderer.
-  window.renderClientOrders = renderClientOrdersUnified;
-})();
+  function renderBody() {
+    const body = document.getElementById('orders-list-body');
+    if (!body) return;
 
-
-
-
-
-// ==========================================
-// 🚚 CARTES DE COMMANDE CLIENT — TRACKING
-// ==========================================
-
-/**
- * Mapping des statuts → progression, ETA, distance, libellé
- */
-function getOrderTrackingMeta(order) {
-  const status = order.status;
-
-  // Progression par statut (0 à 100)
-  const progressMap = {
-    'pending': 10,
-    'confirmed': 25,
-    'searching_driver': 40,
-    'driver_assigned': 50,
-    'driver_to_store': 60,
-    'at_store': 70,
-    'picked_up': 80,
-    'driver_to_client': 90,
-    'delivered': 100,
-    'completed': 100,
-    'cancelled': 0
-  };
-
-  // Libellé du titre
-  const titleMap = {
-    'pending': 'Commande en attente',
-    'confirmed': 'Commande confirmée',
-    'searching_driver': 'Recherche d\'un livreur',
-    'driver_assigned': 'Livreur assigné',
-    'driver_to_store': 'Livreur en route (commerce)',
-    'at_store': 'Livreur au commerce',
-    'picked_up': 'Commande récupérée',
-    'driver_to_client': 'Livraison en cours',
-    'delivered': 'Commande livrée',
-    'completed': 'Commande livrée',
-    'cancelled': 'Commande annulée'
-  };
-
-  // Libellé du statut (footer)
-  const statusLabelMap = {
-    'pending': 'En attente de confirmation',
-    'confirmed': 'Confirmée par le commerce',
-    'searching_driver': 'Recherche d\'un livreur...',
-    'driver_assigned': 'Livreur assigné',
-    'driver_to_store': 'Livreur en route vers le commerce',
-    'at_store': 'Livreur en train de récupérer',
-    'picked_up': 'Commande récupérée',
-    'driver_to_client': 'Livreur en route',
-    'delivered': 'Livrée ✅',
-    'completed': 'Livrée ✅',
-    'cancelled': 'Annulée'
-  };
-
-  // Couleur du point de statut
-  const dotColorMap = {
-    'pending': 'warning',
-    'confirmed': 'info',
-    'searching_driver': 'info',
-    'driver_assigned': 'info',
-    'driver_to_store': 'info',
-    'at_store': 'warning',
-    'picked_up': 'warning',
-    'driver_to_client': '', // success (vert par défaut)
-    'delivered': 'success',
-    'completed': 'success',
-    'cancelled': 'error'
-  };
-
-  // Icône
-  const iconMap = {
-    'pending': '⏳',
-    'confirmed': '✅',
-    'searching_driver': '🔍',
-    'driver_assigned': '🚗',
-    'driver_to_store': '🚗',
-    'at_store': '🏪',
-    'picked_up': '📦',
-    'driver_to_client': '📦',
-    'delivered': '🎉',
-    'completed': '🎉',
-    'cancelled': '❌'
-  };
-
-  return {
-    progress: progressMap[status] ?? 50,
-    title: titleMap[status] ?? 'Commande',
-    statusLabel: statusLabelMap[status] ?? 'En cours',
-    dotColor: dotColorMap[status] ?? 'info',
-    icon: iconMap[status] ?? '📦'
-  };
-}
-
-/**
- * Calcule l'ETA (temps estimé restant) en minutes
- */
-function calculateOrderETA(order) {
-  const status = order.status;
-
-  // Estimation par statut (minutes restantes)
-  const etaMap = {
-    'pending': 30,
-    'confirmed': 25,
-    'searching_driver': 20,
-    'driver_assigned': 18,
-    'driver_to_store': 15,
-    'at_store': 10,
-    'picked_up': 8,
-    'driver_to_client': 12,
-    'delivered': 0,
-    'completed': 0,
-    'cancelled': null
-  };
-
-  if (status === 'delivered' || status === 'completed') return 'Livrée';
-  if (status === 'cancelled') return '—';
-
-  const minutes = etaMap[status] ?? 15;
-  return `${minutes} min`;
-}
-
-/**
- * Calcule la distance restante (km)
- */
-function calculateRemainingDistance(order) {
-  const status = order.status;
-  const totalDistance = parseFloat(order.delivery_distance_km || 5.2);
-
-  const distanceMap = {
-    'pending': totalDistance,
-    'confirmed': totalDistance,
-    'searching_driver': totalDistance,
-    'driver_assigned': totalDistance,
-    'driver_to_store': totalDistance * 0.8,
-    'at_store': totalDistance * 0.6,
-    'picked_up': totalDistance * 0.5,
-    'driver_to_client': totalDistance * 0.3,
-    'delivered': 0,
-    'completed': 0,
-    'cancelled': 0
-  };
-
-  const remaining = distanceMap[status] ?? totalDistance;
-  return `${remaining.toFixed(1).replace('.', ',')} km`;
-}
-
-/**
- * Génère la carte de suivi de commande
- */
-function renderClientOrderTrackingCard(order) {
-  const meta = getOrderTrackingMeta(order);
-  const eta = calculateOrderETA(order);
-  const distance = calculateRemainingDistance(order);
-  const progress = meta.progress;
-
-  const storeName = order.store?.name || order.store_name || 'Commerce';
-  const clientCity = extractCityFromAddress(order.client_address) || 'Chez vous';
-  const route = `${storeName} → ${clientCity}`;
-
-  const orderNum = order.order_number || String(order.id).slice(0, 8).toUpperCase();
-  const isDelivered = ['delivered', 'completed'].includes(order.status);
-  const isCancelled = order.status === 'cancelled';
-
-  // Actions selon le statut
-  let actionsHTML = '';
-  if (!isDelivered && !isCancelled) {
-    actionsHTML = `
-      <div class="otc-actions">
-        <button class="btn btn-track" onclick="trackOrderOnMap('${order.id}')">
-          📍 Suivre sur la carte
-        </button>
-        <button class="btn btn-details" onclick="showClientOrderDetail('${order.id}')">
-          👁️ Détails
-        </button>
-      </div>
-    `;
-  } else if (isDelivered) {
-    actionsHTML = `
-      <div class="otc-actions">
-        <button class="btn btn-details" onclick="openOrderInvoiceModal(window._clientOrders.find(o => String(o.id) === String('${order.id}')))">
-          🖨️ Facture
-        </button>
-        <button class="btn btn-track" onclick="reorderFromOrder('${order.id}')">
-          🔄 Commander à nouveau
-        </button>
-      </div>
-    `;
-  }
-
-  return `
-    <div class="order-tracking-card" data-status="${order.status}" data-order-id="${order.id}">
-      <div class="otc-header">
-        <div class="otc-icon">${meta.icon}</div>
-        <div class="otc-title-group">
-          <h4 class="otc-title">${meta.title}</h4>
-          <p class="otc-route">
-            <span>${escapeHtml(route)}</span>
-          </p>
-        </div>
-        <div class="otc-eta">
-          <div class="otc-eta-value">${eta}</div>
-          <div class="otc-eta-label">#${orderNum}</div>
-        </div>
-      </div>
-
-      <div class="otc-progress">
-        <div class="otc-progress-fill" style="width: ${progress}%"></div>
-      </div>
-
-      <div class="otc-footer">
-        <div class="otc-status">
-          <span class="otc-status-dot ${meta.dotColor}"></span>
-          <span>${meta.statusLabel}</span>
-        </div>
-        <div class="otc-distance">${distance}</div>
-      </div>
-
-      ${actionsHTML}
-    </div>
-  `;
-}
-
-/**
- * Rendu de la liste complète des commandes client
- */
-function renderClientOrdersList(orders) {
-  const container = document.getElementById('client-orders-list');
-  if (!container) return;
-
-  // Sauvegarder pour les actions
-  window._clientOrders = orders;
-
-  // Séparer les commandes actives et livrées
-  const activeOrders = orders.filter(o => !['delivered', 'completed', 'cancelled'].includes(o.status));
-  const pastOrders = orders.filter(o => ['delivered', 'completed', 'cancelled'].includes(o.status));
-
-  let html = '';
-
-  if (activeOrders.length > 0) {
-    html += `
-      <h3 style="margin: 0 0 var(--space-md) 0; color: var(--color-primary); font-size: var(--font-size-xl);">
-        🚗 En cours (${activeOrders.length})
-      </h3>
-      <div class="orders-tracking-list" style="margin-bottom: var(--space-xl);">
-        ${activeOrders.map(o => renderClientOrderTrackingCard(o)).join('')}
-      </div>
-    `;
-  }
-
-  if (pastOrders.length > 0) {
-    html += `
-      <h3 style="margin: 0 0 var(--space-md) 0; color: var(--color-primary); font-size: var(--font-size-xl);">
-        📜 Historique (${pastOrders.length})
-      </h3>
-      <div class="orders-tracking-list">
-        ${pastOrders.map(o => renderClientOrderTrackingCard(o)).join('')}
-      </div>
-    `;
-  }
-
-  if (orders.length === 0) {
-    html = `
-      <div class="empty-state">
-        <div class="empty-state-icon">📭</div>
-        <h3>Aucune commande</h3>
-        <p>Vos commandes passées apparaîtront ici.</p>
-        <button class="btn btn-primary" onclick="showClientStores()" style="margin-top:1rem;">
-          🏪 Découvrir les commerces
-        </button>
-      </div>
-    `;
-  }
-
-  container.innerHTML = html;
-}
-
-// ==========================================
-// 🛠️ HELPERS
-// ==========================================
-
-/**
- * Extrait la ville d'une adresse (pour le label "route")
- */
-function extractCityFromAddress(address) {
-  if (!address) return null;
-  const parts = address.split(',');
-  return parts[parts.length - 1].trim();
-}
-
-/**
- * Échappe les caractères HTML (sécurité)
- */
-function escapeHtml(str) {
-  if (!str) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-// ==========================================
-// 🎯 ACTIONS
-// ==========================================
-
-/**
- * Suivre la commande sur la carte (Leaflet)
- */
-function trackOrderOnMap(orderId) {
-  const order = (window._clientOrders || []).find(o => String(o.id) === String(orderId));
-  if (!order) {
-    showToast('❌ Commande introuvable');
-    return;
-  }
-
-  if (!order.client_lat || !order.client_lng) {
-    showToast('⚠️ Position du livreur non disponible');
-    return;
-  }
-
-  // Ouvrir une modale avec la carte Leaflet
-  openOrderTrackingMap(order);
-}
-
-/**
- * Commander à nouveau (re-remplit le panier)
- */
-async function reorderFromOrder(orderId) {
-  const order = (window._clientOrders || []).find(o => String(o.id) === String(orderId));
-  if (!order || !order.items) {
-    showToast('❌ Impossible de reproduire la commande');
-    return;
-  }
-
-  // Charger le commerce
-  window.currentStoreId = order.store_id;
-  window.cart = order.items.map(item => ({
-    id: item.id || item.product_id,
-    name: item.name,
-    price: item.price,
-    qty: item.qty,
-    icon: item.icon,
-    store_id: order.store_id
-  }));
-  window.cart.store_id = order.store_id;
-
-  localStorage.setItem('cart', JSON.stringify(window.cart));
-
-  showToast('🔄 Articles ajoutés au panier');
-
-  // Rediriger vers le commerce
-  if (typeof showStoreDetail === 'function') {
-    showStoreDetail(order.store_id);
-  } else if (typeof goToStore === 'function') {
-    goToStore(order.store_id);
-  }
-}
-
-/**
- * Ouvrir la carte de suivi Leaflet
- */
-function openOrderTrackingMap(order) {
-  let modal = document.getElementById('order-tracking-modal');
-  if (modal) modal.remove();
-
-  modal = document.createElement('div');
-  modal.id = 'order-tracking-modal';
-  modal.className = 'modal-bg show';
-  modal.style.zIndex = '99999';
-  modal.innerHTML = `
-    <div class="modal" style="max-width: 600px; padding: 0; overflow: hidden;">
-      <div style="background: var(--color-primary); color: white; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
-        <h3 style="margin: 0; font-size: 1.1rem;">📍 Suivi commande #${order.order_number || 'N/A'}</h3>
-        <button onclick="document.getElementById('order-tracking-modal').remove()" 
-                style="background: transparent; border: none; color: white; font-size: 1.5rem; cursor: pointer;">✕</button>
-      </div>
-      <div id="tracking-map-container" style="height: 350px; width: 100%;"></div>
-      <div style="padding: 1rem 1.5rem; background: #f9fafb; border-top: 1px solid var(--color-border);">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <div>
-            <div style="font-weight: 700; color: var(--color-primary);">${order.driver_name || 'Livreur'}</div>
-            <div style="font-size: 0.85rem; color: var(--color-text-secondary);">Statut : ${order.status}</div>
-          </div>
-          ${order.driver_phone ? `
-            <a href="tel:${order.driver_phone}" class="btn btn-sm btn-primary">
-              📞 Appeler
-            </a>
-          ` : ''}
-        </div>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(modal);
-
-  // Initialiser Leaflet
-  setTimeout(() => {
-    if (typeof L === 'undefined') {
-      document.getElementById('tracking-map-container').innerHTML = 
-        '<div style="padding: 2rem; text-align: center; color: #6b7280;">Carte non disponible</div>';
+    if (state.filtered.length === 0) {
+      body.innerHTML = `
+        <div class="empty-state" style="text-align:center; padding:3rem; background:white; border-radius:10px; border:1px solid #e5e7eb;">
+          <div style="font-size:3rem; margin-bottom:0.5rem;">🔍</div>
+          <h3 style="color:#0a1929; margin:0 0 0.5rem 0;">Aucune commande trouvée</h3>
+          <p style="color:#6b7280;">Essayez de modifier vos filtres ou votre recherche.</p>
+        </div>`;
       return;
     }
 
-    const map = L.map('tracking-map-container').setView([order.client_lat, order.client_lng], 13);
+    // Pagination slice
+    const from = (state.page - 1) * state.pageSize;
+    const to = from + state.pageSize;
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap',
-      maxZoom: 19
-    }).addTo(map);
-
-    // Marqueur client
-    L.marker([order.client_lat, order.client_lng]).addTo(map)
-      .bindPopup('🏠 Destination');
-
-    // Marqueur commerce (si coordonnées disponibles)
-    const store = (window.appData.stores || []).find(s => String(s.id) === String(order.store_id));
-    if (store?.lat && store?.lng) {
-      L.marker([store.lat, store.lng]).addTo(map)
-        .bindPopup('🏪 Commerce');
-
-      // Ligne entre les deux
-      L.polyline([[store.lat, store.lng], [order.client_lat, order.client_lng]], {
-        color: '#f5a623',
-        weight: 3,
-        dashArray: '8, 8'
-      }).addTo(map);
+    if (state.groupBy === 'none') {
+      const pageOrders = state.filtered.slice(from, to);
+      body.innerHTML = pageOrders.map(renderClientOrderCard).join('');
+    } else {
+      // Render groups in order
+      const groupKeys = Object.keys(state.grouped);
+      let html = '';
+      groupKeys.forEach((key, idx) => {
+        const groupOrders = state.grouped[key];
+        const pageOrders = groupOrders.slice(from, to);
+        if (pageOrders.length === 0) return;
+        html += `
+          <div style="margin-bottom:1.5rem;">
+            <h3 style="margin:0 0 0.75rem 0; padding-bottom:0.5rem; border-bottom:2px solid #f3f4f6; color:#0a1929; font-size:1.05rem; font-weight:700;">
+              ${escapeHtml(key)} <span style="color:#6b7280; font-weight:400; font-size:0.9rem;">(${groupOrders.length})</span>
+            </h3>
+            ${pageOrders.map(renderClientOrderCard).join('')}
+          </div>`;
+      });
+      body.innerHTML = html || '<p style="text-align:center; color:#6b7280; padding:2rem;">Aucun résultat pour cette page.</p>';
     }
-  }, 100);
-}
 
-// ==========================================
-// 🚀 EXPOSITION GLOBALE
-// ==========================================
+    // Update count label
+    const countEl = document.getElementById('orders-result-count');
+    if (countEl) countEl.textContent = `${state.filtered.length} commande(s) trouvée(s)`;
+  }
 
-window.renderClientOrderTrackingCard = renderClientOrderTrackingCard;
-window.renderClientOrdersList = renderClientOrdersList;
-window.trackOrderOnMap = trackOrderOnMap;
-window.reorderFromOrder = reorderFromOrder;
-window.openOrderTrackingMap = openOrderTrackingMap;
-window.getOrderTrackingMeta = getOrderTrackingMeta;
+  // ==========================================
+  // 🔗 BINDING : TOOLBAR
+  // ==========================================
+  function bindToolbar() {
+    const searchInput = document.getElementById('order-search');
+    const statusSelect = document.getElementById('order-filter-status');
+    const storeSelect = document.getElementById('order-filter-store');
+    const dateSelect = document.getElementById('order-filter-date');
+    const groupSelect = document.getElementById('order-group-by');
+    const resetBtn = document.getElementById('order-reset-filters');
+
+    let searchTimer;
+    searchInput?.addEventListener('input', (e) => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        state.search = e.target.value;
+        applyFilters();
+        applyGrouping();
+        renderBody();
+        bindOrderCardActions(document.getElementById('client-orders-list'));
+      }, 250);
+    });
+
+    statusSelect?.addEventListener('change', (e) => {
+      state.statusFilter = e.target.value;
+      applyFilters();
+      applyGrouping();
+      renderBody();
+      bindOrderCardActions(document.getElementById('client-orders-list'));
+    });
+
+    storeSelect?.addEventListener('change', (e) => {
+      state.storeFilter = e.target.value;
+      applyFilters();
+      applyGrouping();
+      renderBody();
+      bindOrderCardActions(document.getElementById('client-orders-list'));
+    });
+
+    dateSelect?.addEventListener('change', (e) => {
+      state.dateFilter = e.target.value;
+      applyFilters();
+      applyGrouping();
+      renderBody();
+      bindOrderCardActions(document.getElementById('client-orders-list'));
+    });
+
+    groupSelect?.addEventListener('change', (e) => {
+      state.groupBy = e.target.value;
+      state.page = 1;
+      applyGrouping();
+      renderBody();
+      // Re-render pagination (page count may change with grouping)
+      const pagEl = document.getElementById('orders-pagination');
+      if (pagEl) pagEl.outerHTML = renderPagination(state.filtered.length);
+      bindPagination(state.filtered.length);
+      bindOrderCardActions(document.getElementById('client-orders-list'));
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      state.search = '';
+      state.statusFilter = 'all';
+      state.storeFilter = 'all';
+      state.dateFilter = 'all';
+      state.groupBy = 'none';
+      state.page = 1;
+      // Re-render toolbar with reset values
+      const toolbar = document.getElementById('orders-toolbar');
+      if (toolbar) toolbar.outerHTML = renderToolbar();
+      applyFilters();
+      applyGrouping();
+      renderBody();
+      const pagEl = document.getElementById('orders-pagination');
+      if (pagEl) pagEl.outerHTML = renderPagination(state.filtered.length);
+      bindToolbar();
+      bindPagination(state.filtered.length);
+      bindOrderCardActions(document.getElementById('client-orders-list'));
+    });
+  }
+
+  // ==========================================
+  // 📄 BINDING : PAGINATION
+  // ==========================================
+  function bindPagination(totalItems) {
+    const totalPages = Math.max(1, Math.ceil(totalItems / state.pageSize));
+    document.querySelectorAll('.order-page-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const dir = btn.getAttribute('data-page');
+        if (dir === 'prev' && state.page > 1) state.page--;
+        else if (dir === 'next' && state.page < totalPages) state.page++;
+        else return;
+        renderBody();
+        const pagEl = document.getElementById('orders-pagination');
+        if (pagEl) pagEl.outerHTML = renderPagination(totalItems);
+        bindPagination(totalItems);
+        bindOrderCardActions(document.getElementById('client-orders-list'));
+        // Scroll to top of list
+        document.getElementById('client-orders-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }
+
+  // ==========================================
+  // 🎯 BINDING : ACTIONS CARTES (délégation)
+  // ==========================================
+  function bindOrderCardActions(scope) {
+    if (!scope) return;
+    scope.querySelectorAll('.order-action').forEach((btn) => {
+      if (btn.__bound) return;
+      btn.__bound = true;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-order-id');
+        if (action === 'view-detail') {
+          if (typeof window.showClientOrderDetail === 'function') window.showClientOrderDetail(id);
+        } else if (action === 'cancel-order') {
+          if (typeof window.cancelClientOrder === 'function') window.cancelClientOrder(id);
+        } else if (action === 'go-stores') {
+          if (typeof window.showClientStores === 'function') window.showClientStores();
+        }
+      });
+    });
+  }
+
+  // ==========================================
+  // 🚀 OVERRIDE + EXPOSITION
+  // ==========================================
+  window.renderClientOrders = renderClientOrdersUnified;
+  window.bindOrderCardActions = bindOrderCardActions;
+})();

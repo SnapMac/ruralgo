@@ -770,70 +770,148 @@ async function handlePlanSelection(planId, price) {
 
 
 // ==========================================
-// 👤 VOIR MON PROFIL (Vue détaillée)
+// 👤 VOIR MON PROFIL (Robuste & Auto-création du modal)
 // ==========================================
-window.showProfile = function () {
+window.showProfile = async function() {
+  // 1. Vérification de connexion
   if (!window.currentUser || !window.currentUser.id) {
     showToast("🔑 Veuillez vous connecter.");
-    openLoginModal();
     return;
   }
 
-  const u = window.currentUser;
-  const body = document.getElementById('view-profile-body');
+  // 2. Récupération des données fraîches (évite le cache localStorage)
+  let u = window.currentUser;
+  try {
+    const { data, error } = await supabaseClient
+      .from('profiles')
+      .select('*')
+      .eq('id', u.id)
+      .maybeSingle();
+    
+    if (data && !error) {
+      u = { ...u, ...data };
+      window.currentUser = u;
+      localStorage.setItem('currentUser', JSON.stringify(u));
+    }
+  } catch (e) { 
+    console.warn("⚠️ Erreur de rafraîchissement du profil:", e); 
+  }
 
-  if (body) {
-    // Génération de l'avatar avec les initiales
-    const initials = (u.name || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  console.log("👤 [PROFILE] Affichage pour le rôle:", u.role);
 
-    // Définition de la couleur du badge de rôle
-    const roleStyles = {
-      'client': { bg: '#dbeafe', text: '#1e40af', label: '👤 Client' },
-      'store': { bg: '#fef3c7', text: '#92400e', label: '🏪 Commerce' },
-      'driver': { bg: '#d1fae5', text: '#065f46', label: '🚗 Livreur' },
-      'admin': { bg: '#ede9fe', text: '#5b21b6', label: '⚙️ Admin' }
-    };
-    const style = roleStyles[u.role] || { bg: '#f3f4f6', text: '#6b7280', label: u.role };
-
-    body.innerHTML = `
-      <div style="text-align:center; margin-bottom:1.5rem;">
-        <div style="width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg, #f5a623 0%, #d48a1b 100%); display:flex; align-items:center; justify-content:center; color:white; font-size:1.8rem; font-weight:bold; margin:0 auto; box-shadow: 0 4px 6px -1px rgba(245, 166, 35, 0.3);">
-          ${initials}
-        </div>
-        <h4 style="margin:1rem 0 0.5rem 0; color:#111827; font-size:1.2rem;">${u.name || 'Utilisateur'}</h4>
-        <span style="background:${style.bg}; color:${style.text}; padding:4px 12px; border-radius:9999px; font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">${style.label}</span>
+  // 3. Création automatique du modal s'il n'existe pas dans le HTML
+  let modal = document.getElementById('view-profile-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'view-profile-modal';
+    modal.className = 'modal-bg';
+    modal.style.zIndex = '99999';
+    modal.innerHTML = `
+      <div class="modal" style="max-width: 520px; position: relative;">
+        <button onclick="document.getElementById('view-profile-modal').style.display='none'" 
+                style="position:absolute; top:15px; right:15px; background:none; border:none; font-size:1.5rem; cursor:pointer; color:#6b7280;">✕</button>
+        <div id="view-profile-body" style="padding: 1rem;"></div>
       </div>
-      
-      <div style="display:grid; gap:1rem; font-size:0.9rem; background:#f9fafb; padding:1rem; border-radius:8px;">
-        <div>
-          <strong style="color:#6b7280; display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom:2px;">Courriel</strong>
-          <span style="color:#111827; font-weight:500;">${u.email || '-'}</span>
+    `;
+    document.body.appendChild(modal);
+  }
+
+  const body = document.getElementById('view-profile-body');
+  if (!body) return;
+
+  // 4. Préparation des données
+  const initials = (u.name || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  
+  // ✅ Vérification stricte : Client uniquement (insensible à la casse)
+  const isClient = u.role && u.role.toLowerCase() === 'client';
+  
+  let billingSection = '';
+  
+  // 5. Construction de la section facturation (UNIQUEMENT pour les clients)
+  if (isClient) {
+    const sBadge = u.is_senior 
+      ? '<span style="background:#dbeafe; color:#1e40af; padding:4px 10px; border-radius:12px; font-size:0.8rem; font-weight:600;">👵 65+ actif</span>'
+      : '<span style="background:#f3f4f6; color:#6b7280; padding:4px 10px; border-radius:12px; font-size:0.8rem;">👵 65+ inactif</span>';
+    
+    const fnBadge = u.is_first_nation
+      ? '<span style="background:#fef3c7; color:#92400e; padding:4px 10px; border-radius:12px; font-size:0.8rem; font-weight:600;">🪶 Exonération taxes</span>'
+      : '<span style="background:#f3f4f6; color:#6b7280; padding:4px 10px; border-radius:12px; font-size:0.8rem;">🪶 Exonération taxes inactive</span>';
+
+    billingSection = `
+      <div style="margin-top:1.5rem; padding:1rem; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">
+        <div style="font-size:0.75rem; color:#6b7280; text-transform:uppercase; font-weight:700; margin-bottom:0.75rem; letter-spacing:0.5px;">
+          🎯 Options de facturation
         </div>
-        <div>
-          <strong style="color:#6b7280; display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom:2px;">Téléphone</strong>
-          <span style="color:#111827; font-weight:500;">${u.phone || '-'}</span>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom: 0.75rem;">
+          ${sBadge}
+          ${fnBadge}
         </div>
-        <div>
-          <strong style="color:#6b7280; display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom:2px;">Adresse</strong>
-          <span style="color:#111827; font-weight:500;">${u.address || '-'}</span>
+        <div style="font-size:0.8rem; color:#64748b;">
+          Ces options s'appliquent automatiquement à vos commandes. 
+          <a href="#" onclick="document.getElementById('view-profile-modal').style.display='none'; setTimeout(()=> window.openEditProfileModal && window.openEditProfileModal(), 200); return false;" 
+             style="color:#f5a623; font-weight:600; text-decoration:none;">
+             Modifier ces options →
+          </a>
         </div>
-        ${u.role === 'client' ? `
-        <div>
-          <strong style="color:#6b7280; display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom:2px;">Solde du portefeuille</strong>
-          <span style="color:#16a34a; font-weight:bold; font-size:1.1rem;">${parseFloat(u.wallet_balance || 0).toFixed(2)} $</span>
-        </div>` : ''}
       </div>
     `;
   }
 
-  openModal('view-profile-modal');
+  // 6. Injection du HTML
+  body.innerHTML = `
+    <div style="text-align:center; margin-bottom:1.5rem; margin-top: 1rem;">
+      <div style="width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg, #f5a623 0%, #d48a1b 100%); display:flex; align-items:center; justify-content:center; color:white; font-size:1.8rem; font-weight:bold; margin:0 auto; box-shadow: 0 4px 6px -1px rgba(245, 166, 35, 0.3);">
+        ${initials}
+      </div>
+      <h4 style="margin:1rem 0 0.5rem 0; color:#111827; font-size:1.2rem;">${u.name || 'Utilisateur'}</h4>
+      <span style="background:#e2e8f0; color:#475569; padding:4px 12px; border-radius:9999px; font-size:0.75rem; font-weight:700; text-transform:uppercase;">
+        ${u.role || 'Utilisateur'}
+      </span>
+    </div>
+
+    <div style="display:grid; gap:1rem; font-size:0.9rem; background:#f9fafb; padding:1rem; border-radius:8px; border:1px solid #e5e7eb;">
+      <div>
+        <strong style="color:#6b7280; display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom:2px;">Courriel</strong>
+        <span style="color:#111827; font-weight:500;">${u.email || '-'}</span>
+      </div>
+      <div>
+        <strong style="color:#6b7280; display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom:2px;">Téléphone</strong>
+        <span style="color:#111827; font-weight:500;">${u.phone || '-'}</span>
+      </div>
+      <div>
+        <strong style="color:#6b7280; display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom:2px;">Adresse</strong>
+        <span style="color:#111827; font-weight:500;">${u.address || '-'}</span>
+      </div>
+      ${isClient ? `
+      <div>
+        <strong style="color:#6b7280; display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom:2px;">Solde du portefeuille</strong>
+        <span style="color:#16a34a; font-weight:bold; font-size:1.1rem;">${parseFloat(u.wallet_balance||0).toFixed(2)} $</span>
+      </div>` : ''}
+    </div>
+
+    ${billingSection}
+  `;
+
+  // 7. Affichage du modal
+  modal.style.display = 'flex';
+  modal.style.alignItems = 'center';
+  modal.style.justifyContent = 'center';
 };
 
 // ==========================================
 // ✏️ TRANSITION VERS LA MODALE D'ÉDITION
 // ==========================================
-window.openEditProfileFromView = function () {
-  closeModal('view-profile-modal');
+window.openEditProfileFromView = function() {
+  if (typeof closeModal === 'function') {
+    closeModal('view-profile-modal');
+  } else {
+    const modal = document.getElementById('view-profile-modal');
+    if (modal) {
+      modal.style.display = 'none';
+      modal.classList.remove('show');
+    }
+  }
+  
   // Petit délai pour laisser la modale de vue se fermer proprement
   setTimeout(() => {
     if (typeof openEditProfileModal === 'function') {
