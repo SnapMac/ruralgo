@@ -222,6 +222,10 @@
               <option value="confirmed" ${state.statusFilter === 'confirmed' ? 'selected' : ''}>✅ Confirmée</option>
               <option value="searching_driver" ${state.statusFilter === 'searching_driver' ? 'selected' : ''}>🔍 Recherche livreur</option>
               <option value="driver_assigned" ${state.statusFilter === 'driver_assigned' ? 'selected' : ''}>🚗 Livreur assigné</option>
+              <option value="driver_to_store" ${state.statusFilter === 'driver_to_store' ? 'selected' : ''}>🛣️ Vers commerce</option>
+              <option value="at_store" ${state.statusFilter === 'at_store' ? 'selected' : ''}>🏪 Au commerce</option>
+              <option value="picked_up" ${state.statusFilter === 'picked_up' ? 'selected' : ''}>📦 Récupérée</option>
+              <option value="driver_to_client" ${state.statusFilter === 'driver_to_client' ? 'selected' : ''}>🚚 En route</option>
               <option value="delivered" ${state.statusFilter === 'delivered' ? 'selected' : ''}>✅ Livrée</option>
               <option value="completed" ${state.statusFilter === 'completed' ? 'selected' : ''}>✅ Terminée</option>
               <option value="cancelled" ${state.statusFilter === 'cancelled' ? 'selected' : ''}>❌ Annulée</option>
