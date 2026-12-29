@@ -792,16 +792,24 @@ function updateCartSummary() {
   const user = window.currentUser;
 
   if (!user || cartItems.length === 0) {
-    console.log("⚠️ Panier vide ou utilisateur non connecté");
+    // Hide summary if empty
+    const summary = document.getElementById('cart-summary-section');
+    if (summary) summary.style.display = 'none';
     return;
   }
 
-  const settings = (window._appSettingsCache || {});
+  const summary = document.getElementById('cart-summary-section');
+  if (summary) summary.style.display = 'block';
+
+  // 1. Récupérer les paramètres (fallback sur les valeurs par défaut)
+  const settings = (window._appSettingsCache || window.appSettings || {});
   const baseFee = Number(settings.delivery_base_fee) || 7.00;
   const perKm = Number(settings.delivery_per_km_fee) || 1.00;
   const gstRate = Number(settings.gst_rate) || 0.05;
   const qstRate = Number(settings.qst_rate) || 0.09975;
+  const seniorRate = Number(settings.senior_discount_rate) || 0.35;
 
+  // 2. Calculs de base
   let subtotal = 0;
   cartItems.forEach(item => {
     const cleanPrice = parseFloat(String(item.price).replace(/[^\d.-]/g, '')) || 0;
@@ -809,29 +817,30 @@ function updateCartSummary() {
     subtotal += (cleanPrice * qty);
   });
 
+  // 3. Distance et Frais de livraison
   let distance = parseFloat(window.currentDeliveryDistance || 0);
-  if (distance === 0) {
-    const storeId = cartItems[0] ? (cartItems[0].store_id || cartItems[0].storeId) : null;
-    if (storeId && user.lat && user.lng) {
-      const store = (window.appData.stores || []).find(s => String(s.id) === String(storeId));
-      if (store && store.lat && store.lng) {
-        const R = 6371;
-        const dLat = (store.lat - user.lat) * Math.PI / 180;
-        const dLon = (store.lng - user.lng) * Math.PI / 180;
-        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-                  Math.cos(user.lat * Math.PI / 180) * Math.cos(store.lat * Math.PI / 180) *
-                  Math.sin(dLon/2) * Math.sin(dLon/2);
-        distance = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-      }
+  const storeId = cartItems[0] ? (cartItems[0].store_id || cartItems[0].storeId) : null;
+  
+  // Si la distance n'est pas encore calculée, on fait une estimation haversine rapide
+  if (distance === 0 && storeId && user.lat && user.lng) {
+    const store = (window.appData.stores || []).find(s => String(s.id) === String(storeId));
+    if (store && store.lat && store.lng) {
+      const R = 6371; 
+      const dLat = (store.lat - user.lat) * Math.PI / 180;
+      const dLon = (store.lng - user.lng) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(user.lat * Math.PI / 180) * Math.cos(store.lat * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      distance = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
     }
   }
 
   const is_senior = user.is_senior || false;
   const is_first_nation = user.is_first_nation || false;
-  const seniorRate = Number(settings.senior_discount_rate) || 0.35;
 
   let delivery_fee = baseFee + (perKm * distance);
-  if (is_senior) delivery_fee = delivery_fee * (1 - seniorRate);
+  const seniorSaving = is_senior ? (delivery_fee * seniorRate) : 0;
+  if (is_senior) delivery_fee = delivery_fee - seniorSaving;
 
   let gst_amount = 0, qst_amount = 0;
   if (!is_first_nation) {
@@ -840,19 +849,16 @@ function updateCartSummary() {
   }
 
   const total = subtotal + delivery_fee + gst_amount + qst_amount;
+  const fmt = (n) => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' $';
 
-  const setText = (ids, value) => {
-    ids.forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = value + ' $';
-    });
-  };
+  // 4. Mise à jour de l'adresse de ramassage (Commerce)
+  const store = storeId ? (window.appData.stores || []).find(s => String(s.id) === String(storeId)) : null;
+  const pickupAddrEl = document.getElementById('cart-pickup-address');
+  if (pickupAddrEl) {
+    pickupAddrEl.textContent = store ? (store.address || 'Adresse du commerce non disponible') : 'Commerce non spécifié';
+  }
 
-  setText(['cart-subtotal', 'subtotal'], subtotal.toFixed(2));
-  setText(['cart-delivery-fee', 'delivery-fee'], delivery_fee.toFixed(2));
-  setText(['cart-taxes', 'taxes'], (gst_amount + qst_amount).toFixed(2));
-  setText(['cart-total', 'total'], total.toFixed(2));
-
+  // 5. Mise à jour de l'adresse de livraison
   const clientAddress = user.address || user.adresse || 'Adresse non spécifiée';
   const elAddress = document.getElementById('cart-delivery-address');
   if (elAddress) {
@@ -863,13 +869,41 @@ function updateCartSummary() {
     };
   }
 
+  // 6. Helpers pour mettre à jour le texte
+  const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+
+  // 7. Remplir les sections détaillées
+  setText('cart-subtotal', fmt(subtotal));
+  setText('cart-distance', distance > 0 ? `~ ${distance.toFixed(1)} km` : '— km');
+  setText('cart-delivery-fee', fmt(delivery_fee));
+  setText('cart-taxes', fmt(gst_amount + qst_amount));
+  setText('cart-total', fmt(total));
+
+  // Détail des frais de livraison
+  const bd = document.getElementById('cart-fee-breakdown');
+  if (bd) {
+    let rows = `<div style="display:flex; justify-content:space-between; margin-bottom:0.25rem;"><span>Frais de base</span><span>${fmt(baseFee)}</span></div>`;
+    rows += `<div style="display:flex; justify-content:space-between; margin-bottom:0.25rem;"><span>Distance (${distance.toFixed(1)} km)</span><span>${fmt(perKm * distance)}</span></div>`;
+    if (is_senior) rows += `<div style="display:flex; justify-content:space-between; margin-bottom:0.25rem; color:#1e40af;"><span>Rabais aîné 65+</span><span>− ${fmt(seniorSaving)}</span></div>`;
+    bd.innerHTML = rows;
+  }
+
+  // Détail des taxes
+  const tb = document.getElementById('cart-tax-breakdown');
+  if (tb) {
+    let taxRows = `<div style="display:flex; justify-content:space-between; margin-bottom:0.25rem;"><span>TPS (GST)</span><span>${fmt(gst_amount)}</span></div>`;
+    taxRows += `<div style="display:flex; justify-content:space-between; margin-bottom:0.25rem;"><span>TVQ (QST)</span><span>${fmt(qst_amount)}</span></div>`;
+    tb.innerHTML = taxRows;
+  }
+
+  // 8. Solde et bouton
   const currentBalance = parseFloat(user.wallet_balance || 0);
   const elBalance = document.getElementById('cart-wallet-balance');
-  if (elBalance) elBalance.textContent = currentBalance.toFixed(2) + ' $';
+  if (elBalance) elBalance.textContent = fmt(currentBalance);
 
   const btnCheckout = document.getElementById('btn-go-to-checkout');
   const warning = document.getElementById('cart-balance-warning');
-
+  
   if (btnCheckout && warning) {
     if (currentBalance < total) {
       warning.style.display = 'block';

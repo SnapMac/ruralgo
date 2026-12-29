@@ -177,63 +177,70 @@
     <main class="page-body">
       <div id="cart-items"></div>
 
-      <div id="cart-summary-section" style="margin-top: 2rem; padding: 1.5rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
+    <!-- ✅ NOUVEAU : Récapitulatif complet intégré dans la page -->
+    <div id="cart-summary-section" style="margin-top: 2rem; padding: 1.5rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
 
-        <!-- Adresse de livraison -->
-        <div style="background: white; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid #f5a623;">
-          <div style="font-size: 0.8rem; color: #64748b; text-transform: uppercase; font-weight: 600; margin-bottom: 0.3rem;">📍 Adresse de livraison</div>
-          <div id="cart-delivery-address" style="color: #0a1929; font-weight: 600; font-size: 0.95rem;">Chargement...</div>
-        </div>
-
-        <!-- Options de facturation -->
-        <div style="background: white; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid #e2e8f0;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-            <h4 style="margin: 0; font-size: 0.95rem; color: #0a1929; font-weight: 700;">🎯 Options de facturation</h4>
-            <button onclick="openEditProfileModal()" style="background: none; border: 1px solid #d1d5db; padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; color: #374151;">
-              ✏️ Modifier
-            </button>
-          </div>
-          <div id="cart-billing-status">
-            <span style="color: #64748b; font-size: 0.85rem;">Chargement...</span>
-          </div>
-        </div>
-
-        <!-- Calculs détaillés -->
-        <div style="background: white; padding: 1rem; border-radius: 8px;">
-          <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.95rem;">
-            <span>Sous-total</span>
-            <span id="cart-subtotal" style="font-weight: 600;">0.00 $</span>
-          </div>
-          <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.9rem; color: #64748b;">
-            <span>📍 Distance estimée</span>
-            <span id="cart-distance" style="font-weight: 600;">— km</span>
-          </div>
-          <div id="cart-fee-breakdown" style="font-size: 0.85rem; color: #64748b; padding-left: 0.5rem; margin-bottom: 0.5rem;"></div>
-          <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.95rem; color: #64748b;">
-            <span>Frais de livraison</span>
-            <span id="cart-delivery-fee" style="font-weight: 600;">0.00 $</span>
-          </div>
-          <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.95rem; color: #64748b;">
-            <span>Taxes (TPS + TVQ)</span>
-            <span id="cart-taxes" style="font-weight: 600;">0.00 $</span>
-          </div>
-          <div style="display: flex; justify-content: space-between; margin-top: 1rem; padding-top: 1rem; border-top: 2px solid #e2e8f0; font-size: 1.3rem; font-weight: 800; color: #0a1929;">
-            <span>TOTAL</span>
-            <span id="cart-total" style="color: #f5a623;">0.00 $</span>
-          </div>
-        </div>
-
-        <!-- Solde du wallet -->
-        <div style="background: #fff7ed; padding: 1rem; border-radius: 8px; margin-top: 1rem; text-align: center; border: 1px solid #fbbf24;">
-          <div style="font-size: 0.85rem; color: #92400e; margin-bottom: 0.3rem;">💳 Votre solde actuel</div>
-          <div id="cart-wallet-balance" style="font-size: 1.3rem; font-weight: 800; color: #0a1929;">0.00 $</div>
-          <div id="cart-balance-warning" style="display: none; color: #dc2626; font-size: 0.85rem; font-weight: 600; margin-top: 0.5rem;">⚠️ Solde insuffisant pour cette commande</div>
-        </div>
-
-        <button id="btn-go-to-checkout" onclick="showCheckoutConfirmation()" style="width: 100%; margin-top: 1.5rem; padding: 14px; background: #f5a623; color: #0a1929; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 1.05rem;">
-          💳 Passer la commande →
-        </button>
+      <!-- 🏪 Adresse de ramassage (Commerce) -->
+      <div style="background: white; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid #10b981;">
+        <div style="font-size: 0.8rem; color: #64748b; text-transform: uppercase; font-weight: 600; margin-bottom: 0.3rem;">🏪 Adresse de ramassage</div>
+        <div id="cart-pickup-address" style="color: #0a1929; font-weight: 600; font-size: 0.95rem;">Chargement...</div>
       </div>
+
+      <!-- 📍 Adresse de livraison -->
+      <div style="background: white; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid #f5a623;">
+        <div style="font-size: 0.8rem; color: #64748b; text-transform: uppercase; font-weight: 600; margin-bottom: 0.3rem;">📍 Adresse de livraison</div>
+        <div id="cart-delivery-address" style="color: #0a1929; font-weight: 600; font-size: 0.95rem;">Chargement...</div>
+      </div>
+
+      <!-- 💰 Calculs détaillés avec séparateurs -->
+      <div style="background: white; padding: 1.25rem; border-radius: 8px;">
+        
+        <!-- Section: Articles -->
+        <div style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; font-weight: 700; margin-bottom: 0.5rem; letter-spacing: 0.5px;">Articles</div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px dashed #e2e8f0; font-size: 0.95rem;">
+          <span>Sous-total articles</span>
+          <span id="cart-subtotal" style="font-weight: 600;">0.00 $</span>
+        </div>
+
+        <!-- Section: Livraison -->
+        <div style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; font-weight: 700; margin-bottom: 0.5rem; letter-spacing: 0.5px;">Livraison</div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem; font-size: 0.9rem; color: #4b5563;">
+          <span>📍 Distance estimée</span>
+          <span id="cart-distance" style="font-weight: 600;">— km</span>
+        </div>
+        <div id="cart-fee-breakdown" style="font-size: 0.85rem; color: #64748b; padding-left: 0.5rem; margin-bottom: 0.5rem;"></div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px dashed #e2e8f0; font-size: 0.95rem; color: #0a1929;">
+          <span style="font-weight: 600;">Total livraison</span>
+          <span id="cart-delivery-fee" style="font-weight: 700;">0.00 $</span>
+        </div>
+
+        <!-- Section: Taxes -->
+        <div style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; font-weight: 700; margin-bottom: 0.5rem; letter-spacing: 0.5px;">Taxes</div>
+        <div id="cart-tax-breakdown" style="font-size: 0.85rem; color: #64748b; padding-left: 0.5rem; margin-bottom: 0.5rem;"></div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px dashed #e2e8f0; font-size: 0.95rem; color: #0a1929;">
+          <span style="font-weight: 600;">Total taxes</span>
+          <span id="cart-taxes" style="font-weight: 700;">0.00 $</span>
+        </div>
+
+        <!-- Grand Total -->
+        <div style="display: flex; justify-content: space-between; margin-top: 1rem; padding-top: 1rem; border-top: 2px solid #e2e8f0; font-size: 1.3rem; font-weight: 800; color: #0a1929;">
+          <span>TOTAL</span>
+          <span id="cart-total" style="color: #f5a623;">0.00 $</span>
+        </div>
+      </div>
+
+      <!-- Solde du wallet -->
+      <div style="background: #fff7ed; padding: 1rem; border-radius: 8px; margin-top: 1rem; text-align: center; border: 1px solid #fbbf24;">
+        <div style="font-size: 0.85rem; color: #92400e; margin-bottom: 0.3rem;">💳 Votre solde actuel</div>
+        <div id="cart-wallet-balance" style="font-size: 1.3rem; font-weight: 800; color: #0a1929;">0.00 $</div>
+        <div id="cart-balance-warning" style="display: none; color: #dc2626; font-size: 0.85rem; font-weight: 600; margin-top: 0.5rem;">⚠️ Solde insuffisant pour cette commande</div>
+      </div>
+
+      <!-- Bouton pour passer à la confirmation -->
+      <button id="btn-go-to-checkout" onclick="showCheckoutConfirmation()" style="width: 100%; margin-top: 1.5rem; padding: 14px; background: #f5a623; color: #0a1929; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 1.05rem; transition: all 0.2s;">
+        💳 Passer la commande →
+      </button>
+    </div>
 
       <!-- Confirmation -->
       <div id="checkout-confirmation-section" style="display: none; margin-top: 2rem; padding: 2rem; background: white; border-radius: 12px; border: 2px solid #f5a623; box-shadow: 0 10px 30px rgba(245, 166, 35, 0.15);">
