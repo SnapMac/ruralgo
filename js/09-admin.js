@@ -601,15 +601,35 @@ function resetAdminOrderFilters() {
   if (searchInput) searchInput.value = '';
 }
 
-function showAdminOrderDetail(orderId) {
-  const order = currentAdminOrders.find(o => String(o.id) === String(orderId));
-  if (!order) {
-    showToast('❌ Commande introuvable');
-    return;
-  }
+async function showAdminOrderDetail(orderId) {
+  showToast('⏳ Chargement des détails...');
+  try {
+    // ✅ Fetch directly from DB with explicit joins to avoid PGRST201 and ensure data exists
+    const { data: order, error } = await supabaseClient
+      .from('orders')
+      .select(`
+        *,
+        store:stores!orders_store_id_fkey(id, name, address, phone),
+        billing_store:stores!orders_billing_store_id_fkey(id, name),
+        client:profiles!orders_client_id_fkey(id, name, phone, address),
+        driver:profiles!orders_driver_id_fkey(id, name, phone)
+      `)
+      .eq('id', orderId)
+      .maybeSingle();
 
-  if (typeof openOrderInvoiceModal === 'function') {
-    openOrderInvoiceModal(order);
+    if (error || !order) {
+      throw new Error('Commande introuvable en base de données');
+    }
+
+    if (typeof window.openOrderInvoiceModal === 'function') {
+      window.openOrderInvoiceModal(order);
+    } else {
+      console.error('❌ openOrderInvoiceModal non disponible');
+      showToast('❌ Fonctionnalité d\'affichage indisponible');
+    }
+  } catch (err) {
+    console.error('❌ Erreur chargement détails:', err);
+    showToast('❌ Erreur: ' + err.message);
   }
 }
 
@@ -1261,76 +1281,269 @@ async function suspendDriver(driverId) {
 }
 
 // ==========================================
-// ⚙️ PARAMÈTRES
+// ⚙️ PARAMÈTRES DE LA PLATEFORME (ADMIN)
 // ==========================================
+const DEFAULT_SETTINGS = {
+  delivery_base_fee: 7.00,
+  delivery_per_km_fee: 1.00,
+  max_delivery_distance: 80,
+  gst_rate: 0.05,
+  qst_rate: 0.09975,
+  senior_discount_rate: 0.35,
+  store_service_fee_rate: 0.12,
+  driver_earning_rate: 0.65
+};
 
 async function loadAdminSettings() {
+  const container = document.getElementById('admin-settings-content');
+  if (!container) return;
+  container.innerHTML = '<div style="text-align:center;padding:2rem;color:#64748b;">⏳ Chargement des paramètres...</div>';
+
+  // 1. Charger TOUTES les clés (avec valeurs par défaut si absentes)
+  const s = { ...DEFAULT_SETTINGS };
   try {
-    const { data: settings, error } = await supabaseClient
-      .from('platform_settings')
-      .select('*')
-      .single();
-
-    if (error && error.code !== 'PGRST116') throw error;
-
-    const s = settings || {};
-
-    const fields = {
-      'setting-base-fee': s.base_fee || 7.00,
-      'setting-per-km': s.per_km || 1.00,
-      'setting-max-distance': s.max_distance || 15,
-      'setting-tax-rate': s.tax_rate || 0.14975,
-      'setting-driver-commission': s.driver_commission || 0.20,
-      'setting-platform-commission': s.platform_commission || 0.10,
-      'setting-plan-trial': s.plan_trial || 10,
-      'setting-plan-base': s.plan_base || 20,
-      'setting-plan-growth': s.plan_growth || 45,
-      'setting-plan-partner': s.plan_partner || 95
-    };
-
-    Object.entries(fields).forEach(([id, value]) => {
-      const el = document.getElementById(id);
-      if (el) el.value = value;
-    });
-
-  } catch (error) {
-    console.error("❌ [ADMIN] Erreur loadAdminSettings:", error);
+    const { data, error } = await supabaseClient.from('app_settings').select('key, value');
+    if (!error && data) {
+      data.forEach(row => {
+        if (Object.prototype.hasOwnProperty.call(s, row.key)) {
+          const v = parseFloat(row.value);
+          if (!isNaN(v)) s[row.key] = v;
+        }
+      });
+    }
+  } catch (e) {
+    console.warn('⚠️ [SETTINGS] Fallback sur les valeurs par défaut', e);
   }
+
+  // Helpers d'affichage : taux en % pour les champs "pourcentage"
+  const pct = (v) => (Math.round(v * 10000) / 100).toFixed(2); // 0.09975 -> 9.975
+
+  container.innerHTML = `
+    <div style="display:grid; gap:1.5rem;">
+
+      <!-- 💰 FRAIS DE LIVRAISON -->
+      <div style="background:white; padding:1.75rem; border-radius:12px; border:1px solid #e2e8f0; box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+        <h3 style="margin:0 0 1.25rem 0; color:#0a1929; font-size:1.2rem;">💰 Frais de Livraison</h3>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1.25rem;">
+          <div>
+            <label style="display:block;font-weight:600;margin-bottom:0.4rem;color:#374151;">Frais de base ($)</label>
+            <input type="number" step="0.01" min="0" id="set-delivery-base-fee" value="${s.delivery_base_fee.toFixed(2)}" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;">
+            <small style="color:#94a3b8;">Frais minimum pour toute livraison</small>
+          </div>
+          <div>
+            <label style="display:block;font-weight:600;margin-bottom:0.4rem;color:#374151;">Prix par km ($)</label>
+            <input type="number" step="0.01" min="0" id="set-delivery-per-km" value="${s.delivery_per_km_fee.toFixed(2)}" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;">
+            <small style="color:#94a3b8;">Coût additionnel par kilomètre</small>
+          </div>
+          <div>
+            <label style="display:block;font-weight:600;margin-bottom:0.4rem;color:#374151;">Distance maximale (km)</label>
+            <input type="number" step="1" min="1" id="set-max-distance" value="${s.max_delivery_distance}" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;">
+            <small style="color:#94a3b8;">Au-delà, la livraison est refusée</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- 📊 TAXES -->
+      <div style="background:white; padding:1.75rem; border-radius:12px; border:1px solid #e2e8f0; box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+        <h3 style="margin:0 0 1.25rem 0; color:#0a1929; font-size:1.2rem;">📊 Taxes (TPS / TVQ)</h3>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1.25rem;">
+          <div>
+            <label style="display:block;font-weight:600;margin-bottom:0.4rem;color:#374151;">Taux TPS / GST (%)</label>
+            <input type="number" step="0.001" min="0" id="set-gst" value="${pct(s.gst_rate)}" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;">
+            <small style="color:#94a3b8;">ex: 5.00 = 5%</small>
+          </div>
+          <div>
+            <label style="display:block;font-weight:600;margin-bottom:0.4rem;color:#374151;">Taux TVQ / QST (%)</label>
+            <input type="number" step="0.001" min="0" id="set-qst" value="${pct(s.qst_rate)}" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;">
+            <small style="color:#94a3b8;">ex: 9.975 = 9.975% (calculée sur prix + TPS)</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- 🎯 RABAIS & COMMISSIONS -->
+      <div style="background:white; padding:1.75rem; border-radius:12px; border:1px solid #e2e8f0; box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+        <h3 style="margin:0 0 1.25rem 0; color:#0a1929; font-size:1.2rem;">🎯 Rabais &amp; Commissions</h3>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1.25rem;">
+          <div>
+            <label style="display:block;font-weight:600;margin-bottom:0.4rem;color:#374151;">Rabais Aîné 65+ (%)</label>
+            <input type="number" step="0.01" min="0" max="100" id="set-senior" value="${pct(s.senior_discount_rate)}" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;">
+            <small style="color:#94a3b8;">Réduction sur les frais de livraison</small>
+          </div>
+          <div>
+            <label style="display:block;font-weight:600;margin-bottom:0.4rem;color:#374151;">Frais de service commerce (%)</label>
+            <input type="number" step="0.01" min="0" max="100" id="set-store-fee" value="${pct(s.store_service_fee_rate)}" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;">
+            <small style="color:#94a3b8;">Prélevé sur le sous-total des articles</small>
+          </div>
+          <div>
+            <label style="display:block;font-weight:600;margin-bottom:0.4rem;color:#374151;">Part du livreur sur livraison (%)</label>
+            <input type="number" step="0.01" min="0" max="100" id="set-driver-earning" value="${pct(s.driver_earning_rate)}" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;">
+            <small style="color:#94a3b8;">ex: 65 = 65% des frais de livraison</small>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:1rem; align-items:center;">
+        <button class="btn btn-primary" onclick="saveAdminSettings(event)" style="padding:12px 28px;background:#f5a623;color:#0a1929;border:none;border-radius:8px;font-weight:700;cursor:pointer;">💾 Enregistrer les paramètres</button>
+        <span id="settings-save-status" style="font-size:0.9rem;color:#64748b;"></span>
+      </div>
+    </div>
+  `;
 }
 
 async function saveAdminSettings(event) {
-  event.preventDefault();
+  if (event) event.preventDefault();
+  const status = document.getElementById('settings-save-status');
+  const num = (id) => parseFloat(document.getElementById(id).value);
+  const pctToDec = (id) => num(id) / 100;
 
-  const settings = {
-    base_fee: parseFloat(document.getElementById('setting-base-fee').value),
-    per_km: parseFloat(document.getElementById('setting-per-km').value),
-    max_distance: parseInt(document.getElementById('setting-max-distance').value),
-    tax_rate: parseFloat(document.getElementById('setting-tax-rate').value),
-    driver_commission: parseFloat(document.getElementById('setting-driver-commission').value),
-    platform_commission: parseFloat(document.getElementById('setting-platform-commission').value),
-    plan_trial: parseInt(document.getElementById('setting-plan-trial').value),
-    plan_base: parseInt(document.getElementById('setting-plan-base').value),
-    plan_growth: parseInt(document.getElementById('setting-plan-growth').value),
-    plan_partner: parseInt(document.getElementById('setting-plan-partner').value),
-    updated_at: new Date().toISOString()
-  };
+  // Validation basique
+  if (isNaN(num('set-delivery-base-fee')) || isNaN(num('set-delivery-per-km')) || isNaN(num('set-max-distance')) ||
+      isNaN(num('set-gst')) || isNaN(num('set-qst')) || isNaN(num('set-senior')) ||
+      isNaN(num('set-store-fee')) || isNaN(num('set-driver-earning'))) {
+    showToast('❌ Tous les champs doivent être des nombres valides');
+    return;
+  }
+  if (num('set-max-distance') < 1) { showToast('❌ La distance maximale doit être ≥ 1 km'); return; }
+  if (num('set-senior') < 0 || num('set-senior') > 100 || num('set-store-fee') < 0 || num('set-store-fee') > 100 || num('set-driver-earning') < 0 || num('set-driver-earning') > 100) {
+    showToast('❌ Les pourcentages doivent être entre 0 et 100'); return;
+  }
+
+  const updates = [
+    { key: 'delivery_base_fee',      value: num('set-delivery-base-fee').toString() },
+    { key: 'delivery_per_km_fee',    value: num('set-delivery-per-km').toString() },
+    { key: 'max_delivery_distance',  value: num('set-max-distance').toString() },
+    { key: 'gst_rate',               value: pctToDec('set-gst').toString() },
+    { key: 'qst_rate',               value: pctToDec('set-qst').toString() },
+    { key: 'senior_discount_rate',   value: pctToDec('set-senior').toString() },
+    { key: 'store_service_fee_rate', value: pctToDec('set-store-fee').toString() },
+    { key: 'driver_earning_rate',    value: pctToDec('set-driver-earning').toString() }
+  ];
 
   try {
-    showToast('⏳ Enregistrement...');
-
-    const { error } = await supabaseClient
-      .from('platform_settings')
-      .upsert({ id: 1, ...settings });
-
-    if (error) throw error;
-
-    showToast('✅ Paramètres enregistrés !');
-
+    if (status) status.textContent = '⏳ Enregistrement...';
+    for (const item of updates) {
+      const { error } = await supabaseClient.from('app_settings').upsert({ key: item.key, value: item.value });
+      if (error) throw error;
+    }
+    showToast('✅ Paramètres enregistrés');
+    if (status) { status.textContent = '✅ Enregistré à ' + new Date().toLocaleTimeString('fr-CA'); status.style.color = '#10b981'; }
+    await loadAdminSettings(); // re-render with saved values
   } catch (error) {
     console.error('❌ Erreur saveAdminSettings:', error);
-    showToast('❌ Erreur : ' + error.message);
+    showToast('❌ Erreur: ' + (error.message || 'Échec'));
+    if (status) { status.textContent = '❌ Échec de l\'enregistrement'; status.style.color = '#ef4444'; }
   }
 }
+
+window.loadAdminSettings = loadAdminSettings;
+window.saveAdminSettings = saveAdminSettings;
+
+// ==========================================
+// 🚚 LIVRAISON AUTONOME (ADMIN)
+// ==========================================
+function toggleBillingStoreField() {
+  const terms = document.getElementById('admin-payment-terms').value;
+  const billingGroup = document.getElementById('admin-billing-store-group');
+  if (billingGroup) billingGroup.style.display = terms === 'periodic_billing' ? 'block' : 'none';
+}
+
+async function populateAdminClientDropdown() {
+  try {
+    const { data: clients } = await supabaseClient
+      .from('profiles')
+      .select('id, name, email, is_senior, is_first_nation')
+      .eq('role', 'client')
+      .order('name');
+    const select = document.getElementById('admin-client-select');
+    if (!select) return;
+    select.innerHTML = '<option value="">-- Sélectionner un client --</option>';
+    (clients || []).forEach(client => {
+      const opt = document.createElement('option');
+      opt.value = client.id;
+      opt.textContent = `${client.name || 'Client'} (${client.email || ''})`;
+      opt.dataset.isSenior = client.is_senior || false;
+      opt.dataset.isFirstNation = client.is_first_nation || false;
+      select.appendChild(opt);
+    });
+  } catch (e) {
+    console.error("❌ Erreur chargement clients:", e);
+  }
+}
+
+async function populateAdminStoreDropdown() {
+  try {
+    const { data: stores } = await supabaseClient
+      .from('stores')
+      .select('id, name')
+      .eq('status', 'active')
+      .order('name');
+    const select = document.getElementById('admin-billing-store-id');
+    if (!select) return;
+    select.innerHTML = '<option value="">-- Sélectionner un commerce --</option>';
+    (stores || []).forEach(store => {
+      const opt = document.createElement('option');
+      opt.value = store.id;
+      opt.textContent = store.name;
+      select.appendChild(opt);
+    });
+  } catch (e) {
+    console.error("❌ Erreur chargement commerces:", e);
+  }
+}
+
+function loadClientBillingPreferences() {
+  const select = document.getElementById('admin-client-select');
+  const selected = select.options[select.selectedIndex];
+  const seniorCheckbox = document.getElementById('admin-senior');
+  const firstNationCheckbox = document.getElementById('admin-first-nation');
+  if (selected && selected.value) {
+    seniorCheckbox.checked = selected.dataset.isSenior === 'true';
+    firstNationCheckbox.checked = selected.dataset.isFirstNation === 'true';
+  } else {
+    seniorCheckbox.checked = false;
+    firstNationCheckbox.checked = false;
+  }
+}
+
+async function createAdminStandaloneDelivery(event) {
+  event.preventDefault();
+  try {
+    showToast('⏳ Création de la livraison...');
+    const clientId = document.getElementById('admin-client-select').value;
+    const payload = {
+      store_id: null,
+      items: [{ name: "Frais de livraison autonome", price: 0, qty: 1 }],
+      client_address: document.getElementById('admin-delivery-address').value,
+      delivery_distance_km: window.calculatedDeliveryDistance || 5.0,
+      tip: 0,
+      is_senior: document.getElementById('admin-senior').checked,
+      is_first_nation: document.getElementById('admin-first-nation').checked,
+      payment_terms: document.getElementById('admin-payment-terms').value,
+      billing_store_id: document.getElementById('admin-billing-store-id').value || null,
+      client_id: clientId
+    };
+    const result = await createOrder(payload);
+    if (result.order) {
+      showToast("✅ Livraison créée");
+      if (typeof closeModal === 'function') closeModal('admin-standalone-delivery-modal');
+      if (typeof loadAdminOrders === 'function') loadAdminOrders();
+    } else {
+      throw new Error(result.error?.message || "Échec");
+    }
+  } catch (error) {
+    showToast('❌ Erreur: ' + error.message);
+  }
+}
+
+// Exposer globalement
+window.loadAdminSettings = loadAdminSettings;
+window.saveAdminSettings = saveAdminSettings;
+window.toggleBillingStoreField = toggleBillingStoreField;
+window.populateAdminClientDropdown = populateAdminClientDropdown;
+window.populateAdminStoreDropdown = populateAdminStoreDropdown;
+window.loadClientBillingPreferences = loadClientBillingPreferences;
+window.createAdminStandaloneDelivery = createAdminStandaloneDelivery;
+
 
 // ==========================================
 // 🚨 ADMIN: DISPATCH QUEUE & DRIVER STATUS
@@ -1342,13 +1555,33 @@ window.loadDispatchQueueAdmin = async function() {
   container.innerHTML = '<div style="text-align:center; padding:2rem;">⏳ Chargement...</div>';
 
   try {
+    // ✅ FIX: Use explicit relationship hints to avoid PGRST201 error
     const { data: orders, error } = await supabaseClient
       .from('orders')
-      .select('*, driver_dispatch_queue(*, profiles(id, name)), stores(name)')
+      .select(`
+        id,
+        order_number,
+        client_name,
+        client_address,
+        total,
+        created_at,
+        status,
+        store:stores!orders_store_id_fkey(name),
+        billing_store:stores!orders_billing_store_id_fkey(name),
+        driver_dispatch_queue (
+          id,
+          driver_id,
+          status,
+          profiles (id, name)
+        )
+      `)
       .eq('status', 'searching_driver')
       .order('created_at', { ascending: false });
 
-    if (error) throw error;
+    if (error) {
+      console.error("❌ Erreur chargement file d'attente:", error);
+      throw error;
+    }
 
     // ✅ FIX: Empty state correct
     if (!orders || orders.length === 0) {
@@ -1363,53 +1596,40 @@ window.loadDispatchQueueAdmin = async function() {
     }
 
     container.innerHTML = orders.map(order => {
-      const queue = order.driver_dispatch_queue || [];
-      const lastOffer = queue.sort((a,b) => new Date(b.offered_at) - new Date(a.offered_at))[0];
-      const offeredTo = lastOffer?.profiles?.name || 'Aucun';
-      const offerStatus = lastOffer?.status || 'N/A';
-      const attempts = queue.length;
-
-      const statusColor = offerStatus === 'pending' ? '#f59e0b' : (offerStatus === 'declined' || offerStatus === 'expired' ? '#ef4444' : '#6b7280');
-
-      // ✅ NOUVEAU: Liste des livreurs dans la file
-      const queueDriversHTML = queue.length > 0 ? `
-        <div style="margin-top:0.75rem; padding:0.75rem; background:#f9fafb; border-radius:6px;">
-          <div style="font-size:0.85rem; font-weight:600; color:#374151; margin-bottom:0.5rem;">👥 Livreurs dans la file (${queue.length}):</div>
-          <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
-            ${queue.map((q, idx) => {
-              const statusIcon = q.status === 'accepted' ? '✅' : q.status === 'pending' ? '⏳' : q.status === 'declined' ? '❌' : '⏰';
-              const statusColor = q.status === 'accepted' ? '#10b981' : q.status === 'pending' ? '#f59e0b' : '#ef4444';
-              return `<span style="background:white; padding:4px 10px; border-radius:12px; font-size:0.8rem; border:1px solid ${statusColor}; color:${statusColor};">${statusIcon} ${q.profiles?.name || 'Livreur'} <span style="color:#9ca3af;">#${idx + 1}</span></span>`;
-            }).join('')}
-          </div>
-        </div>
-      ` : '';
+      const storeName = order.store?.name || order.billing_store?.name || 'Commerce';
+      const date = new Date(order.created_at).toLocaleString('fr-CA', {
+        hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short'
+      });
 
       return `
-        <div style="background:white; padding:1rem; border-radius:8px; margin-bottom:1rem; border-left:4px solid #f59e0b; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div class="dispatch-queue-item" style="background:white; padding:1rem; border-radius:8px; margin-bottom:0.75rem; border-left:4px solid #f59e0b; box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+          <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:0.5rem;">
             <div>
-              <strong style="font-size:1.1rem;">Commande #${order.order_number}</strong>
-              <div style="font-size:0.85rem; color:#6b7280;">Client: ${order.client_name} | Total: ${parseFloat(order.total).toFixed(2)}$</div>
-              <div style="font-size:0.85rem; color:#6b7280;">Commerce: ${order.stores?.name || 'N/A'} | Tentatives: <strong>${attempts}</strong></div>
+              <div style="font-weight:700; color:#0a1929; font-size:1rem;">📦 ${order.order_number}</div>
+              <div style="font-size:0.85rem; color:#64748b;">${date} • ${storeName}</div>
             </div>
-            <div style="text-align:right;">
-              <div>Dernière offre à: <strong>${offeredTo}</strong></div>
-              <div style="font-size:0.85rem;">Statut: <span style="color:${statusColor}; font-weight:bold;">${offerStatus}</span></div>
-            </div>
+            <div style="font-weight:800; color:#f5a623; font-size:1.1rem;">${parseFloat(order.total || 0).toFixed(2)} $</div>
           </div>
-          ${queueDriversHTML}
-          <div style="margin-top:0.75rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
-            <button class="btn btn-sm btn-primary" onclick="window.openAddDriverToQueueModal('${order.id}')">➕ Ajouter un livreur</button>
-            <button class="btn btn-sm btn-primary" onclick="window.openManualAssignModal('${order.id}')">🛠️ Assigner directement</button>
-            <button class="btn btn-sm btn-outline" onclick="window.retryDispatch('${order.id}')">🔁 Relancer le dispatch</button>
+          
+          <div style="font-size:0.9rem; color:#374151; margin-bottom:0.75rem;">
+            <strong>📍 Adresse:</strong> ${order.client_address || 'Non spécifiée'}
+          </div>
+
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top: 0.75rem;">
+            <button class="btn btn-sm" onclick="window.openAssignDriverModal('${order.id}')" style="background:#3b82f6; color:white; border:none; padding:6px 12px; border-radius:6px; font-weight:600; cursor:pointer;">
+              🚚 Assigner / File d'attente
+            </button>
+            <button class="btn btn-sm btn-outline" onclick="window.showAdminOrderDetail('${order.id}')" style="padding:6px 12px; border-radius:6px; font-weight:600; cursor:pointer;">
+              👁️ Détails
+            </button>
           </div>
         </div>
       `;
     }).join('');
+
   } catch (err) {
-    console.error(err);
-    container.innerHTML = '<p style="color:red;">❌ Erreur de chargement.</p>';
+    console.error("❌ Erreur loadDispatchQueueAdmin:", err);
+    container.innerHTML = `<p style="color:red; text-align:center; padding:2rem;">❌ Erreur de chargement: ${err.message}</p>`;
   }
 };
 
@@ -1932,6 +2152,144 @@ window.processDriverPayout = async function(driverId, amount) {
     showToast('❌ Erreur: ' + error.message);
   }
 };
+
+
+// ==========================================
+// 🚚 GESTION DE L'ASSIGNATION DES LIVREURS (ADMIN)
+// ==========================================
+
+async function openAssignDriverModal(orderId) {
+  try {
+    // 1. Récupérer les infos de la commande pour l'affichage
+    const { data: order } = await supabaseClient
+      .from('orders')
+      .select('order_number, client_address, store:stores!orders_store_id_fkey(name), billing_store:stores!orders_billing_store_id_fkey(name)')
+      .eq('id', orderId)
+      .maybeSingle();
+
+    if (!order) throw new Error('Commande introuvable');
+
+    const storeName = order.store?.name || order.billing_store?.name || 'Livraison autonome';
+    document.getElementById('assign-driver-order-id').value = orderId;
+    document.getElementById('assign-driver-order-info').textContent = 
+      `📦 ${order.order_number} | ${storeName} → ${order.client_address}`;
+
+    // 2. Charger tous les livreurs (triés par ceux en ligne en premier)
+    const { data: drivers } = await supabaseClient
+      .from('profiles')
+      .select('id, name, is_online, driver_state')
+      .eq('role', 'driver')
+      .order('is_online', { ascending: false });
+
+    const select = document.getElementById('assign-driver-select');
+    select.innerHTML = '<option value="">-- Choisir un livreur --</option>';
+    
+    (drivers || []).forEach(driver => {
+      let status = '⚪ Hors ligne';
+      if (driver.is_online) {
+        status = driver.driver_state === 'busy' ? '🟠 Occupé' : '🟢 Disponible';
+      }
+      
+      const opt = document.createElement('option');
+      opt.value = driver.id;
+      opt.textContent = `${driver.name || 'Livreur sans nom'} (${status})`;
+      select.appendChild(opt);
+    });
+
+    openModal('admin-assign-driver-modal');
+  } catch (err) {
+    console.error('❌ Erreur ouverture modal livreur:', err);
+    showToast('❌ Erreur: ' + err.message);
+  }
+}
+
+async function confirmDirectAssign() {
+  const orderId = document.getElementById('assign-driver-order-id').value;
+  const driverId = document.getElementById('assign-driver-select').value;
+
+  if (!driverId) {
+    showToast('⚠️ Veuillez sélectionner un livreur');
+    return;
+  }
+
+  try {
+    showToast('⏳ Assignation en cours...');
+    
+    // Mettre à jour la commande
+    const { error: orderError } = await supabaseClient
+      .from('orders')
+      .update({ 
+        driver_id: driverId, 
+        status: 'driver_assigned',
+        assigned_at: new Date().toISOString()
+      })
+      .eq('id', orderId);
+
+    if (orderError) throw orderError;
+
+    // Nettoyer la file d'attente pour cette commande (puisque le livreur est officiellement assigné)
+    await supabaseClient.from('driver_dispatch_queue').delete().eq('order_id', orderId);
+
+    showToast('✅ Livreur assigné avec succès !');
+    closeModal('admin-assign-driver-modal');
+    
+    // Rafraîchir les vues administratives
+    if (typeof loadDispatchQueueAdmin === 'function') loadDispatchQueueAdmin();
+    if (typeof loadDriverStatusAdmin === 'function') loadDriverStatusAdmin();
+    if (typeof loadAdminOrders === 'function') loadAdminOrders();
+
+  } catch (err) {
+    console.error('❌ Erreur assignation directe:', err);
+    showToast('❌ Erreur: ' + err.message);
+  }
+}
+
+async function confirmAddToQueue() {
+  const orderId = document.getElementById('assign-driver-order-id').value;
+  const driverId = document.getElementById('assign-driver-select').value;
+
+  if (!driverId) {
+    showToast('⚠️ Veuillez sélectionner un livreur');
+    return;
+  }
+
+  try {
+    showToast('⏳ Ajout à la file d\'attente...');
+    
+    // Insérer dans la table driver_dispatch_queue
+    const { error: queueError } = await supabaseClient
+      .from('driver_dispatch_queue')
+      .insert({
+        order_id: orderId,
+        driver_id: driverId,
+        status: 'pending', // Le statut sera mis à jour quand le livreur acceptera/refusera
+        created_at: new Date().toISOString()
+      });
+
+    if (queueError) {
+      // Gérer le cas où le livreur est déjà dans la file (contrainte d'unicité)
+      if (queueError.code === '23505') {
+        showToast('⚠️ Ce livreur est déjà dans la file pour cette commande.');
+        return;
+      }
+      throw queueError;
+    }
+
+    showToast('✅ Livreur ajouté à la file d\'attente !');
+    closeModal('admin-assign-driver-modal');
+    if (typeof loadDispatchQueueAdmin === 'function') loadDispatchQueueAdmin();
+
+  } catch (err) {
+    console.error('❌ Erreur ajout à la file:', err);
+    showToast('❌ Erreur: ' + err.message);
+  }
+}
+
+// Exposer globalement pour les onclick HTML
+window.openAssignDriverModal = openAssignDriverModal;
+window.confirmDirectAssign = confirmDirectAssign;
+window.confirmAddToQueue = confirmAddToQueue;
+
 
 // ==========================================
 // 🛠️ HELPERS

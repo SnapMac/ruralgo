@@ -12,7 +12,7 @@ console.log("🔄 [04-auth.js] Chargement des fonctions d'authentification...");
 function showFreshLoginBanner(user) {
   if (!user) return;
   if (window.RuralGoBannerState &&
-      typeof window.RuralGoBannerState.welcome === 'function') {
+    typeof window.RuralGoBannerState.welcome === 'function') {
     window.RuralGoBannerState.welcome(user);
   }
 }
@@ -91,54 +91,54 @@ function openLoginModal() {
 // ==========================================
 async function registerClient(e) {
   e.preventDefault();
-  
+
   const email = document.getElementById('rc-email').value.trim();
   const password = correctPassword(document.getElementById('rc-pass').value);
   const name = document.getElementById('rc-name').value.trim();
   const phone = document.getElementById('rc-phone').value.trim();
   const addressInput = document.getElementById('rc-address');
-  
+
   // 1. Créer le compte d'authentification
   const { data: authData, error: authError } = await supabaseClient.auth.signUp({
     email,
     password,
     options: { data: { name, role: 'client' } }
   });
-  
+
   if (authError) {
     console.error("❌ Erreur d'inscription auth:", authError);
     showToast('❌ Erreur: ' + authError.message);
     return;
   }
-  
- // ✅ NOUVELLE VERSION : GPS forcés en nombres
-const finalLat = addressInput._lat 
-  ? parseFloat(addressInput._lat) 
-  : (userPosition?.lat ? parseFloat(userPosition.lat) : null);
-const finalLng = addressInput._lng 
-  ? parseFloat(addressInput._lng) 
-  : (userPosition?.lng ? parseFloat(userPosition.lng) : null);
 
-console.log("📍 [INSCRIPTION] GPS finaux :", finalLat, finalLng);
+  // ✅ NOUVELLE VERSION : GPS forcés en nombres
+  const finalLat = addressInput._lat
+    ? parseFloat(addressInput._lat)
+    : (userPosition?.lat ? parseFloat(userPosition.lat) : null);
+  const finalLng = addressInput._lng
+    ? parseFloat(addressInput._lng)
+    : (userPosition?.lng ? parseFloat(userPosition.lng) : null);
 
-const { error: dbError } = await supabaseClient.from('profiles').insert({
-  id: authData.user.id,
-  role: 'client',
-  email: email,
-  name: name,
-  phone: phone,
-  address: addressInput.value,
-  lat: finalLat,
-  lng: finalLng,
-  status: 'approved'
-});
-  
+  console.log("📍 [INSCRIPTION] GPS finaux :", finalLat, finalLng);
+
+  const { error: dbError } = await supabaseClient.from('profiles').insert({
+    id: authData.user.id,
+    role: 'client',
+    email: email,
+    name: name,
+    phone: phone,
+    address: addressInput.value,
+    lat: finalLat,
+    lng: finalLng,
+    status: 'approved'
+  });
+
   if (dbError) {
     console.error("❌ Erreur d'insertion profil:", dbError);
     showToast('❌ Erreur: ' + dbError.message);
     return;
   }
-  
+
   // 3. Mettre à jour l'état local
   currentUser = {
     id: authData.user.id,
@@ -152,7 +152,7 @@ const { error: dbError } = await supabaseClient.from('profiles').insert({
     status: 'approved',
     createdAt: new Date().toISOString()
   };
-  
+
   // 4. Finalisation
   // Keep the legacy variable, window.currentUser, and localStorage in sync.
   window.currentUser = currentUser;
@@ -176,7 +176,7 @@ function correctPassword(pass) {
 // ==========================================
 async function registerStore(event) {
   event.preventDefault();
-  
+
   // 1. Récupérer tous les champs du formulaire
   const name = document.getElementById('rs-name').value.trim();
   const type = document.getElementById('rs-type').value;
@@ -188,30 +188,30 @@ async function registerStore(event) {
   const addressInput = document.getElementById('rs-address');
   const address = addressInput.value.trim();
   const forfaitChoisi = document.getElementById('rs-forfait').value;
-  
+
   // 2. Validation des champs
   if (pass !== passConfirm) { showToast('❌ Les mots de passe ne correspondent pas'); return; }
   if (pass.length < 6) { showToast('❌ Le mot de passe doit contenir au moins 6 caractères'); return; }
-  if (!name || !type || !owner || !email || !phone || !address || !forfaitChoisi) { 
-    showToast('❌ Veuillez remplir tous les champs'); 
-    return; 
+  if (!name || !type || !owner || !email || !phone || !address || !forfaitChoisi) {
+    showToast('❌ Veuillez remplir tous les champs');
+    return;
   }
-  
+
   // 3. Déterminer l'ID du forfait choisi
   let planId = null;
   if (forfaitChoisi === 'essai') planId = 1;
   else if (forfaitChoisi === 'base') planId = 2;
   else if (forfaitChoisi === 'croissance') planId = 3;
   else if (forfaitChoisi === 'partenaire') planId = 4;
-  
+
   if (!planId) { showToast('❌ Forfait invalide'); return; }
-  
+
   // 🔥 4. RÉCUPÉRER LES GPS DU COMMERCE
   let storeLat = addressInput._lat || null;
   let storeLng = addressInput._lng || null;
-  
+
   console.log("📍 [INSCRIPTION COMMERCE] GPS avant géocodage - Lat:", storeLat, "Lng:", storeLng);
-  
+
   // 🔥 GÉOCODAGE AUTOMATIQUE SI GPS MANQUANTS
   if ((!storeLat || !storeLng) && address && address.length > 5) {
     showToast('🔍 Localisation de votre commerce...');
@@ -220,7 +220,7 @@ async function registerStore(event) {
       const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(searchQuery)}&limit=1&lang=fr`;
       const response = await fetch(url);
       const data = await response.json();
-      
+
       if (data && data.features && data.features.length > 0) {
         const coords = data.features[0].geometry.coordinates; // [longitude, latitude]
         storeLat = parseFloat(coords[1]);
@@ -231,44 +231,44 @@ async function registerStore(event) {
       console.warn("⚠️ [INSCRIPTION COMMERCE] Erreur géocodage:", err);
     }
   }
-  
+
   try {
     showToast('📨 Création de votre compte en cours...');
-    
+
     // 5. Créer le compte d'authentification
     const { data: authData, error: authError } = await supabaseClient.auth.signUp({
-      email: email, 
-      password: pass, 
+      email: email,
+      password: pass,
       options: { data: { role: 'store', name: owner } }
     });
-    
+
     if (authError) throw authError;
-    
+
     // 6. Créer le profil dans la table 'profiles' AVEC payment_status
     const { error: profileError } = await supabaseClient.from('profiles').insert({
-      id: authData.user.id, 
-      email: email, 
-      role: 'store', 
-      name: owner, 
+      id: authData.user.id,
+      email: email,
+      role: 'store',
+      name: owner,
       phone: phone,
-      address: address, 
+      address: address,
       status: 'pending',
       payment_status: 'unpaid', // 🔥 CRUCIAL : On marque comme non payé par défaut
       selected_plan_id: planId
     });
-    
+
     if (profileError) throw profileError;
-    
+
     // 🔥 7. CRÉER LE COMMERCE AVEC LES GPS (CORRIGÉ : owner_id au lieu de user_id)
     const storeData = {
       owner_id: authData.user.id, // ✅ CORRECTION ICI
-      name: name, 
-      type: type, 
-      address: address, 
-      phone: phone, 
+      name: name,
+      type: type,
+      address: address,
+      phone: phone,
       status: 'pending'
     };
-    
+
     // Ajouter les GPS seulement s'ils sont valides
     if (storeLat && storeLng && !isNaN(storeLat) && !isNaN(storeLng)) {
       storeData.lat = parseFloat(storeLat);
@@ -277,12 +277,12 @@ async function registerStore(event) {
     } else {
       console.warn("⚠️ [INSCRIPTION COMMERCE] Inscription sans GPS. Le commerce pourra les ajouter plus tard.");
     }
-    
+
     const { error: storeError } = await supabaseClient.from('stores').insert(storeData);
     if (storeError) {
       console.error('⚠️ Erreur création store:', storeError);
     }
-    
+
     // 8. Notifier les admins
     const { data: admins } = await supabaseClient.from('profiles').select('id').eq('role', 'admin');
     if (admins) {
@@ -290,7 +290,7 @@ async function registerStore(event) {
         await showNotification('Nouvelle inscription commerce', `Le commerce "${name}" demande une validation.`, 'info', admin.id);
       }
     }
-    
+
     // 🔥 9. CONNECTER AUTOMATIQUEMENT ET REDIRIGER VERS LE PAIEMENT
     currentUser = {
       id: authData.user.id,
@@ -328,25 +328,25 @@ async function registerStore(event) {
 // ==========================================
 async function registerDriver(e) {
   e.preventDefault();
-  
+
   const email = document.getElementById('rd-email').value;
   const password = correctPassword(document.getElementById('rd-pass').value);
   const name = document.getElementById('rd-name').value;
   const phone = document.getElementById('rd-phone').value;
   const vehicle = document.getElementById('rd-vehicle').value;
-  
+
   const { data: authData, error: authError } = await supabaseClient.auth.signUp({
     email,
     password,
     options: { data: { name, role: 'livreur' } }
   });
-  
+
   if (authError) {
     console.error("❌ Erreur Auth:", authError);
     showToast('❌ Erreur: ' + authError.message);
     return;
   }
-  
+
   const { error: profileError } = await supabaseClient.from('profiles').insert({
     id: authData.user.id,
     email: email,
@@ -356,13 +356,13 @@ async function registerDriver(e) {
     vehicle: vehicle,
     status: 'pending'
   });
-  
+
   if (profileError) {
     console.error("❌ Erreur création profil:", profileError);
     showToast('❌ Erreur profil: ' + profileError.message);
     return;
   }
-  
+
   // Notifier les admins
   try {
     const { data: admins } = await supabaseClient.from('profiles').select('id').eq('role', 'admin');
@@ -376,7 +376,7 @@ async function registerDriver(e) {
   } catch (notifErr) {
     console.warn("⚠️ Erreur d'envoi de notification:", notifErr);
   }
-  
+
   closeModal('register-driver-modal');
   showToast('📨 Demande envoyée ! En attente d\'approbation.');
 }
@@ -389,7 +389,7 @@ async function registerDriver(e) {
 // ==========================================
 async function loginUser(event) {
   event.preventDefault();
-  
+
   const email = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-pass').value;
 
@@ -441,6 +441,9 @@ async function loginUser(event) {
       lng: profile.lng || null,
       role: profile.role || 'client',
       wallet_balance: parseFloat(profile.wallet_balance || 0),
+      is_senior: !!profile.is_senior,            // ✅ NEW
+      is_first_nation: !!profile.is_first_nation, // ✅ NEW
+      status: profile.status || 'approved',
       status: profile.status || 'approved',
       payment_status: profile.payment_status || null,
       selected_plan_id: profile.selected_plan_id || null,
@@ -463,7 +466,7 @@ async function loginUser(event) {
 
     // 6. ✅ REDIRECTION SÉQUENCÉE (après que le DOM est prêt)
     console.log("🎯 [LOGIN] Début de la redirection...");
-    
+
     // Étape 1 : Mettre à jour l'interface (header, menu)
     setTimeout(() => {
       console.log("📱 [LOGIN] Étape 1/3 : updateAuthUI()");
@@ -510,7 +513,6 @@ async function loginUser(event) {
 // ==========================================
 async function logout() {
   console.log("🚪 [DÉCONNEXION] Début du processus...");
-  
   try {
     await supabaseClient.auth.signOut({ scope: 'global' }).catch(err => {
       if (!err.message.includes('403')) console.warn("⚠️ Info déconnexion:", err);
@@ -518,18 +520,24 @@ async function logout() {
   } catch (err) {
     console.warn("⚠️ Erreur Supabase lors de la déconnexion:", err);
   }
-  
+
+  // ✅ VIDER LE PANIER (toutes les clés historiques)
+  window.cart = [];
+  if (window.appData) window.appData.cart = [];
+  ['ruralgo_cart', 'cart', 'rg_cart'].forEach(k => {
+    try { localStorage.removeItem(k); } catch (e) {}
+  });
+
   currentUser = null;
   window.currentUser = null;
   localStorage.removeItem('currentUser');
 
   syncCartVisibility();
-  
+
   if (window.notifIntervalId) {
     clearInterval(window.notifIntervalId);
     window.notifIntervalId = null;
   }
-  
   window.location.replace('/');
 }
 
@@ -575,24 +583,24 @@ function showUserInterface() {
 // ==========================================
 async function ensureStoreExists() {
   if (!currentUser || currentUser.role !== 'store') return;
-  
+
   try {
     const { data: existingStore } = await supabaseClient
       .from('stores')
       .select('id')
       .eq('owner_id', currentUser.id)
       .maybeSingle();
-    
+
     if (existingStore) return;
-    
+
     const { data: profile } = await supabaseClient
       .from('profiles')
       .select('*')
       .eq('id', currentUser.id)
       .single();
-    
+
     if (!profile) return;
-    
+
     await supabaseClient.from('stores').insert({
       owner_id: currentUser.id,
       name: profile.name || 'Mon Commerce',
@@ -611,23 +619,23 @@ async function ensureStoreExists() {
 async function diagnosticComplet() {
   console.log("🔍 ===== DIAGNOSTIC COMPLET =====");
   if (!currentUser) return;
-  
+
   try {
     const { data: profile } = await supabaseClient
       .from('profiles')
       .select('*')
       .eq('id', currentUser.id)
       .single();
-    
+
     if (profile) console.log("✅ Profil OK:", profile.status);
-    
+
     if (currentUser.role === 'store') {
       const { data: store } = await supabaseClient
         .from('stores')
         .select('*')
         .eq('owner_id', currentUser.id)
         .maybeSingle();
-      
+
       if (!store) {
         await supabaseClient.from('stores').insert({
           owner_id: currentUser.id,
@@ -641,7 +649,7 @@ async function diagnosticComplet() {
         });
       }
     }
-    
+
     console.log("🔍 ===== DIAGNOSTIC TERMINÉ =====");
   } catch (err) {
     console.error("❌ Erreur diagnostic:", err);
@@ -653,39 +661,39 @@ async function diagnosticComplet() {
 // ==========================================
 async function showStorePaymentScreen() {
   console.log("🔍 DEBUG PAIEMENT - Chargement des forfaits...");
-  
+
   const { data: plans, error } = await supabaseClient
     .from('plans')
     .select('*')
     .eq('is_active', true)
     .order('price', { ascending: true });
-  
+
   if (error) {
     console.error("❌ Erreur chargement forfaits:", error);
     showToast('❌ Erreur: ' + error.message);
     return;
   }
-  
+
   if (!plans || plans.length === 0) {
     showToast('⚠️ Aucun forfait disponible.');
     return;
   }
-  
+
   const selectedPlanId = currentUser.selected_plan_id;
   const planNames = { 1: 'Essai', 2: 'Base', 3: 'Croissance', 4: 'Partenaires Plus' };
   const chosenName = planNames[selectedPlanId] || 'inconnu';
-  
+
   const plansHtml = plans.map(plan => {
     const featuresHtml = plan.features && Array.isArray(plan.features)
       ? plan.features.map(f => `<li style="margin-bottom:0.5rem">✅ ${f}</li>`).join('')
       : '<li style="margin-bottom:0.5rem">ℹ️ Détails du forfait</li>';
-    
+
     const btnText = plan.price === 0 ? '🎁 Activer l\'essai gratuit' : `💳 Payer ${plan.price}$ / mois`;
     const isChosen = plan.id === selectedPlanId;
     const borderColor = isChosen ? '#f5a623' : '#e0e0e0';
     const bg = isChosen ? '#fff9f0' : 'white';
     const badge = isChosen ? '<div style="background:#f5a623;color:white;padding:4px 8px;border-radius:4px;font-size:0.8rem;margin-bottom:8px;display:inline-block;">⭐ Votre choix</div>' : '';
-    
+
     return `
       <div style="border: 3px solid ${borderColor}; border-radius: 12px; padding: 1.5rem; text-align: center; background: ${bg};">
         ${badge}
@@ -702,7 +710,7 @@ async function showStorePaymentScreen() {
       </div>
     `;
   }).join('');
-  
+
   const modal = document.createElement('div');
   modal.className = 'modal-bg show';
   modal.id = 'store-payment-modal';
@@ -724,15 +732,15 @@ async function showStorePaymentScreen() {
       </div>
     </div>
   `;
-  
+
   document.body.appendChild(modal);
 }
 
 async function handlePlanSelection(planId, price) {
   if (!currentUser) return;
-  
+
   showToast('⏳ Préparation du paiement...');
-  
+
   try {
     const { data, error } = await supabaseClient.functions.invoke('create-subscription', {
       body: {
@@ -740,9 +748,9 @@ async function handlePlanSelection(planId, price) {
         userEmail: currentUser.email
       }
     });
-    
+
     if (error) throw error;
-    
+
     if (data.success && data.redirect) {
       showToast('✅ Forfait Essai activé !');
       document.getElementById('store-payment-modal').remove();
@@ -764,7 +772,7 @@ async function handlePlanSelection(planId, price) {
 // ==========================================
 // 👤 VOIR MON PROFIL (Vue détaillée)
 // ==========================================
-window.showProfile = function() {
+window.showProfile = function () {
   if (!window.currentUser || !window.currentUser.id) {
     showToast("🔑 Veuillez vous connecter.");
     openLoginModal();
@@ -773,17 +781,17 @@ window.showProfile = function() {
 
   const u = window.currentUser;
   const body = document.getElementById('view-profile-body');
-  
+
   if (body) {
     // Génération de l'avatar avec les initiales
     const initials = (u.name || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-    
+
     // Définition de la couleur du badge de rôle
     const roleStyles = {
       'client': { bg: '#dbeafe', text: '#1e40af', label: '👤 Client' },
-      'store':  { bg: '#fef3c7', text: '#92400e', label: '🏪 Commerce' },
+      'store': { bg: '#fef3c7', text: '#92400e', label: '🏪 Commerce' },
       'driver': { bg: '#d1fae5', text: '#065f46', label: '🚗 Livreur' },
-      'admin':  { bg: '#ede9fe', text: '#5b21b6', label: '⚙️ Admin' }
+      'admin': { bg: '#ede9fe', text: '#5b21b6', label: '⚙️ Admin' }
     };
     const style = roleStyles[u.role] || { bg: '#f3f4f6', text: '#6b7280', label: u.role };
 
@@ -812,19 +820,19 @@ window.showProfile = function() {
         ${u.role === 'client' ? `
         <div>
           <strong style="color:#6b7280; display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom:2px;">Solde du portefeuille</strong>
-          <span style="color:#16a34a; font-weight:bold; font-size:1.1rem;">${parseFloat(u.wallet_balance||0).toFixed(2)} $</span>
+          <span style="color:#16a34a; font-weight:bold; font-size:1.1rem;">${parseFloat(u.wallet_balance || 0).toFixed(2)} $</span>
         </div>` : ''}
       </div>
     `;
   }
-  
+
   openModal('view-profile-modal');
 };
 
 // ==========================================
 // ✏️ TRANSITION VERS LA MODALE D'ÉDITION
 // ==========================================
-window.openEditProfileFromView = function() {
+window.openEditProfileFromView = function () {
   closeModal('view-profile-modal');
   // Petit délai pour laisser la modale de vue se fermer proprement
   setTimeout(() => {
@@ -835,6 +843,98 @@ window.openEditProfileFromView = function() {
     }
   }, 200);
 };
+
+// ==========================================
+// 💾 SAUVEGARDE DU PROFIL (avec options facturation)
+// ==========================================
+async function saveProfile(event) {
+  if (event) event.preventDefault();
+  if (!window.currentUser || !window.currentUser.id) {
+    showToast('❌ Vous devez être connecté');
+    return;
+  }
+
+  try {
+    showToast('⏳ Enregistrement...');
+    const updates = {
+      name: document.getElementById('ep-name').value,
+      phone: document.getElementById('ep-phone').value,
+      address: document.getElementById('ep-address').value,
+      is_senior: document.getElementById('ep-is-senior').checked,
+      is_first_nation: document.getElementById('ep-is-first-nation').checked,
+      updated_at: new Date().toISOString()
+    };
+
+    if (updates.address && updates.address !== window.currentUser.address) {
+      try {
+        const coords = await geocodeAddress(updates.address);
+        if (coords) {
+          updates.lat = coords.lat;
+          updates.lng = coords.lng;
+        }
+      } catch (e) {
+        console.warn("⚠️ Géocodage échoué");
+      }
+    }
+
+    const { error } = await supabaseClient
+      .from('profiles')
+      .update(updates)
+      .eq('id', window.currentUser.id);
+
+    if (error) throw error;
+
+    window.currentUser = { ...window.currentUser, ...updates };
+    localStorage.setItem('currentUser', JSON.stringify(window.currentUser));
+    if (window.appData.currentUser) {
+      window.appData.currentUser = { ...window.appData.currentUser, ...updates };
+    }
+
+    showToast('✅ Profil mis à jour');
+    closeModal('edit-profile-modal');
+    if (typeof updateWalletDisplay === 'function') updateWalletDisplay();
+    if (typeof recalculateCartTotal === 'function') recalculateCartTotal();
+  } catch (error) {
+    console.error('❌ Erreur saveProfile:', error);
+    showToast('❌ Erreur : ' + error.message);
+  }
+}
+
+// ==========================================
+// 📖 OUVERTURE DU MODAL PROFIL
+// ==========================================
+async function openEditProfileModal() {
+  if (!window.currentUser || !window.currentUser.id) {
+    showToast('❌ Vous devez être connecté');
+    return;
+  }
+
+  try {
+    const { data: profile } = await supabaseClient
+      .from('profiles')
+      .select('*')
+      .eq('id', window.currentUser.id)
+      .single();
+    if (profile) {
+      window.currentUser = { ...window.currentUser, ...profile };
+      localStorage.setItem('currentUser', JSON.stringify(window.currentUser));
+    }
+  } catch (e) {
+    console.warn("⚠️ Refresh profil:", e);
+  }
+
+  document.getElementById('ep-name').value = window.currentUser.name || '';
+  document.getElementById('ep-phone').value = window.currentUser.phone || '';
+  document.getElementById('ep-address').value = window.currentUser.address || '';
+  document.getElementById('ep-is-senior').checked = window.currentUser.is_senior || false;
+  document.getElementById('ep-is-first-nation').checked = window.currentUser.is_first_nation || false;
+
+  openModal('edit-profile-modal');
+}
+
+window.openEditProfileModal = openEditProfileModal;
+window.saveProfile = saveProfile;
+
 
 
 
@@ -851,13 +951,13 @@ async function requestPasswordReset() {
     showToast('❌ Veuillez entrer une adresse email valide.');
     return;
   }
-  
+
   try {
     showToast('⏳ Envoi du lien en cours...');
     const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
       redirectTo: window.location.origin + window.location.pathname
     });
-    
+
     if (error) throw error;
     showToast('✅ Email envoyé ! Vérifiez votre boîte de réception (et les spams).');
   } catch (err) {
@@ -869,9 +969,9 @@ async function requestPasswordReset() {
 async function handlePasswordRecovery() {
   if (window.location.hash.includes('type=recovery') && window.location.hash.includes('access_token')) {
     console.log('🔓 Mode récupération de mot de passe activé.');
-    
+
     const newPassword = prompt("🔒 Lien de récupération détecté !\n\nEntrez votre NOUVEAU mot de passe (min. 6 caractères) :");
-    
+
     if (!newPassword || newPassword.length < 6) {
       showToast('❌ Le mot de passe doit contenir au moins 6 caractères.');
       window.history.replaceState({}, document.title, window.location.pathname);
@@ -888,11 +988,11 @@ async function handlePasswordRecovery() {
 
       showToast('✅ Mot de passe mis à jour avec succès ! Vous pouvez maintenant vous connecter.');
       window.history.replaceState({}, document.title, window.location.pathname);
-      
+
       setTimeout(() => {
         if (typeof openLoginModal === 'function') openLoginModal();
       }, 1000);
-      
+
     } catch (err) {
       console.error('❌ Erreur mise à jour mot de passe:', err);
       showToast('❌ Erreur lors de la mise à jour : ' + err.message);
@@ -908,9 +1008,9 @@ handlePasswordRecovery();
 function syncCartVisibility() {
   const cart = document.getElementById('header-cart-container');
   if (!cart) return; // Si le panier n'existe pas encore, on attend
-  
+
   const user = window.currentUser;
-  
+
   // Règle stricte : VISIBLE uniquement si connecté ET rôle = client
   if (user && user.role === 'client') {
     cart.style.display = 'flex';
@@ -924,7 +1024,7 @@ function syncCartVisibility() {
   if (!window.currentUser) {
     const savedUser = localStorage.getItem('currentUser');
     if (savedUser) {
-      try { window.currentUser = JSON.parse(savedUser); } catch(e) {}
+      try { window.currentUser = JSON.parse(savedUser); } catch (e) { }
     }
   }
   // On applique la règle après un très court délai pour s'assurer que le header est chargé

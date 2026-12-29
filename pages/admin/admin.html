@@ -392,91 +392,23 @@
   <!-- ==========================================
        ⚙️ PARAMÈTRES
        ========================================== -->
-  <section id="admin-settings-section" class="page-container" style="display:none;">
+  <!-- Paramètres de la plateforme -->
+<section id="admin-settings-section" class="page-container" style="display:none;">
+  <header class="page-header">
+    <div class="page-header-info">
+      <h1 class="page-title">⚙️ Paramètres de la Plateforme</h1>
+      <p class="page-subtitle">Configurez les frais de livraison, les taxes (TPS/TVQ), les rabais et les commissions</p>
+    </div>
+  </header>
+  <main class="page-body">
+    <div id="admin-settings-content">
+      <!-- Injecté par loadAdminSettings() -->
+    </div>
+  </main>
+</section>
 
-    <header class="page-header">
-      <div class="page-header-info">
-        <h1 class="page-title">⚙️ Paramètres de la Plateforme</h1>
-        <p class="page-subtitle">Configurez les frais, taxes et commissions</p>
-      </div>
-    </header>
 
-    <main class="page-body">
 
-      <div class="dashboard-section">
-        <form id="admin-settings-form" onsubmit="saveAdminSettings(event)">
-
-          <h3 style="margin-bottom: var(--space-md); color: var(--color-primary);">💰 Frais de Livraison</h3>
-
-          <div class="form-group">
-            <label>Frais de base de livraison ($)</label>
-            <input type="number" id="setting-base-fee" step="0.50" min="0" required>
-            <small style="color: var(--color-text-muted);">Frais minimum pour toute livraison</small>
-          </div>
-
-          <div class="form-group">
-            <label>Prix par km ($)</label>
-            <input type="number" id="setting-per-km" step="0.10" min="0" required>
-            <small style="color: var(--color-text-muted);">Coût additionnel par kilomètre</small>
-          </div>
-
-          <div class="form-group">
-            <label>Distance maximale (km)</label>
-            <input type="number" id="setting-max-distance" step="1" min="1" required>
-            <small style="color: var(--color-text-muted);">Distance maximale de livraison</small>
-          </div>
-
-          <hr style="margin: var(--space-xl) 0; border: none; border-top: 1px solid var(--color-border);">
-
-          <h3 style="margin-bottom: var(--space-md); color: var(--color-primary);">📊 Taxes & Commissions</h3>
-
-          <div class="form-group">
-            <label>Taux de taxes (ex: 0.14975 = 14.975%)</label>
-            <input type="number" id="setting-tax-rate" step="0.00001" min="0" max="1" required>
-          </div>
-
-          <div class="form-group">
-            <label>Commission livreur (ex: 0.20 = 20%)</label>
-            <input type="number" id="setting-driver-commission" step="0.05" min="0" max="1" required>
-          </div>
-
-          <div class="form-group">
-            <label>Commission plateforme (ex: 0.10 = 10%)</label>
-            <input type="number" id="setting-platform-commission" step="0.05" min="0" max="1" required>
-          </div>
-
-          <hr style="margin: var(--space-xl) 0; border: none; border-top: 1px solid var(--color-border);">
-
-          <h3 style="margin-bottom: var(--space-md); color: var(--color-primary);">🏪 Forfaits Commerces</h3>
-
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-md);">
-            <div class="form-group">
-              <label>Forfait Essai (produits max)</label>
-              <input type="number" id="setting-plan-trial" min="1" required>
-            </div>
-            <div class="form-group">
-              <label>Forfait Base (produits max)</label>
-              <input type="number" id="setting-plan-base" min="1" required>
-            </div>
-            <div class="form-group">
-              <label>Forfait Croissance (produits max)</label>
-              <input type="number" id="setting-plan-growth" min="1" required>
-            </div>
-            <div class="form-group">
-              <label>Forfait Partenaire (produits max)</label>
-              <input type="number" id="setting-plan-partner" min="1" required>
-            </div>
-          </div>
-
-          <div style="margin-top: var(--space-xl); display: flex; gap: var(--space-sm); justify-content: flex-end;">
-            <button type="button" class="btn btn-outline" onclick="loadAdminSettings()">↩️ Annuler</button>
-            <button type="submit" class="btn btn-primary">💾 Enregistrer les paramètres</button>
-          </div>
-
-        </form>
-      </div>
-
-    </main>
-  </section>
+  
 
 </div>

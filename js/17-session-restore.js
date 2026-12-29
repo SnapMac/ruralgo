@@ -5,96 +5,53 @@
 console.log("⏳ [17-session] Script chargé...");
 
 // ==========================================
-// 1. REDIRECTION VERS LE TABLEAU DE BORD
+// 🎯 ROUTEUR : REDIRECTION PAR RÔLE (POST-LOGIN / SESSION RESTORE)
 // ==========================================
-function redirectToRoleDashboard(user) {
-  if (!user || !user.role) { 
-    console.log("🏠 [ROUTER] Utilisateur non connecté → landing");
-    showDefaultView(); 
-    return; 
-  }
+window.redirectToRoleDashboard = function (user) {
+  if (!user || !user.role) return;
 
-  console.log("🎯 [ROUTER] Redirection →", user.role);
+  const role = user.role;
+  console.log(`🎯 [ROUTER] Redirection → ${role}`);
 
-  // ✅ Cacher TOUTES les vues d'abord
-  document.querySelectorAll('.view').forEach(v => { 
+  // Masquer toutes les vues
+  document.querySelectorAll('.view').forEach(v => {
     v.style.display = 'none';
     v.classList.remove('active');
   });
 
-  // ✅ S'assurer que le header est visible
-  const header = document.querySelector('header');
-  if (header) header.style.display = 'block';
-
-  // ✅ Redirection selon le rôle
-  if (user.role === 'client') {
+  if (role === 'client') {
     const v = document.getElementById('view-client');
-    if (v) {
-      v.style.display = 'block';
-      v.classList.add('active');
-      console.log("✅ [ROUTER] Vue client affichée");
+    if (v) { v.style.display = 'block'; v.classList.add('active'); }
+    // ✅ NOUVEAU : le client atterrit sur son tableau de bord
+    if (typeof window.showClientDashboard === 'function') {
+      window.showClientDashboard();
+    } else if (typeof window.showClientStores === 'function') {
+      window.showClientStores(); // fallback si le dashboard n'est pas encore chargé
     }
-    setTimeout(() => {
-      if (typeof window.showClientStores === 'function') {
-        window.showClientStores();
-      }
-    }, 100);
-  } 
-  else if (user.role === 'store') {
-    const v = document.getElementById('view-store');
-    if (v) {
-      v.style.display = 'block';
-      v.classList.add('active');
-      console.log("✅ [ROUTER] Vue store affichée");
-    }
-    ['store-dashboard-section', 'store-inventory-section', 'store-orders-section'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.style.display = (id === 'store-dashboard-section') ? 'block' : 'none';
-    });
-    setTimeout(() => {
-      if (typeof window.showStoreDashboard === 'function') {
-        window.showStoreDashboard();
-      }
-    }, 100);
-  } 
-  else if (user.role === 'driver' || user.role === 'livreur') {
-    const v = document.getElementById('view-driver');
-    if (v) {
-      v.style.display = 'block';
-      v.classList.add('active');
-      console.log("✅ [ROUTER] Vue driver affichée");
-    }
-    setTimeout(() => {
-      if (typeof window.showDriverDashboard === 'function') {
-        window.showDriverDashboard();
-      }
-    }, 100);
-  } 
-  else if (user.role === 'admin') {
-    const v = document.getElementById('view-admin');
-    if (v) {
-      v.style.display = 'block';
-      v.classList.add('active');
-      console.log("✅ [ROUTER] Vue admin affichée");
-    }
-    setTimeout(() => {
-      const firstTab = document.querySelector('.admin-side li');
-      if (typeof adminTab === 'function') {
-        adminTab('dashboard', firstTab);
-      }
-      if (typeof renderAllAdmin === 'function') {
-        renderAllAdmin();
-      }
-    }, 100);
-  } 
-  else {
-    console.warn("⚠️ [ROUTER] Rôle inconnu :", user.role);
-    showDefaultView();
+    console.log("✅ [ROUTER] Tableau de bord client affiché");
   }
-}
+  else if (role === 'store') {
+    const v = document.getElementById('view-store');
+    if (v) { v.style.display = 'block'; v.classList.add('active'); }
+    if (typeof window.showStoreDashboard === 'function') window.showStoreDashboard();
+    console.log("✅ [ROUTER] Vue commerce affichée");
+  }
+  else if (role === 'driver' || role === 'livreur') {
+    const v = document.getElementById('view-driver');
+    if (v) { v.style.display = 'block'; v.classList.add('active'); }
+    if (typeof window.showDriverDashboard === 'function') window.showDriverDashboard();
+    console.log("✅ [ROUTER] Vue livreur affichée");
+  }
+  else if (role === 'admin') {
+    const v = document.getElementById('view-admin');
+    if (v) { v.style.display = 'block'; v.classList.add('active'); }
+    if (typeof showAdminDashboard === 'function') showAdminDashboard();
+    console.log("✅ [ROUTER] Vue admin affichée");
+  }
+};
 
 function showDefaultView() {
-  document.querySelectorAll('.view').forEach(v => { 
+  document.querySelectorAll('.view').forEach(v => {
     v.style.display = 'none';
     v.classList.remove('active');
   });
@@ -111,11 +68,11 @@ function showDefaultView() {
 // ==========================================
 function forceRestoreSession() {
   console.log("🚀 [SESSION] Tentative de restauration...");
-  
+
   // ✅ Vérifier que le header est chargé
   const header = document.querySelector('header');
   const userSection = document.getElementById('user-section');
-  
+
   if (!header || !userSection) {
     console.warn("⚠️ [SESSION] Header pas encore chargé, retry dans 500ms...");
     setTimeout(forceRestoreSession, 500);
@@ -131,7 +88,7 @@ function forceRestoreSession() {
       showDefaultView();
       return;
     }
-    
+
     const parsed = JSON.parse(savedUser);
     window.currentUser = parsed;
     if (typeof currentUser !== 'undefined') currentUser = parsed;
@@ -140,26 +97,26 @@ function forceRestoreSession() {
 
     // Fermer la modale de login si ouverte
     if (typeof closeModal === 'function') closeModal('login-modal');
-    
+
     // Mettre à jour l'interface
     if (typeof updateAuthUI === 'function') {
       updateAuthUI(parsed);
     }
-    
+
     // Rediriger vers le dashboard
     setTimeout(() => {
       if (typeof redirectToRoleDashboard === 'function') {
         redirectToRoleDashboard(parsed);
       }
     }, 200);
-    
+
     // Initialiser les notifications
     setTimeout(() => {
       if (typeof initNotifications === 'function') {
         initNotifications();
       }
     }, 400);
-    
+
   } catch (error) {
     console.error("❌ [SESSION] ERREUR CRITIQUE :", error);
     localStorage.removeItem('currentUser');
@@ -214,11 +171,11 @@ async function updateAuthUI(user) {
 
   if (userRoleEl) {
     const roles = {
-      'client':  { bg: '#dbeafe', text: '#1e40af', label: '👤 Client' },
-      'store':   { bg: '#fef3c7', text: '#92400e', label: '🏪 Commerce' },
-      'driver':  { bg: '#d1fae5', text: '#065f46', label: '🚗 Livreur' },
+      'client': { bg: '#dbeafe', text: '#1e40af', label: '👤 Client' },
+      'store': { bg: '#fef3c7', text: '#92400e', label: '🏪 Commerce' },
+      'driver': { bg: '#d1fae5', text: '#065f46', label: '🚗 Livreur' },
       'livreur': { bg: '#d1fae5', text: '#065f46', label: '🚗 Livreur' },
-      'admin':   { bg: '#ede9fe', text: '#5b21b6', label: '⚙️ Admin' }
+      'admin': { bg: '#ede9fe', text: '#5b21b6', label: '⚙️ Admin' }
     };
     const r = roles[user.role] || { bg: '#f3f4f6', text: '#6b7280', label: user.role };
     userRoleEl.textContent = r.label;
@@ -244,7 +201,7 @@ async function updateAuthUI(user) {
       el.classList.toggle('visible', shouldBeVisible);
     });
     console.log(`🔽 [AUTH UI] Dropdown: ${menu.querySelectorAll('[data-role]').length} éléments, ` +
-                `${menu.querySelectorAll('.visible').length} visibles`);
+      `${menu.querySelectorAll('.visible').length} visibles`);
   }
 
   // --- DONNÉES DYNAMIQUES ---
@@ -257,21 +214,21 @@ async function updateAuthUI(user) {
     else if (user.role === 'store') {
       const { data: st } = await supabaseClient.from('stores').select('id').eq('owner_id', user.id).maybeSingle();
       if (st) {
-        const { count: p } = await supabaseClient.from('orders').select('*',{count:'exact',head:true}).eq('store_id',st.id).eq('status','pending');
-        const { count: g } = await supabaseClient.from('orders').select('*',{count:'exact',head:true}).eq('store_id',st.id).in('status',['confirmed','preparing']);
+        const { count: p } = await supabaseClient.from('orders').select('*', { count: 'exact', head: true }).eq('store_id', st.id).eq('status', 'pending');
+        const { count: g } = await supabaseClient.from('orders').select('*', { count: 'exact', head: true }).eq('store_id', st.id).in('status', ['confirmed', 'preparing']);
         const pe = document.getElementById('store-pending-count'), ge = document.getElementById('store-progress-count');
         if (pe) pe.textContent = p || 0; if (ge) ge.textContent = g || 0;
       }
     }
     else if (user.role === 'driver' || user.role === 'livreur') {
-      const { data: a } = await supabaseClient.from('orders').select('id').eq('driver_id',user.id).in('status',['assigned','pickup','delivering']).maybeSingle();
+      const { data: a } = await supabaseClient.from('orders').select('id').eq('driver_id', user.id).in('status', ['assigned', 'pickup', 'delivering']).maybeSingle();
       const sl = document.getElementById('driver-status-label'), co = document.getElementById('driver-current-order');
       if (sl) { sl.textContent = '🟢 En ligne'; sl.style.background = '#d1fae5'; sl.style.color = '#065f46'; }
-      if (co) co.textContent = a ? `📦 Commande #${String(a.id).slice(0,6)}…` : 'Aucune commande active';
+      if (co) co.textContent = a ? `📦 Commande #${String(a.id).slice(0, 6)}…` : 'Aucune commande active';
     }
     else if (user.role === 'admin') {
-      const { count: p } = await supabaseClient.from('orders').select('*',{count:'exact',head:true}).eq('status','pending');
-      const { count: g } = await supabaseClient.from('orders').select('*',{count:'exact',head:true}).in('status',['confirmed','preparing','delivering']);
+      const { count: p } = await supabaseClient.from('orders').select('*', { count: 'exact', head: true }).eq('status', 'pending');
+      const { count: g } = await supabaseClient.from('orders').select('*', { count: 'exact', head: true }).in('status', ['confirmed', 'preparing', 'delivering']);
       const pe = document.getElementById('admin-pending-count'), ge = document.getElementById('admin-progress-count');
       if (pe) pe.textContent = p || 0; if (ge) ge.textContent = g || 0;
     }
@@ -300,9 +257,9 @@ function ensureDropdownLinksExist(menu) {
 
   // Définir les liens à injecter
   const links = [
-    { icon: '📦', text: 'Commandes',        fn: 'showMyOrders' },
-    { icon: '🏠', text: 'Tableau de bord',  fn: 'goToDashboard' },
-    { icon: '👤', text: 'Profil',            fn: 'showProfile' }
+    { icon: '📦', text: 'Commandes', fn: 'showMyOrders' },
+    { icon: '🏠', text: 'Tableau de bord', fn: 'goToDashboard' },
+    { icon: '👤', text: 'Profil', fn: 'showProfile' }
   ];
 
   links.forEach(l => {
@@ -374,7 +331,7 @@ window.addEventListener('scroll', () => {
 window.showMyOrders = function () {
   if (!window.currentUser) return;
   const r = window.currentUser.role;
-  
+
   if (r === 'client' && typeof showClientOrders === 'function') {
     showClientOrders();
   } else if (r === 'store' && typeof showStoreOrders === 'function') {
@@ -393,15 +350,19 @@ window.showMyOrders = function () {
 // ==========================================
 window.goToDashboard = function () {
   if (!window.currentUser || !window.currentUser.role) return;
-  
+
   document.querySelectorAll('.view').forEach(v => { v.style.display = 'none'; });
 
   const role = window.currentUser.role;
-  
+
   if (role === 'client') {
     const v = document.getElementById('view-client');
     if (v) v.style.display = 'block';
-    if (typeof window.showClientStores === 'function') window.showClientStores();
+    if (typeof window.showClientDashboard === 'function') {
+      window.showClientDashboard();
+    } else if (typeof window.showClientStores === 'function') {
+      window.showClientStores(); // Fallback
+    }
   }
   else if (role === 'store') {
     const v = document.getElementById('view-store');
@@ -484,10 +445,10 @@ function createAndOpenProfileModal(user) {
   ];
 
   if (user.role === 'client' && user.wallet_balance !== undefined) {
-    fields.push({ 
-      label: '💰 Solde', 
+    fields.push({
+      label: '💰 Solde',
       value: parseFloat(user.wallet_balance || 0).toFixed(2) + ' $',
-      highlight: true 
+      highlight: true
     });
   }
 
@@ -573,20 +534,20 @@ window.goToMyProfileHome = function () {
 
 function initSessionRestore() {
   console.log("🔄 [SESSION] Initialisation...");
-  
+
   const header = document.querySelector('header');
   const userSection = document.getElementById('user-section');
-  
+
   if (!header || !userSection) {
     console.warn("⚠️ [SESSION] Header ou user-section pas prêt, attente de app:ready...");
-    
+
     // ✅ Écouter app:ready au lieu de boucler
     document.addEventListener('app:ready', () => {
       setTimeout(forceRestoreSession, 200);
     }, { once: true });
     return;
   }
-  
+
   console.log("✅ [SESSION] DOM prêt, restauration de session...");
   forceRestoreSession();
 }

@@ -111,7 +111,7 @@ async function forceRefreshWallet() {
       .from('profiles')
       .select('wallet_balance')
       .eq('id', window.currentUser.id)
-      .single();
+      .maybeSingle();
     
     if (error) {
       console.error("❌ [WALLET] Erreur lecture:", error);
@@ -248,7 +248,7 @@ async function deductFundsFallback(amount, description, userId) {
       .from('profiles')
       .select('wallet_balance')
       .eq('id', userId)
-      .single();
+      .maybeSingle();
 
     if (fetchError) throw fetchError;
 
@@ -895,7 +895,7 @@ async function handleWalletRechargeReturn(sessionId) {
         .from('profiles')
         .select('wallet_balance')
         .eq('id', userId)
-        .single();
+        .maybeSingle();
 
       const currentBalance = parseFloat(profile?.wallet_balance || 0);
       const cachedBalance = parseFloat(window.currentUser?.wallet_balance || 0);
@@ -945,7 +945,7 @@ async function handleWalletRechargeReturn(sessionId) {
             .from('profiles')
             .select('wallet_balance')
             .eq('id', userId)
-            .single();
+            .maybeSingle();
 
           const freshBalance = parseFloat(freshProfile?.wallet_balance || 0);
           window.currentUser.wallet_balance = freshBalance;
@@ -1072,7 +1072,7 @@ async function forceCreditAndRefresh() {
       .from('profiles')
       .select('wallet_balance')
       .eq('id', window.currentUser.id)
-      .single();
+      .maybeSingle();
 
     if (profile) {
       const freshBalance = parseFloat(profile.wallet_balance || 0);
@@ -1104,7 +1104,7 @@ async function manualRefreshBalance() {
       .from('profiles')
       .select('wallet_balance')
       .eq('id', window.currentUser?.id)
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
 
