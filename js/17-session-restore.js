@@ -7,6 +7,9 @@ console.log("⏳ [17-session] Script chargé...");
 // ==========================================
 // 🎯 ROUTEUR : REDIRECTION PAR RÔLE (POST-LOGIN / SESSION RESTORE)
 // ==========================================
+// ==========================================
+// 🎯 ROUTEUR : REDIRECTION PAR RÔLE (POST-LOGIN / SESSION RESTORE)
+// ==========================================
 window.redirectToRoleDashboard = function (user) {
   if (!user || !user.role) return;
 
@@ -22,19 +25,30 @@ window.redirectToRoleDashboard = function (user) {
   if (role === 'client') {
     const v = document.getElementById('view-client');
     if (v) { v.style.display = 'block'; v.classList.add('active'); }
-    // ✅ NOUVEAU : le client atterrit sur son tableau de bord
     if (typeof window.showClientDashboard === 'function') {
       window.showClientDashboard();
     } else if (typeof window.showClientStores === 'function') {
-      window.showClientStores(); // fallback si le dashboard n'est pas encore chargé
+      window.showClientStores();
     }
     console.log("✅ [ROUTER] Tableau de bord client affiché");
   }
   else if (role === 'store') {
+    // ✅ FIX : Multi-fallback pour le commerce
     const v = document.getElementById('view-store');
     if (v) { v.style.display = 'block'; v.classList.add('active'); }
-    if (typeof window.showStoreDashboard === 'function') window.showStoreDashboard();
-    console.log("✅ [ROUTER] Vue commerce affichée");
+    
+    if (typeof window.goToMyStore === 'function') {
+      window.goToMyStore();
+      console.log("✅ [ROUTER] goToMyStore() appelé");
+    } else if (typeof window.showStoreDashboard === 'function') {
+      window.showStoreDashboard();
+      console.log("✅ [ROUTER] showStoreDashboard() appelé");
+    } else if (typeof window.showStoreOrders === 'function') {
+      window.showStoreOrders();
+      console.log("✅ [ROUTER] showStoreOrders() appelé (fallback)");
+    } else {
+      console.error("❌ [ROUTER] Aucune fonction de dashboard commerce trouvée");
+    }
   }
   else if (role === 'driver' || role === 'livreur') {
     const v = document.getElementById('view-driver');
