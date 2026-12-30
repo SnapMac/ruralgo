@@ -10,7 +10,6 @@ console.log("🔄 [02-data.js] Chargement des données par défaut...");
 // ==========================================
 // 🛡️ INITIALISATION SÉCURISÉE (À PLACER EN TOUT PREMIER)
 // ==========================================
-
 (function initGlobalVariables() {
   // Variables globales legacy (rétrocompatibilité)
   if (typeof window.stores === 'undefined') window.stores = [];
@@ -36,12 +35,10 @@ console.log("🔄 [02-data.js] Chargement des données par défaut...");
   console.log('🛡️ [DATA] Variables globales initialisées');
 })();
 
-
-
 // ==========================================
 // 📂 CATÉGORIES PAR DÉFAUT
 // ==========================================
-categories = [
+const defaultCategories = [
   { id: 1, name: 'Fruits et légumes', icon: '🥬' },
   { id: 2, name: 'Produits laitiers', icon: '🥛' },
   { id: 3, name: 'Viandes et poissons', icon: '🥩' },
@@ -69,10 +66,13 @@ categories = [
   { id: 30, name: 'Peinture', icon: '🎨' }
 ];
 
+// Sync with legacy globals
+if (window.categories.length === 0) window.categories = defaultCategories;
+
 // ==========================================
 // 🛍️ PRODUITS PAR DÉFAUT
 // ==========================================
-products = [
+const defaultProducts = [
   { id: 1, store_id: 1, category_id: 2, name: 'Lait 2% 2L', desc: 'Lait frais du Québec', price: 4.99, icon: '🥛', available: true },
   { id: 2, store_id: 1, category_id: 4, name: 'Pain tranché blanc', desc: 'Pain frais du jour', price: 3.49, icon: '🍞', available: true },
   { id: 3, store_id: 1, category_id: 2, name: 'Douzaine d\'œufs', desc: 'Œufs frais gros', price: 5.29, icon: '🥚', available: true },
@@ -103,22 +103,23 @@ products = [
   { id: 21, store_id: 6, category_id: 25, name: 'Tournevis set 6 pcs', desc: 'Plat et cruciforme', price: 19.99, icon: '🪛', available: true }
 ];
 
+// Sync with legacy globals
+if (window.products.length === 0) window.products = defaultProducts;
+
 // ==========================================
 // 🔢 COMPTEURS POUR NOUVEAUX IDs
 // ==========================================
-// ✅ CORRIGÉ (sans let) :
-nextStoreId = 7;
-nextCatId = 31;
-nextProdId = 100;
+const nextStoreId = 7;
+const nextCatId = 31;
+const nextProdId = 100;
+
 // ==========================================
-// ✅ FIN DU CHARGEMENT
+// ✅ FIN DU CHARGEMENT DES DONNÉES PAR DÉFAUT
 // ==========================================
 console.log("✅ [02-data.js] Données par défaut chargées :");
-console.log("   - " + stores.length + " commerces");
-console.log("   - " + categories.length + " catégories");
-console.log("   - " + products.length + " produits");
-
-
+console.log("   - " + window.stores.length + " commerces");
+console.log("   - " + window.categories.length + " catégories");
+console.log("   - " + window.products.length + " produits");
 
 // ==========================================
 // 🏪 CHARGEMENT DES COMMERCES (DB)
@@ -161,51 +162,10 @@ async function loadStoresFromDB(forceRefresh = false) {
   }
 }
 
-async function loadProductsFromDB(forceRefresh = false) {
-  if (!window.appData) {
-    window.appData = { stores: [], products: [], categories: [], orders: [], profiles: [], lastUpdate: 0, cacheTTL: 30000 };
-  }
-
-  const now = Date.now();
-
-  if (!forceRefresh && window.appData.products.length > 0 && (now - window.appData.lastUpdate) < window.appData.cacheTTL) {
-    return window.appData.products;
-  }
-
-  try {
-    const { data: dbProducts, error } = await supabaseClient
-      .from('products')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-
-    const filteredProducts = (dbProducts || []).filter(p => {
-      if ('available' in p) return p.available === true;
-      if ('status' in p) return p.status === 'active' || p.status === 'published';
-      return true;
-    });
-
-    // ✅ SYNC
-    window.appData.products = filteredProducts;
-    window.products = filteredProducts;
-
-    console.log(`✅ [DATA] ${filteredProducts.length} produits chargés`);
-    return filteredProducts;
-  } catch (error) {
-    console.error("❌ [DATA] Erreur loadProductsFromDB:", error);
-    return window.appData.products;
-  }
-}
-
-
-
-
 // ==========================================
-// 🛍️ CHARGEMENT DES PRODUITS (DB)
+// 🛍️ CHARGEMENT DES PRODUITS (DB) — UNIQUE VERSION
 // ==========================================
 async function loadProductsFromDB(forceRefresh = false) {
-  // ✅ Sécurité
   if (!window.appData) {
     window.appData = {
       stores: [],
@@ -231,8 +191,6 @@ async function loadProductsFromDB(forceRefresh = false) {
   try {
     console.log("🔄 [DATA] Chargement des produits depuis Supabase...");
 
-    // ✅ CORRECTION : Ne pas filtrer sur 'available' si la colonne n'existe pas
-    // Charger tous les produits, puis filtrer côté client si nécessaire
     const { data: dbProducts, error } = await supabaseClient
       .from('products')
       .select('*')
@@ -245,15 +203,12 @@ async function loadProductsFromDB(forceRefresh = false) {
 
     // ✅ Filtrage côté client : vérifier si la colonne existe
     const filteredProducts = (dbProducts || []).filter(p => {
-      // Si la colonne 'available' existe, l'utiliser
       if ('available' in p) {
         return p.available === true;
       }
-      // Si la colonne 'status' existe, l'utiliser
       if ('status' in p) {
         return p.status === 'active' || p.status === 'published';
       }
-      // Sinon, accepter tous les produits
       return true;
     });
 
@@ -304,63 +259,65 @@ async function loadCategoriesFromDB(forceRefresh = false) {
 }
 
 // ==========================================
-// 📦 CHARGEMENT DES COMMANDES (DB)
+// 📦 CHARGEMENT DES COMMANDES (universel)
 // ==========================================
-async function loadOrdersFromDB(userId = null, role = null, forceRefresh = false) {
-  if (!window.appData) {
-    window.appData = {
-      stores: [], products: [], categories: [],
-      orders: [], profiles: [],
-      lastUpdate: 0, cacheTTL: 30000, initialized: false
-    };
+async function loadOrdersFromDB(userId, role, forceRefresh = false) {
+  // ✅ FIX: Allow admin to load orders without userId
+  if (!userId && role !== 'admin') {
+    console.warn("⚠️ [DATA] loadOrdersFromDB: userId manquant (role:", role, ")");
+    return;
   }
 
-  const now = Date.now();
-
-  if (!forceRefresh &&
-    window.appData.orders.length > 0 &&
-    (now - window.appData.lastUpdate) < window.appData.cacheTTL) {
-    return window.appData.orders;
+  // Éviter les rechargements inutiles si les données sont déjà en cache
+  if (!forceRefresh && window.appData.orders && window.appData.orders.length > 0) {
+    console.log("✅ [DATA] Commandes déjà en cache, skip");
+    return;
   }
 
   try {
-    let query = supabaseClient.from('orders').select('*');
+    let query = supabaseClient
+      .from('orders')
+      .select('*')
+      .order('created_at', { ascending: false });
 
-    if (role === 'client' && userId) {
+    // Filtrer selon le rôle
+    if (role === 'client') {
       query = query.eq('client_id', userId);
-    } else if (role === 'store' && userId) {
-      const { data: orders, error } = await supabaseClient
-        .from('orders')
-        .select(`
-    *,
-    store:stores!orders_store_id_fkey(id, name, icon, address),
-    billing_store:stores!orders_billing_store_id_fkey(id, name)
-  `)
-        .order('created_at', { ascending: false });
-
-      if (store) {
-        query = query.eq('store_id', store.id);
+    } else if (role === 'store') {
+      // ✅ FIX: Utiliser store_id depuis currentUser, PAS une variable 'store' inexistante
+      const storeId = window.currentUser?.store_id || window.currentStoreId;
+      if (!storeId) {
+        console.warn("⚠️ [DATA] Aucun store_id pour ce commerce");
+        window.appData.orders = [];
+        return;
       }
-    } else if (role === 'driver' && userId) {
+      query = query.eq('store_id', storeId);
+      console.log("✅ [DATA] Chargement commandes pour store:", storeId);
+    } else if (role === 'driver' || role === 'livreur') {
       query = query.eq('driver_id', userId);
+    } else if (role === 'admin') {
+      // Admin voit tout, pas de filtre
+      console.log("✅ [DATA] Admin : chargement de TOUTES les commandes");
     }
 
-    query = query.order('created_at', { ascending: false });
+    const { data, error } = await query;
 
-    const { data: dbOrders, error } = await query;
-    if (error) throw error;
+    if (error) {
+      console.error("❌ [DATA] Erreur Supabase loadOrdersFromDB:", error);
+      showToast("❌ Erreur de chargement des commandes");
+      return;
+    }
 
-    window.appData.orders = dbOrders || [];
-    window.orders = window.appData.orders;  // ✅ Synchronisation sécurisée
+    window.appData.orders = data || [];
+    console.log(`✅ [DATA] ${window.appData.orders.length} commandes chargées (role: ${role})`);
 
-    console.log(`✅ [DATA] ${window.appData.orders.length} commandes chargées`);
-    return window.appData.orders;
-
-  } catch (error) {
-    console.error("❌ [DATA] Erreur loadOrdersFromDB:", error);
-    return window.appData.orders;
+  } catch (e) {
+    console.error("❌ [DATA] Erreur critique loadOrdersFromDB:", e);
+    showToast("❌ Erreur : " + (e.message || "Inconnue"));
   }
 }
+
+window.loadOrdersFromDB = loadOrdersFromDB;
 
 // ==========================================
 // 🔄 CHARGEMENT COMPLET (TOUTES LES DONNÉES)
@@ -439,5 +396,14 @@ document.addEventListener('app:ready', async () => {
   await loadAllData(true);
   startDataRefresh(60000); // Rafraîchir toutes les 60s
 });
+
+// ==========================================
+// 🚀 EXPOSITION GLOBALE
+// ==========================================
+window.loadStoresFromDB = loadStoresFromDB;
+window.loadProductsFromDB = loadProductsFromDB;
+window.loadCategoriesFromDB = loadCategoriesFromDB;
+window.loadAllData = loadAllData;
+window.startDataRefresh = startDataRefresh;
 
 console.log("✅ [02-data.js] Module de données chargé !");

@@ -1439,7 +1439,7 @@ window.loadAdminSettings = loadAdminSettings;
 window.saveAdminSettings = saveAdminSettings;
 
 // ==========================================
-// 🚚 LIVRAISON AUTONOME (ADMIN)
+// 🚗 LIVRAISON AUTONOME (ADMIN)
 // ==========================================
 function toggleBillingStoreField() {
   const terms = document.getElementById('admin-payment-terms').value;
@@ -1617,7 +1617,7 @@ window.loadDispatchQueueAdmin = async function() {
 
           <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top: 0.75rem;">
             <button class="btn btn-sm" onclick="window.openAssignDriverModal('${order.id}')" style="background:#3b82f6; color:white; border:none; padding:6px 12px; border-radius:6px; font-weight:600; cursor:pointer;">
-              🚚 Assigner / File d'attente
+              🚗 Assigner / File d'attente
             </button>
             <button class="btn btn-sm btn-outline" onclick="window.showAdminOrderDetail('${order.id}')" style="padding:6px 12px; border-radius:6px; font-weight:600; cursor:pointer;">
               👁️ Détails
@@ -1767,19 +1767,23 @@ window.confirmManualAssign = async function(orderId) {
 };
 
 // ==========================================
-// 🚗 ADMIN: DRIVER STATUS WITH WORKING ORDER LINKS
+// 🚗 ADMIN: DRIVER STATUS (Robust Boolean Parsing)
 // ==========================================
 window.loadDriverStatusAdmin = async function() {
   const container = document.getElementById('admin-driver-status-container');
   if (!container) return;
-  container.innerHTML = '<div style="text-align:center; padding:2rem;">⏳ Chargement des livreurs et de leurs localisations...</div>';
+  container.innerHTML = '<div style="text-align:center; padding:2rem;">⏳ Chargement des livreurs...</div>';
 
   try {
     const { data: drivers, error } = await supabaseClient
-      .from('admin_profiles_view').select('*')
+      .from('admin_profiles_view')
+      .select('*')
       .order('is_online', { ascending: false });
 
     if (error) throw error;
+
+    // 🐛 DEBUG: Check what data we actually got
+    console.log('📊 [ADMIN] Raw driver data from DB:', drivers);
 
     if (!drivers || drivers.length === 0) {
       container.innerHTML = `
@@ -1792,18 +1796,18 @@ window.loadDriverStatusAdmin = async function() {
       return;
     }
 
-    // 🆕 Fetch actual orders to get RG-XXXX numbers AND full order data
+    // Fetch orders for drivers with active orders
     const orderIds = drivers.map(d => d.current_order_id).filter(Boolean);
     let ordersMap = {};
     if (orderIds.length > 0) {
       const { data: orders } = await supabaseClient
         .from('orders')
-        .select('*') // Fetch ALL fields so invoice modal works
+        .select('*')
         .in('id', orderIds);
       if (orders) orders.forEach(o => { ordersMap[o.id] = o; });
     }
 
-    // Pré-fetcher les localités via Mapbox
+    // Geocode locations
     const localityPromises = drivers.map(async (d) => {
       if (d.current_lat && d.current_lng) {
         d.locality = await getLocalityName(d.current_lat, d.current_lng);
@@ -1813,6 +1817,7 @@ window.loadDriverStatusAdmin = async function() {
     });
     await Promise.all(localityPromises);
 
+    // Render the table
     container.innerHTML = `
       <div style="overflow-x:auto;">
         <table style="width:100%; border-collapse:collapse; background:white; border-radius:8px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,0.1);">
@@ -1826,9 +1831,10 @@ window.loadDriverStatusAdmin = async function() {
           </thead>
           <tbody>
             ${drivers.map(driver => {
-              const isOnline = driver.is_online === true;
+              // ✅ FIX: Use !! to safely coerce DB values (strings/ints/booleans) to true/false
+              const isOnline = !!driver.is_online; 
+              const isAvailable = !!driver.is_available_for_dispatch;
               const state = driver.driver_state || 'active';
-              const isAvailable = driver.is_available_for_dispatch === true;
               
               let statusHTML = '';
               if (!isOnline) {
@@ -1841,24 +1847,16 @@ window.loadDriverStatusAdmin = async function() {
                 statusHTML = `<span style="display:inline-flex; align-items:center; gap:6px; color:#f59e0b;"><span style="width:10px; height:10px; border-radius:50%; background:#f59e0b;"></span> ⚠️ En ligne mais indisponible</span>`;
               }
 
-              // 🆕 FIX: Use a button (no href) that directly opens the invoice modal
               let orderCell = '<span style="color:#9ca3af;">—</span>';
               if (driver.current_order_id) {
                 const order = ordersMap[driver.current_order_id];
                 const orderLabel = order?.order_number || `#${String(driver.current_order_id).slice(0, 8).toUpperCase()}`;
                 const orderStatus = order?.status || 'inconnu';
                 
-                // Encode order data as JSON for direct modal opening
-                const orderDataStr = order 
-                  ? encodeURIComponent(JSON.stringify(order))
-                  : '';
-                
                 orderCell = `
                   <button type="button" 
-                     onclick="${orderDataStr ? `window._openOrderFromDriverStatus('${orderDataStr}')` : `window._openOrderById('${driver.current_order_id}')`}" 
-                     style="display:inline-flex; align-items:center; gap:6px; text-decoration:none; color:#1d4ed8; font-weight:600; padding:4px 10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; font-size:0.85rem; cursor:pointer; transition:all 0.2s;"
-                     onmouseover="this.style.background='#dbeafe'"
-                     onmouseout="this.style.background='#eff6ff'">
+                     onclick="window._openOrderById('${driver.current_order_id}')" 
+                     style="display:inline-flex; align-items:center; gap:6px; text-decoration:none; color:#1d4ed8; font-weight:600; padding:4px 10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; font-size:0.85rem; cursor:pointer;">
                     📦 ${orderLabel}
                     <span style="font-size:0.7rem; opacity:0.7;">(${orderStatus})</span>
                   </button>
@@ -1885,7 +1883,16 @@ window.loadDriverStatusAdmin = async function() {
     `;
   } catch (error) {
     console.error('❌ Erreur loadDriverStatusAdmin:', error);
-    container.innerHTML = `<p style="color:red; text-align:center; padding:2rem;">❌ Erreur de chargement: ${error.message}</p>`;
+    container.innerHTML = `
+      <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:1.5rem; text-align:center;">
+        <div style="font-size:2rem; margin-bottom:0.5rem;">❌</div>
+        <h3 style="color:#991b1b; margin:0 0 0.5rem 0;">Erreur de chargement</h3>
+        <p style="color:#7f1d1d; font-size:0.9rem; margin:0 0 1rem 0; font-family:monospace;">${error.message}</p>
+        <button onclick="window.loadDriverStatusAdmin()" style="padding:8px 16px; background:#ef4444; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:600;">
+          🔄 Réessayer
+        </button>
+      </div>
+    `;
   }
 };
 
@@ -2151,7 +2158,7 @@ window.processDriverPayout = async function(driverId, amount) {
 
 
 // ==========================================
-// 🚚 GESTION DE L'ASSIGNATION DES LIVREURS (ADMIN)
+// 🚗 GESTION DE L'ASSIGNATION DES LIVREURS (ADMIN)
 // ==========================================
 
 async function openAssignDriverModal(orderId) {
@@ -2240,6 +2247,9 @@ async function confirmDirectAssign() {
   }
 }
 
+// ==========================================
+// 🚗 ADMIN: AJOUTER UN LIVREUR À LA FILE (FIXED)
+// ==========================================
 async function confirmAddToQueue() {
   const orderId = document.getElementById('assign-driver-order-id').value;
   const driverId = document.getElementById('assign-driver-select').value;
@@ -2251,19 +2261,19 @@ async function confirmAddToQueue() {
 
   try {
     showToast('⏳ Ajout à la file d\'attente...');
-    
-    // Insérer dans la table driver_dispatch_queue
+
+    // ✅ FIX: Use 'offered_at' (the real column) instead of 'created_at'
     const { error: queueError } = await supabaseClient
       .from('driver_dispatch_queue')
       .insert({
         order_id: orderId,
         driver_id: driverId,
-        status: 'pending', // Le statut sera mis à jour quand le livreur acceptera/refusera
-        created_at: new Date().toISOString()
+        status: 'pending',
+        offered_at: new Date().toISOString()
       });
 
     if (queueError) {
-      // Gérer le cas où le livreur est déjà dans la file (contrainte d'unicité)
+      // Duplicate key = driver already in queue for this order
       if (queueError.code === '23505') {
         showToast('⚠️ Ce livreur est déjà dans la file pour cette commande.');
         return;
@@ -2273,11 +2283,13 @@ async function confirmAddToQueue() {
 
     showToast('✅ Livreur ajouté à la file d\'attente !');
     closeModal('admin-assign-driver-modal');
+
     if (typeof loadDispatchQueueAdmin === 'function') loadDispatchQueueAdmin();
+    if (typeof loadDriverStatusAdmin === 'function') loadDriverStatusAdmin();
 
   } catch (err) {
     console.error('❌ Erreur ajout à la file:', err);
-    showToast('❌ Erreur: ' + err.message);
+    showToast('❌ Erreur: ' + (err.message || 'Inconnue'));
   }
 }
 

@@ -7,6 +7,143 @@
 console.log("🔄 [06-client.js] Chargement des fonctions client...");
 
 // ==========================================
+// 📏 DISTANCE PRÉCISE — SOURCE OF TRUTH = ADRESSE
+// ==========================================
+// On géocode TOUJOURS l'adresse. Si les coordonnées stockées
+// (store/client) contredisent leur propre adresse (>2km), on les
+// ignore, on utilise le géocodage, et on corrige la base.
+// Aucun Haversine de facturation — uniquement l'itinéraire Mapbox.
+// ==========================================
+window._distanceCache = {};
+window._geoCache = {};
+
+// Résout le token Mapbox quel que soit le nom utilisé ailleurs
+function _mapboxToken() {
+  if (typeof MAPBOX_TOKEN !== 'undefined' && MAPBOX_TOKEN && !MAPBOX_TOKEN.includes('YOUR_MAPBOX')) return MAPBOX_TOKEN;
+  if (typeof MAPBOX_ACCESS_TOKEN !== 'undefined' && MAPBOX_ACCESS_TOKEN && !MAPBOX_ACCESS_TOKEN.includes('YOUR_MAPBOX')) return MAPBOX_ACCESS_TOKEN;
+  return null;
+}
+
+// Haversine — UNIQUEMENT pour vérifier la cohérence coordonnée/adresse (jamais pour facturer)
+function _haversineKm(aLat, aLng, bLat, bLng) {
+  if (!aLat || !aLng || !bLat || !bLng) return Infinity;
+  const R = 6371;
+  const dLat = (bLat - aLat) * Math.PI / 180;
+  const dLon = (bLng - aLng) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(aLat * Math.PI / 180) * Math.cos(bLat * Math.PI / 180) *
+            Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// Géocodage basique
+async function geocodeAddress(address) {
+  if (!address) return null;
+  const token = _mapboxToken();
+  if (!token) { console.error('❌ [GEOCODE] Mapbox token not configured'); return null; }
+  try {
+    const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json?access_token=${token}&limit=1&country=ca`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('geocode ' + res.status);
+    const data = await res.json();
+    if (data.features && data.features.length > 0) {
+      const [lng, lat] = data.features[0].center;
+      return { lat, lng };
+    }
+    return null;
+  } catch (e) { console.error('❌ [GEOCODE] Error:', e); return null; }
+}
+
+// Géocodage avec cache par adresse (24h pour un succès, 1h pour un échec)
+async function geocodeAddressCached(address) {
+  if (!address) return null;
+  const key = address.trim().toLowerCase();
+  const cached = window._geoCache[key];
+  const ttl = cached && cached.coords ? 24 * 60 * 60 * 1000 : 60 * 60 * 1000;
+  if (cached && (Date.now() - cached.ts) < ttl) return cached.coords;
+  const coords = await geocodeAddress(address);
+  window._geoCache[key] = { coords, ts: Date.now() };
+  return coords;
+}
+
+// Résout des coordonnées fiables : l'adresse prime sur les coordonnées stockées.
+async function resolveCoords({ lat, lng, address, persist }) {
+  const geo = await geocodeAddressCached(address);
+  if (geo) {
+    const storedOk = lat && lng && _haversineKm(parseFloat(lat), parseFloat(lng), geo.lat, geo.lng) <= 2.0;
+    if (!storedOk) {
+      console.warn('📍 [DISTANCE] Stored coords contradict address — using geocoded:', address);
+      if (persist) { try { await persist(geo); } catch (e) { console.warn('⚠️ persist failed:', e); } }
+      return geo;
+    }
+    return { lat: parseFloat(lat), lng: parseFloat(lng) };
+  }
+  // Pas de géocodage possible : on retombe sur les coordonnées stockées
+  if (lat && lng) return { lat: parseFloat(lat), lng: parseFloat(lng) };
+  return null;
+}
+
+async function calculatePreciseDistance(storeId, clientLat, clientLng, clientAddress = null) {
+  console.log('📏 [DISTANCE] start storeId:', storeId);
+
+  const store = (window.appData.stores || []).find(s => String(s.id) === String(storeId));
+  if (!store) { console.error('❌ [DISTANCE] Store not found:', storeId); return 0; }
+
+  // 1. Coordonnées COMMERCE fiables (adresse prime, correction persistée)
+  const storeCoords = await resolveCoords({
+    lat: store.lat, lng: store.lng, address: store.address,
+    persist: (g) => supabaseClient.from('stores').update({ lat: g.lat, lng: g.lng }).eq('id', store.id)
+  });
+  if (!storeCoords) { console.error('❌ [DISTANCE] Could not resolve store coords'); return 0; }
+
+  // 2. Coordonnées CLIENT fiables (adresse prime, cache local)
+  const user = window.currentUser || {};
+  const clientCoords = await resolveCoords({
+    lat: clientLat, lng: clientLng, address: clientAddress || user.address || user.adresse,
+    persist: (g) => { if (window.currentUser) { window.currentUser.lat = g.lat; window.currentUser.lng = g.lng; } }
+  });
+  if (!clientCoords) { console.error('❌ [DISTANCE] Could not resolve client coords'); return 0; }
+
+  console.log('📍 [DISTANCE] store:', storeCoords, '| client:', clientCoords);
+
+  // 3. Cache itinéraire
+  const cacheKey = `${storeId}-${storeCoords.lat.toFixed(4)}-${storeCoords.lng.toFixed(4)}-${clientCoords.lat.toFixed(4)}-${clientCoords.lng.toFixed(4)}`;
+  const cached = window._distanceCache[cacheKey];
+  if (cached && (Date.now() - cached.timestamp) < 10 * 60 * 1000) {
+    console.log('📏 [DISTANCE] Cache hit:', cached.distance.toFixed(2), 'km');
+    return cached.distance;
+  }
+
+  // 4. Mapbox Directions (itinéraire réel)
+  const token = _mapboxToken();
+  if (!token) { console.error('❌ [DISTANCE] Mapbox token not configured'); return 0; }
+
+  try {
+    const url = `https://api.mapbox.com/directions/v5/mapbox/driving/${storeCoords.lng},${storeCoords.lat};${clientCoords.lng},${clientCoords.lat}?geometries=geojson&access_token=${token}`;
+    console.log('📏 [DISTANCE] Calling Mapbox API...');
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Mapbox API error: ${response.status}`);
+    const data = await response.json();
+
+    if (data.routes && data.routes.length > 0) {
+      const distanceKm = data.routes[0].distance / 1000;
+      // Garde-fou : un itinéraire routier ne peut pas être plus court que la ligne droite
+      const straight = _haversineKm(storeCoords.lat, storeCoords.lng, clientCoords.lat, clientCoords.lng);
+      if (distanceKm < straight) {
+        console.warn(`⚠️ [DISTANCE] route ${distanceKm.toFixed(2)} < straight ${straight.toFixed(2)} — coordonnées suspectes`);
+      }
+      console.log(`📏 [DISTANCE] Mapbox route: ${distanceKm.toFixed(2)} km (straight ${straight.toFixed(2)} km)`);
+      window._distanceCache[cacheKey] = { distance: distanceKm, timestamp: Date.now() };
+      return distanceKm;
+    }
+    throw new Error('No routes found');
+  } catch (error) {
+    console.error('❌ [DISTANCE] Mapbox API failed:', error.message);
+    return 0;
+  }
+}
+
+// ==========================================
 // 🏠 NAVIGATION : TABLEAU DE BORD
 // ==========================================
 async function showClientDashboard() {
@@ -132,7 +269,6 @@ async function renderStoresGrid(containerId) {
         </div>`;
     }).join('') + '</div>';
 
-    // ✅ Attach listeners safely
     container.querySelectorAll('.store-card').forEach(card => {
       card.addEventListener('click', () => {
         const storeId = card.getAttribute('data-store-id');
@@ -222,7 +358,6 @@ async function openStoreDetail(store_id) {
   renderClientProductsGrid(store.id, 'all', validProducts);
   if (typeof updateInlineCartCount === 'function') updateInlineCartCount();
 
-  // ✅ Attach category filter listeners
   document.querySelectorAll('.cat-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const storeId = btn.getAttribute('data-store-id');
@@ -231,7 +366,6 @@ async function openStoreDetail(store_id) {
     });
   });
 
-  // ✅ Attach view cart button
   document.getElementById('btn-view-cart')?.addEventListener('click', scrollToCart);
 }
 
@@ -387,13 +521,13 @@ function attachCartItemListeners() {
     if (b.getAttribute('data-action') === 'increase') window.cart[idx].qty = (window.cart[idx].qty || 1) + 1;
     else { window.cart[idx].qty = (window.cart[idx].qty || 1) - 1; if (window.cart[idx].qty <= 0) window.cart.splice(idx, 1); }
     saveCartToStorage(); updateCart();
-    if (typeof initCartSummary === 'function') initCartSummary();
+    if (typeof updateCartSummary === 'function') updateCartSummary();
   }));
   c.querySelectorAll('.btn-remove-item').forEach(b => b.addEventListener('click', e => {
     e.stopPropagation();
     window.cart.splice(parseInt(b.getAttribute('data-idx')), 1);
     saveCartToStorage(); updateCart();
-    if (typeof initCartSummary === 'function') initCartSummary();
+    if (typeof updateCartSummary === 'function') updateCartSummary();
     showToast('🗑️ Article retiré du panier');
   }));
 }
@@ -408,7 +542,7 @@ function clearCart() {
   showToast('✅ Panier vidé !');
 }
 
-function scrollToCart() {
+async function scrollToCart() {
   document.querySelectorAll('.view').forEach(v => { v.style.display = 'none'; v.classList.remove('active'); });
   const clientView = document.getElementById('view-client');
   if (clientView) { clientView.style.display = 'block'; clientView.classList.add('active'); }
@@ -421,7 +555,9 @@ function scrollToCart() {
 
   document.getElementById('cart-section').style.display = 'block';
   updateCart();
-  if (typeof initCartSummary === 'function') initCartSummary();
+
+  if (typeof updateCartSummary === 'function') await updateCartSummary();
+
   setTimeout(() => document.getElementById('cart-section').scrollIntoView({ behavior: 'smooth' }), 100);
   window.setActiveNavItem('nav-client', 2);
 }
@@ -546,7 +682,7 @@ async function showClientOrderDetail(orderId) {
   const clientView = document.getElementById('view-client');
   if (clientView) { clientView.style.display = 'block'; clientView.classList.add('active'); }
 
-  ['client-dashboard-section', 'stores-section', 'store-detail-section', 'cart-section', 
+  ['client-dashboard-section', 'stores-section', 'store-detail-section', 'cart-section',
    'client-orders-section', 'client-profile-section'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
@@ -586,7 +722,7 @@ async function renderClientOrderDetail(orderId) {
           <button id="btn-fallback-dashboard" class="btn btn-outline" style="padding:10px 20px; margin:0 0.5rem;">🏠 Tableau de bord</button>
           <button id="btn-fallback-orders" class="btn btn-primary" style="padding:10px 20px; margin:0 0.5rem;">← Retour aux commandes</button>
         </div>`;
-      
+
       document.getElementById('btn-fallback-dashboard')?.addEventListener('click', showClientDashboard);
       document.getElementById('btn-fallback-orders')?.addEventListener('click', showClientOrders);
       return;
@@ -596,7 +732,7 @@ async function renderClientOrderDetail(orderId) {
 
     const statusMeta = getClientOrderStatusMeta(order.status);
     const date = new Date(order.created_at).toLocaleString('fr-CA', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    
+
     const items = order.items || [];
     const itemsHTML = items.map(item => `
       <div style="display:flex; justify-content:space-between; align-items:center; padding:1rem; border-bottom:1px solid #f3f4f6;">
@@ -628,7 +764,7 @@ async function renderClientOrderDetail(orderId) {
         <div style="font-size:0.75rem; color:#6b7280; text-transform:uppercase; font-weight:700; margin-bottom:0.25rem;">📍 Adresse de livraison</div>
         <div style="color:#0a1929; font-weight:500;">${order.client_address}</div>
       </div>` : '';
-      
+
     const driverHTML = order.driver_name ? `
       <div style="background:#eff6ff; padding:1rem; border-radius:8px; margin-bottom:1rem; border-left:4px solid #3b82f6;">
         <div style="font-size:0.75rem; color:#6b7280; text-transform:uppercase; font-weight:700; margin-bottom:0.25rem;">🚗 Livreur assigné</div>
@@ -644,7 +780,7 @@ async function renderClientOrderDetail(orderId) {
     const qst = parseFloat(order.qst_amount || 0);
     const tip = parseFloat(order.tip || 0);
     const total = parseFloat(order.total || 0);
-    
+
     let seniorDiscountHTML = '';
     if (order.is_senior) {
       const originalDelivery = baseFee + distFee;
@@ -660,7 +796,7 @@ async function renderClientOrderDetail(orderId) {
 
     container.innerHTML = `
       <div style="background:white; border-radius:12px; padding:1.5rem; box-shadow:0 4px 6px -1px rgba(0,0,0,0.1); border:1px solid #e5e7eb; max-width:800px; margin:0 auto;">
-        
+
         <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; padding-bottom:1rem; border-bottom:2px solid #f3f4f6; flex-wrap:wrap; gap:1rem;">
           <div>
             <h2 style="margin:0 0 0.5rem 0; color:#0a1929; font-size:1.5rem; font-weight:800;">
@@ -688,7 +824,7 @@ async function renderClientOrderDetail(orderId) {
             <span style="color:#4b5563;">Sous-total articles</span>
             <span style="font-weight:600; color:#0a1929;">${subtotal.toFixed(2)} $</span>
           </div>
-          
+
           <div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px dashed #d1d5db;">
             <div style="display:flex; justify-content:space-between; padding:0.4rem 0; font-size:0.9rem; color:#4b5563;">
               <span>Frais de livraison</span>
@@ -738,7 +874,7 @@ async function renderClientOrderDetail(orderId) {
         </div>
 
         <div style="margin-top:1.5rem; display:flex; gap:0.75rem; flex-wrap:wrap; justify-content:flex-end;">
-          ${['pending', 'confirmed', 'searching_driver'].includes(order.status) ? 
+          ${['pending', 'confirmed', 'searching_driver'].includes(order.status) ?
             `<button id="btn-cancel-order" data-order-id="${order.id}" class="btn" style="padding:10px 20px; background:#ef4444; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:600; font-size:0.95rem;">❌ Annuler la commande</button>` : ''}
           <button id="btn-back-orders" class="btn" style="padding:10px 20px; background:white; color:#4b5563; border:1px solid #d1d5db; border-radius:8px; cursor:pointer; font-weight:600; font-size:0.95rem;">← Retour aux commandes</button>
           <button id="btn-back-dashboard" class="btn" style="padding:10px 20px; background:#0a1929; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:600; font-size:0.95rem;">🏠 Tableau de bord</button>
@@ -750,7 +886,7 @@ async function renderClientOrderDetail(orderId) {
     if (btnCancel) {
       btnCancel.addEventListener('click', () => cancelClientOrder(btnCancel.getAttribute('data-order-id')));
     }
-    
+
     document.getElementById('btn-back-orders')?.addEventListener('click', showClientOrders);
     document.getElementById('btn-back-dashboard')?.addEventListener('click', showClientDashboard);
 
@@ -764,7 +900,7 @@ async function renderClientOrderDetail(orderId) {
         <button id="btn-error-dashboard" class="btn btn-outline" style="padding:10px 20px; margin:0 0.5rem;">🏠 Tableau de bord</button>
         <button id="btn-error-orders" class="btn btn-primary" style="padding:10px 20px; margin:0 0.5rem;">← Retour aux commandes</button>
       </div>`;
-    
+
     document.getElementById('btn-error-dashboard')?.addEventListener('click', showClientDashboard);
     document.getElementById('btn-error-orders')?.addEventListener('click', showClientOrders);
   }
@@ -785,14 +921,14 @@ async function cancelClientOrder(orderId) {
 }
 
 // ==========================================
-// 💳 CHECKOUT — DYNAMIC SETTINGS
+// 💳 MISE À JOUR DU PANIER (avec distance précise)
 // ==========================================
-function updateCartSummary() {
+async function updateCartSummary() {
+  console.log('📏 [CART] updateCartSummary called');
   const cartItems = window.cart || [];
   const user = window.currentUser;
 
   if (!user || cartItems.length === 0) {
-    // Hide summary if empty
     const summary = document.getElementById('cart-summary-section');
     if (summary) summary.style.display = 'none';
     return;
@@ -801,7 +937,7 @@ function updateCartSummary() {
   const summary = document.getElementById('cart-summary-section');
   if (summary) summary.style.display = 'block';
 
-  // 1. Récupérer les paramètres (fallback sur les valeurs par défaut)
+  // 1. Paramètres
   const settings = (window._appSettingsCache || window.appSettings || {});
   const baseFee = Number(settings.delivery_base_fee) || 7.00;
   const perKm = Number(settings.delivery_per_km_fee) || 1.00;
@@ -809,7 +945,7 @@ function updateCartSummary() {
   const qstRate = Number(settings.qst_rate) || 0.09975;
   const seniorRate = Number(settings.senior_discount_rate) || 0.35;
 
-  // 2. Calculs de base
+  // 2. Sous-total
   let subtotal = 0;
   cartItems.forEach(item => {
     const cleanPrice = parseFloat(String(item.price).replace(/[^\d.-]/g, '')) || 0;
@@ -817,23 +953,28 @@ function updateCartSummary() {
     subtotal += (cleanPrice * qty);
   });
 
-  // 3. Distance et Frais de livraison
-  let distance = parseFloat(window.currentDeliveryDistance || 0);
+  // 3. Distance précise
   const storeId = cartItems[0] ? (cartItems[0].store_id || cartItems[0].storeId) : null;
-  
-  // Si la distance n'est pas encore calculée, on fait une estimation haversine rapide
-  if (distance === 0 && storeId && user.lat && user.lng) {
-    const store = (window.appData.stores || []).find(s => String(s.id) === String(storeId));
-    if (store && store.lat && store.lng) {
-      const R = 6371; 
-      const dLat = (store.lat - user.lat) * Math.PI / 180;
-      const dLon = (store.lng - user.lng) * Math.PI / 180;
-      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-                Math.cos(user.lat * Math.PI / 180) * Math.cos(store.lat * Math.PI / 180) *
-                Math.sin(dLon/2) * Math.sin(dLon/2);
-      distance = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  let distance = 0;
+
+  if (storeId) {
+    const clientAddress = user.address || user.adresse || null;
+    distance = await calculatePreciseDistance(storeId, user.lat, user.lng, clientAddress);
+
+    if (distance === 0) {
+      console.error('❌ [CART] Distance calculation failed');
+      const cartVisible = document.getElementById('cart-section')?.style.display === 'block';
+      if (cartVisible) showToast('⚠️ Impossible de calculer la distance. Vérifiez votre adresse.');
+      return;
     }
+  } else {
+    console.error('❌ [CART] Missing store ID');
+    const cartVisible = document.getElementById('cart-section')?.style.display === 'block';
+    if (cartVisible) showToast('⚠️ Commerce non spécifié');
+    return;
   }
+
+  window.currentDeliveryDistance = distance;
 
   const is_senior = user.is_senior || false;
   const is_first_nation = user.is_first_nation || false;
@@ -851,14 +992,14 @@ function updateCartSummary() {
   const total = subtotal + delivery_fee + gst_amount + qst_amount;
   const fmt = (n) => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' $';
 
-  // 4. Mise à jour de l'adresse de ramassage (Commerce)
+  // 4. Adresse de ramassage
   const store = storeId ? (window.appData.stores || []).find(s => String(s.id) === String(storeId)) : null;
   const pickupAddrEl = document.getElementById('cart-pickup-address');
   if (pickupAddrEl) {
     pickupAddrEl.textContent = store ? (store.address || 'Adresse du commerce non disponible') : 'Commerce non spécifié';
   }
 
-  // 5. Mise à jour de l'adresse de livraison
+  // 5. Adresse de livraison
   const clientAddress = user.address || user.adresse || 'Adresse non spécifiée';
   const elAddress = document.getElementById('cart-delivery-address');
   if (elAddress) {
@@ -869,26 +1010,23 @@ function updateCartSummary() {
     };
   }
 
-  // 6. Helpers pour mettre à jour le texte
+  // 6. UI
   const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
 
-  // 7. Remplir les sections détaillées
   setText('cart-subtotal', fmt(subtotal));
-  setText('cart-distance', distance > 0 ? `~ ${distance.toFixed(1)} km` : '— km');
+  setText('cart-distance', `~ ${distance.toFixed(1)} km`);
   setText('cart-delivery-fee', fmt(delivery_fee));
   setText('cart-taxes', fmt(gst_amount + qst_amount));
   setText('cart-total', fmt(total));
 
-  // Détail des frais de livraison
   const bd = document.getElementById('cart-fee-breakdown');
   if (bd) {
     let rows = `<div style="display:flex; justify-content:space-between; margin-bottom:0.25rem;"><span>Frais de base</span><span>${fmt(baseFee)}</span></div>`;
-    rows += `<div style="display:flex; justify-content:space-between; margin-bottom:0.25rem;"><span>Distance (${distance.toFixed(1)} km)</span><span>${fmt(perKm * distance)}</span></div>`;
+    rows += `<div style="display:flex; justify-content:space-between; margin-bottom:0.25rem;"><span>Distance (${distance.toFixed(1)} km × ${fmt(perKm)})</span><span>${fmt(perKm * distance)}</span></div>`;
     if (is_senior) rows += `<div style="display:flex; justify-content:space-between; margin-bottom:0.25rem; color:#1e40af;"><span>Rabais aîné 65+</span><span>− ${fmt(seniorSaving)}</span></div>`;
     bd.innerHTML = rows;
   }
 
-  // Détail des taxes
   const tb = document.getElementById('cart-tax-breakdown');
   if (tb) {
     let taxRows = `<div style="display:flex; justify-content:space-between; margin-bottom:0.25rem;"><span>TPS (GST)</span><span>${fmt(gst_amount)}</span></div>`;
@@ -896,14 +1034,14 @@ function updateCartSummary() {
     tb.innerHTML = taxRows;
   }
 
-  // 8. Solde et bouton
+  // 7. Solde & bouton
   const currentBalance = parseFloat(user.wallet_balance || 0);
   const elBalance = document.getElementById('cart-wallet-balance');
   if (elBalance) elBalance.textContent = fmt(currentBalance);
 
   const btnCheckout = document.getElementById('btn-go-to-checkout');
   const warning = document.getElementById('cart-balance-warning');
-  
+
   if (btnCheckout && warning) {
     if (currentBalance < total) {
       warning.style.display = 'block';
@@ -919,6 +1057,8 @@ function updateCartSummary() {
       btnCheckout.textContent = '💳 Passer la commande →';
     }
   }
+
+  console.log('✅ [CART] Summary updated:', { distance: distance.toFixed(2) + ' km', delivery_fee: delivery_fee.toFixed(2) + ' $', total: total.toFixed(2) + ' $' });
 }
 
 function showCheckoutConfirmation() {
@@ -945,17 +1085,10 @@ function showCheckoutConfirmation() {
   let distance = parseFloat(window.currentDeliveryDistance || 0);
   const storeId = cartItems[0] ? (cartItems[0].store_id || cartItems[0].storeId) : null;
 
-  if (distance === 0 && storeId && user.lat && user.lng) {
-    const store = (window.appData.stores || []).find(s => String(s.id) === String(storeId));
-    if (store && store.lat && store.lng) {
-      const R = 6371;
-      const dLat = (store.lat - user.lat) * Math.PI / 180;
-      const dLon = (store.lng - user.lng) * Math.PI / 180;
-      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-                Math.cos(user.lat * Math.PI / 180) * Math.cos(store.lat * Math.PI / 180) *
-                Math.sin(dLon/2) * Math.sin(dLon/2);
-      distance = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-    }
+  if (distance === 0) {
+    console.error('❌ [CHECKOUT] No distance available — cart summary must run first');
+    showToast('⚠️ Distance non calculée. Retournez au panier.');
+    return;
   }
 
   const is_senior = user.is_senior || false;
@@ -1121,7 +1254,6 @@ async function performSearch(query) {
       </div>
     `).join('');
 
-    // ✅ Attach listeners safely
     suggestionsDiv.querySelectorAll('.search-result-item').forEach(item => {
       item.addEventListener('click', () => {
         const type = item.getAttribute('data-type');
@@ -1191,7 +1323,6 @@ function renderLandingStores() {
     `;
   }).join('');
 
-  // ✅ Attach listeners safely
   g.querySelectorAll('.landing-store-card').forEach(card => {
     card.addEventListener('click', () => {
       const storeId = card.getAttribute('data-store-id');
@@ -1265,12 +1396,11 @@ function renderClientActiveDelivery(orders) {
 
   const active = (orders || []).filter(o => ACTIVE_STATUSES.includes(o.status));
 
-  // Header dynamique + compteur
   const titleEl = document.querySelector('#client-active-delivery-container .section-title');
   if (titleEl) {
     titleEl.textContent = active.length > 0
-      ? `🚚 Livraisons en cours (${active.length})`
-      : '🚚 Livraisons en cours';
+      ? `🚗 Livraisons en cours (${active.length})`
+      : '🚗 Livraisons en cours';
   }
 
   if (active.length === 0) {
@@ -1282,7 +1412,6 @@ function renderClientActiveDelivery(orders) {
 
   container.innerHTML = active.map(buildActiveCard).join('');
 
-  // Délégation : clic carte + bouton Détails (aucun inline onclick)
   container.querySelectorAll('.active-delivery-card').forEach(card => {
     if (card.__bound) return; card.__bound = true;
     card.addEventListener('click', (e) => {
@@ -1307,7 +1436,6 @@ function buildActiveCard(order) {
   const statusLabel = getDeliveryStatusLabel(order.status);
   const distance = order.delivery_distance_km ? `${order.delivery_distance_km} km` : '—';
   const storeName = order.store_name || 'Livraison autonome';
-  // ✅ Adresse COMPLÈTE (plus de shortenAddress)
   const fullAddress = order.client_address || 'Adresse non spécifiée';
   const safeId = String(order.id).replace(/"/g, '&quot;');
   const safeStore = (storeName || '').replace(/</g, '&lt;');
@@ -1412,7 +1540,6 @@ function renderClientRecentProducts(orders) {
       </div>
     </div>`).join('');
 
-  // ✅ Attach listeners safely
   container.querySelectorAll('.recent-product-card').forEach(card => {
     card.addEventListener('click', () => {
       const productId = card.getAttribute('data-product-id');
@@ -1449,15 +1576,21 @@ function renderFeaturedStores() {
   const container = document.getElementById('featured-stores-grid');
   if (!container) return;
 
-  const stores = (window.appData.stores || []).filter(s => s.status === 'active').slice(0, 3);
+  const stores = (window.appData.stores || []).filter(s => {
+    if (s.status !== 'active') return false;
+    if (typeof getStoreStatus === 'function') {
+      return getStoreStatus(s).isOpen;
+    }
+    return true;
+  }).slice(0, 3);
+
   const products = window.appData.products || [];
 
   if (stores.length === 0) {
-    container.innerHTML = '<p style="text-align:center; color:#6b7280; grid-column:1/-1; padding:2rem;">Aucun commerce disponible pour le moment.</p>';
+    container.innerHTML = '<p style="text-align:center; color:#6b7280; grid-column:1/-1; padding:2rem;">Aucun commerce ouvert pour le moment.</p>';
     return;
   }
 
-  // ✅ Helper : retire les emojis d'une chaîne (conserve le texte)
   const stripEmoji = (str) => String(str || '')
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
     .trim();
@@ -1469,16 +1602,14 @@ function renderFeaturedStores() {
       ? getStoreStatus(s)
       : { isOpen: true, color: '#10b981', badge: 'Ouvert' };
 
-    // ✅ Badge sans emoji (ex: "Ouvert" au lieu de "🟢 Ouvert")
     const badgeText = stripEmoji(status.badge) || (status.isOpen ? 'Ouvert' : 'Fermé');
 
     return `
-      <div onclick="openStoreDetail('${s.id}')" 
+      <div onclick="openStoreDetail('${s.id}')"
            style="background:white; border-radius:12px; padding:1.5rem; border:1px solid #e5e7eb; cursor:pointer; text-align:center; transition:all 0.3s ease; box-shadow:0 2px 8px rgba(0,0,0,0.05); position:relative; overflow:hidden;"
            onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 10px 20px rgba(0,0,0,0.1)'; this.style.borderColor='#f5a623'"
            onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(0,0,0,0.05)'; this.style.borderColor='#e5e7eb'">
-        
-        <!-- ✅ Badge Statut (sans emoji) -->
+
         <span style="position:absolute; top:12px; right:12px; background:${status.color}; color:white; padding:4px 10px; border-radius:20px; font-size:0.75rem; font-weight:bold; box-shadow:0 2px 4px rgba(0,0,0,0.1); z-index:2;">
           ${badgeText}
         </span>
@@ -1545,5 +1676,7 @@ window.confirmAndPay = confirmAndPay;
 window.clearCart = clearCart;
 window.renderLandingStores = renderLandingStores;
 window.openStoreFromLanding = openStoreFromLanding;
+window.calculatePreciseDistance = calculatePreciseDistance;
+window.geocodeAddress = geocodeAddress;
 
 console.log("✅ [06-client.js] Fonctions client chargées !");
