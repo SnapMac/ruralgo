@@ -18,6 +18,10 @@
         <p class="page-subtitle">Commandes disponibles, prêtes et en cours</p>
       </div>
       <div class="page-header-actions">
+        <button id="btn-refresh-driver-dashboard" class="btn btn-outline btn-sm"
+          onclick="window.manualRefreshDriverDashboard()" title="Rafraîchir">
+          🔄
+        </button>
         <button class="btn btn-outline btn-sm" onclick="showDriverHistory()">📜 Historique</button>
         <button class="btn btn-outline btn-sm" onclick="showDriverEarnings()">💰 Gains</button>
       </div>
@@ -25,8 +29,6 @@
 
     <main class="page-body">
 
-      <!-- Statut En ligne / Hors ligne -->
-      <div id="driver-status-container"></div>
 
       <!-- STATS GRID -->
       <div class="driver-stats-grid">
@@ -57,16 +59,26 @@
           </div>
         </div>
 
-        <!-- NOUVEAU : Position dans la file -->
-        <div class="driver-stat-card">
-          <div class="driver-stat-icon">📍</div>
-          <div class="driver-stat-content">
-            <div class="driver-stat-label">Position dans la file</div>
-            <div class="driver-stat-value" id="d-queue-position">—</div>
-            <div class="driver-stat-trend" id="d-queue-label">Aucune commande</div>
-          </div>
+        <!-- ✅ NEW: Status management card (replaces "Position dans la file") -->
+        <div class="driver-stat-card" id="driver-status-card" style="min-height:150px;">
+          <div style="text-align:center;color:#94a3b8;padding:1rem;">⏳ Chargement du statut...</div>
         </div>
       </div>
+
+      <!-- 🐛 DEBUG PANEL (hidden by default) -->
+<div id="driver-debug-panel" style="display:none;"></div>
+
+
+      <!-- 🎯 UNIFIED DRIVER COMMAND CENTER (NOW FIRST) -->
+      <div id="driver-command-center" style="margin-top: 1.5rem;">
+        <div style="text-align:center; padding:2rem; color:#64748b;">⏳ Chargement des commandes...</div>
+      </div>
+
+      <!-- Hidden legacy containers -->
+      <div id="driver-available-orders" style="display:none;"></div>
+      <div id="driver-ready-orders" style="display:none;"></div>
+      <div id="driver-active-orders" style="display:none;"></div>
+
 
 
       <!-- Add this inside <main class="page-body"> in driver-dashboard-section, after the stats grid -->
@@ -115,44 +127,6 @@
         </div>
       </div>
 
-      <!-- 🟢 COMMANDES DISPONIBLES -->
-      <div class="driver-section">
-        <div class="driver-section-header">
-          <h3 class="driver-section-title">
-            📦 Commandes Disponibles
-            <span class="driver-section-count" id="available-count">0</span>
-          </h3>
-        </div>
-        <div id="driver-available-orders" class="orders-list">
-          <!-- Injecté par JS -->
-        </div>
-      </div>
-
-      <!-- 🟡 COMMANDES PRÊTES -->
-      <div class="driver-section">
-        <div class="driver-section-header">
-          <h3 class="driver-section-title">
-            🟡 Commandes Prêtes à Récupérer
-            <span class="driver-section-count" id="ready-count">0</span>
-          </h3>
-        </div>
-        <div id="driver-ready-orders" class="orders-list">
-          <!-- Injecté par JS -->
-        </div>
-      </div>
-
-      <!-- 🔵 LIVRAISON EN COURS -->
-      <div class="driver-section">
-        <div class="driver-section-header">
-          <h3 class="driver-section-title">
-            🔵 Livraison en Cours
-            <span class="driver-section-count" id="in-progress-count">0</span>
-          </h3>
-        </div>
-        <div id="driver-active-orders" class="orders-list">
-          <!-- Injecté par JS -->
-        </div>
-      </div>
 
     </main>
   </section>

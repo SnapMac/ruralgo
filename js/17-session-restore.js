@@ -7,6 +7,9 @@ console.log("⏳ [17-session] Script chargé...");
 // ==========================================
 // 🎯 ROUTEUR : REDIRECTION PAR RÔLE (POST-LOGIN / SESSION RESTORE)
 // ==========================================
+// ==========================================
+// 🎯 ROUTEUR : REDIRECTION PAR RÔLE (POST-LOGIN / SESSION RESTORE)
+// ==========================================
 window.redirectToRoleDashboard = function (user) {
   if (!user || !user.role) return;
 
@@ -22,19 +25,30 @@ window.redirectToRoleDashboard = function (user) {
   if (role === 'client') {
     const v = document.getElementById('view-client');
     if (v) { v.style.display = 'block'; v.classList.add('active'); }
-    // ✅ NOUVEAU : le client atterrit sur son tableau de bord
     if (typeof window.showClientDashboard === 'function') {
       window.showClientDashboard();
     } else if (typeof window.showClientStores === 'function') {
-      window.showClientStores(); // fallback si le dashboard n'est pas encore chargé
+      window.showClientStores();
     }
     console.log("✅ [ROUTER] Tableau de bord client affiché");
   }
   else if (role === 'store') {
+    // ✅ FIX : Multi-fallback pour le commerce
     const v = document.getElementById('view-store');
     if (v) { v.style.display = 'block'; v.classList.add('active'); }
-    if (typeof window.showStoreDashboard === 'function') window.showStoreDashboard();
-    console.log("✅ [ROUTER] Vue commerce affichée");
+    
+    if (typeof window.goToMyStore === 'function') {
+      window.goToMyStore();
+      console.log("✅ [ROUTER] goToMyStore() appelé");
+    } else if (typeof window.showStoreDashboard === 'function') {
+      window.showStoreDashboard();
+      console.log("✅ [ROUTER] showStoreDashboard() appelé");
+    } else if (typeof window.showStoreOrders === 'function') {
+      window.showStoreOrders();
+      console.log("✅ [ROUTER] showStoreOrders() appelé (fallback)");
+    } else {
+      console.error("❌ [ROUTER] Aucune fonction de dashboard commerce trouvée");
+    }
   }
   else if (role === 'driver' || role === 'livreur') {
     const v = document.getElementById('view-driver');
@@ -408,13 +422,37 @@ window.showProfile = function () {
   }
 };
 
+
+
 // ==========================================
 // 🛠️ CRÉATION DYNAMIQUE DE LA MODALE PROFIL
 // ==========================================
-function createAndOpenProfileModal(user) {
+// ==========================================
+// 🛠️ CRÉATION DYNAMIQUE DE LA MODALE PROFIL (avec options facturation)
+// ==========================================
+async function createAndOpenProfileModal(user) {
   // Supprimer l'ancienne modale si elle existe
   const oldModal = document.getElementById('profile-modal');
   if (oldModal) oldModal.remove();
+
+  // ✅ Rafraîchir les données depuis la DB pour avoir is_senior / is_first_nation à jour
+  let u = user;
+  if (user && user.id) {
+    try {
+      const { data, error } = await supabaseClient
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (data && !error) {
+        u = { ...user, ...data };
+        window.currentUser = u;
+        localStorage.setItem('currentUser', JSON.stringify(u));
+      }
+    } catch (e) {
+      console.warn('⚠️ [PROFIL] Erreur rafraîchissement:', e);
+    }
+  }
 
   // Définir les champs selon le rôle
   const roleLabels = {
@@ -433,21 +471,21 @@ function createAndOpenProfileModal(user) {
     admin: { bg: '#ede9fe', text: '#5b21b6' }
   };
 
-  const roleInfo = roleLabels[user.role] || user.role;
-  const colors = roleColors[user.role] || { bg: '#f3f4f6', text: '#6b7280' };
-  const initials = (user.name || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  const roleInfo = roleLabels[u.role] || u.role;
+  const colors = roleColors[u.role] || { bg: '#f3f4f6', text: '#6b7280' };
+  const initials = (u.name || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
   // Champs à afficher selon le rôle
   const fields = [
-    { label: '📧 Email', value: user.email || '-' },
-    { label: '📞 Téléphone', value: user.phone || '-' },
-    { label: '📍 Adresse', value: user.address || '-' }
+    { label: '📧 Email', value: u.email || '-' },
+    { label: '📞 Téléphone', value: u.phone || '-' },
+    { label: '📍 Adresse', value: u.address || '-' }
   ];
 
-  if (user.role === 'client' && user.wallet_balance !== undefined) {
+  if (u.role === 'client' && u.wallet_balance !== undefined) {
     fields.push({
       label: '💰 Solde',
-      value: parseFloat(user.wallet_balance || 0).toFixed(2) + ' $',
+      value: parseFloat(u.wallet_balance || 0).toFixed(2) + ' $',
       highlight: true
     });
   }
@@ -458,6 +496,36 @@ function createAndOpenProfileModal(user) {
       <div style="font-weight: 600; color: #111827;">${f.value}</div>
     </div>
   `).join('');
+
+  // ✅ Section options de facturation (CLIENT UNIQUEMENT)
+  const isClient = u.role && u.role.toLowerCase() === 'client';
+  let billingHtml = '';
+  
+  if (isClient) {
+    const seniorBadge = u.is_senior
+      ? '<span style="background:#dbeafe; color:#1e40af; padding:4px 10px; border-radius:12px; font-size:0.8rem; font-weight:600;">👵 65+ actif</span>'
+      : '<span style="background:#f3f4f6; color:#6b7280; padding:4px 10px; border-radius:12px; font-size:0.8rem;">👵 65+ inactif</span>';
+    
+    const fnBadge = u.is_first_nation
+      ? '<span style="background:#fef3c7; color:#92400e; padding:4px 10px; border-radius:12px; font-size:0.8rem; font-weight:600;">🪶 Exonération taxes</span>'
+      : '<span style="background:#f3f4f6; color:#6b7280; padding:4px 10px; border-radius:12px; font-size:0.8rem;">🪶 Exonération taxes inactive</span>';
+
+    billingHtml = `
+      <div style="margin-top:0.5rem; padding:1rem; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">
+        <div style="font-size:0.7rem; color:#6b7280; text-transform:uppercase; font-weight:700; margin-bottom:0.6rem; letter-spacing:0.5px;">
+          🎯 Options de facturation
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.6rem;">
+          ${seniorBadge}
+          ${fnBadge}
+        </div>
+        <div style="font-size:0.8rem; color:#64748b;">
+          Ces options s'appliquent automatiquement à vos commandes.
+          <a href="#" id="billing-edit-link" style="color:#f5a623; font-weight:600; text-decoration:none; margin-left:4px;">Modifier →</a>
+        </div>
+      </div>
+    `;
+  }
 
   const modal = document.createElement('div');
   modal.id = 'profile-modal';
@@ -472,17 +540,19 @@ function createAndOpenProfileModal(user) {
         <div style="width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg, #f5a623 0%, #d48a1b 100%); display:flex; align-items:center; justify-content:center; color:white; font-size:1.8rem; font-weight:bold; margin:0 auto; box-shadow: 0 4px 6px -1px rgba(245, 166, 35, 0.3);">
           ${initials}
         </div>
-        <h3 style="margin:1rem 0 0.5rem 0; color:#111827; font-size:1.3rem;">${user.name || 'Utilisateur'}</h3>
+        <h3 style="margin:1rem 0 0.5rem 0; color:#111827; font-size:1.3rem;">${u.name || 'Utilisateur'}</h3>
         <span style="background:${colors.bg}; color:${colors.text}; padding:4px 12px; border-radius:9999px; font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">
           ${roleInfo}
         </span>
       </div>
 
-      <div style="display:grid; gap:0.75rem; margin-bottom:1.5rem;">
+      <div style="display:grid; gap:0.75rem; margin-bottom:1rem;">
         ${fieldsHtml}
       </div>
 
-      <div style="display:flex; gap:0.75rem; justify-content:flex-end;">
+      ${billingHtml}
+
+      <div style="display:flex; gap:0.75rem; justify-content:flex-end; margin-top:1.5rem;">
         <button onclick="document.getElementById('profile-modal').remove()" 
                 style="padding:0.6rem 1.2rem; background:#f3f4f6; color:#374151; border:none; border-radius:6px; cursor:pointer; font-weight:600;">
           Fermer
@@ -496,6 +566,23 @@ function createAndOpenProfileModal(user) {
   `;
 
   document.body.appendChild(modal);
+
+  // ✅ Attacher le lien "Modifier →" de la section facturation
+  setTimeout(() => {
+    const editLink = document.getElementById('billing-edit-link');
+    if (editLink) {
+      editLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        const modal = document.getElementById('profile-modal');
+        if (modal) modal.remove();
+        setTimeout(() => {
+          if (typeof window.openEditProfileModal === 'function') {
+            window.openEditProfileModal();
+          }
+        }, 150);
+      });
+    }
+  }, 50);
 }
 
 window.goToMyProfileHome = function () {

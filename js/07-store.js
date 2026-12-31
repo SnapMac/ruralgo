@@ -6,6 +6,11 @@
 
 console.log("🔄 [07-store.js] Chargement du dashboard commerce...");
 
+// ==========================================
+// 🔄 AUTO-REFRESH FOR STORE DASHBOARD
+// ==========================================
+let storeRefreshInterval = null;
+const STORE_REFRESH_INTERVAL_MS = 30000; // 30 seconds
 
 // ==========================================
 // 🗺️ GÉOCODAGE AUTO DES ADRESSES (Mapbox)
@@ -49,22 +54,29 @@ async function saveStoreCoords(storeId, lat, lng) {
   }
 }
 
+// ==========================================
+// 🌐 EDGE FUNCTION HELPER (Local vs Remote)
+// ==========================================
 async function callEdgeFunction(functionName, body) {
-  const { data, error } = await callEdgeFunction('dispatch-next-driver', {
-    order_id: orderId
-  });
-
-  if (error) {
-    showToast('⚠️ Confirmée, mais erreur dispatch');
+  const isLocal = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+  if (isLocal) {
+    try {
+      const res = await fetch(`http://127.0.0.1:54321/functions/v1/${functionName}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabaseClient.auth.session()?.access_token || supabaseClient.supabaseKey}`
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      return { data, error: res.status >= 400 ? data : null };
+    } catch (e) {
+      return { data: null, error: { message: "Local Edge Function not running." } };
+    }
   } else {
-    showToast(`✅ Offre envoyée à ${data?.driver || 'un livreur'}`);
+    return await supabaseClient.functions.invoke(functionName, { body });
   }
-
-  // In 08-driver.js — when driver declines
-  await callEdgeFunction('dispatch-next-driver', {
-    order_id: orderId,
-    declined_driver_id: user.id
-  });
 }
 
 // ==========================================
@@ -86,9 +98,6 @@ function getCategories() {
 function getCurrentUser() {
   return window.currentUser;
 }
-
-
-
 
 // ==========================================
 // 🧭 NAVIGATION PRINCIPALE
@@ -175,7 +184,6 @@ function showStoreProducts() {
   );
   switchInventoryTab('products');
 }
-
 
 // ==========================================
 // 🏪 DASHBOARD COMMERCE — DESIGN SYSTEM
@@ -297,16 +305,15 @@ async function showStoreDashboard() {
       });
     }
 
+    // ✅ Start auto-refresh when dashboard loads
+    window.startStoreAutoRefresh();
+
     console.log("✅ [STORE] Dashboard mis à jour");
 
   } catch (err) {
     console.error("❌ [STORE] Erreur dashboard:", err);
   }
 }
-
-
-
-
 
 /**
  * Afficher les produits récents dans le dashboard
@@ -342,10 +349,6 @@ function renderRecentProducts(products) {
     </div>
   `).join('');
 }
-
-
-
-
 
 // ==========================================
 // 📦 COMMANDES — VERSION FINALE UNIQUE
@@ -395,17 +398,20 @@ async function loadStoreOrders() {
     }
 
     // 2. Charger les commandes DIRECTEMENT depuis Supabase
-    const { data: orders } = await supabaseClient
+    // ✅ FIX: Destructure both data AND error
+    const { data: orders, error } = await supabaseClient
       .from('orders')
       .select(`
-    *,
-    store:stores!orders_store_id_fkey(id, name),
-    billing_store:stores!orders_billing_store_id_fkey(id, name)
-  `)
-      .or(`store_id.eq.${currentStoreId},billing_store_id.eq.${currentStoreId}`)
+        *,
+        store:stores!orders_store_id_fkey(id, name),
+        billing_store:stores!orders_billing_store_id_fkey(id, name)
+      `)
+      .or(`store_id.eq.${window.currentStoreId},billing_store_id.eq.${window.currentStoreId}`)
       .order('created_at', { ascending: false });
 
+    // ✅ FIX: Check error first, then data
     if (error) throw error;
+    if (!orders) throw new Error('Aucune commande retournée');
 
     window.currentStoreOrders = orders || [];
     window._storeOrders = window.currentStoreOrders; // Pour la facture
@@ -418,13 +424,14 @@ async function loadStoreOrders() {
     // 4. Afficher
     applyOrderFilter();
 
-  } catch (error) {
-    console.error("❌ [STORE] Erreur loadStoreOrders:", error);
+  } catch (err) {
+    // ✅ FIX: Use 'err' (the catch parameter) instead of 'error'
+    console.error("❌ [STORE] Erreur loadStoreOrders:", err);
     container.innerHTML = `
       <div class="empty-state no-results">
         <div class="empty-state-icon">❌</div>
         <h3>Erreur de chargement</h3>
-        <p>${error.message}</p>
+        <p>${err.message || 'Erreur inconnue'}</p>
         <button class="btn btn-primary" onclick="loadStoreOrders()" style="margin-top:1rem;">
           🔄 Réessayer
         </button>
@@ -631,7 +638,7 @@ window.getStoreOrderStatusMeta = function (status) {
     'pending': { label: '⏳ En attente', color: '#f59e0b' },
     'confirmed': { label: '✅ Confirmée', color: '#3b82f6' },
     'searching_driver': { label: '🔍 Recherche livreur', color: '#8b5cf6' },
-    'driver_assigned': { label: '🚗 Livreur assigné', color: '#8b5cf6' }, // 🆕
+    'driver_assigned': { label: '🚗 Livreur assigné', color: '#8b5cf6' },
     'preparing': { label: '🔥 En préparation', color: '#3b82f6' },
     'in_progress': { label: '🔥 En préparation', color: '#3b82f6' },
     'ready_for_pickup': { label: '📦 Prête', color: '#8b5cf6' },
@@ -730,6 +737,9 @@ window.generateStoreOrderCard = function (order) {
   `;
 };
 
+// ==========================================
+// 🔄 MISE À JOUR DU STATUT D'UNE COMMANDE (Commerce)
+// ==========================================
 window.updateStoreOrderStatus = async function (orderId, newStatus, note = '') {
   // 🛡️ Garde-fou : ne jamais envoyer un statut inconnu à la base
   const ALLOWED = [
@@ -753,13 +763,25 @@ window.updateStoreOrderStatus = async function (orderId, newStatus, note = '') {
   try {
     showToast('⏳ Mise à jour...');
 
-    const { data: orderData } = await supabaseClient
+    // 1. Récupérer l'historique actuel + driver_id
+    const { data: orderData, error: selectError } = await supabaseClient
       .from('orders')
-      .select('status_history, driver_id')
+      .select('status_history, driver_id, client_id')
       .eq('id', orderId)
-      .single();
+      .maybeSingle();
 
-    const history = Array.isArray(orderData?.status_history) ? orderData.status_history : [];
+    if (selectError) {
+      console.error('❌ Erreur lecture commande:', selectError);
+      showToast('❌ Erreur : ' + selectError.message);
+      return;
+    }
+
+    if (!orderData) {
+      showToast('❌ Commande introuvable');
+      return;
+    }
+
+    const history = Array.isArray(orderData.status_history) ? orderData.status_history : [];
     history.push({
       status: newStatus,
       time: new Date().toISOString(),
@@ -769,25 +791,43 @@ window.updateStoreOrderStatus = async function (orderId, newStatus, note = '') {
     // Quand on confirme, on passe réellement en 'searching_driver' pour déclencher le dispatch
     const actualStatus = newStatus === 'confirmed' ? 'searching_driver' : newStatus;
 
-    const { error } = await supabaseClient
+    // 2. Mettre à jour le statut et l'historique
+    const { error: updateError } = await supabaseClient
       .from('orders')
       .update({ status: actualStatus, status_history: history })
       .eq('id', orderId);
-    if (error) throw error;
 
-    // 🚨 Déclencher la recherche de livreur
-    if (newStatus === 'confirmed') {
-      const { error: dispatchErr } = await callEdgeFunction('dispatch-next-driver', { order_id: orderId });
-      if (dispatchErr) {
-        console.warn("⚠️ Erreur dispatch:", dispatchErr);
-        showToast('⚠️ Confirmée, mais erreur de recherche de livreur.');
-      } else {
-        showToast('✅ Confirmée. Recherche de livreur en cours...');
-      }
+    if (updateError) {
+      console.error('❌ Erreur mise à jour:', updateError);
+      showToast('❌ Erreur : ' + updateError.message);
+      return;
     }
 
-    // 🆕 Notifier le livreur assigné quand la commande est prête
-    if (newStatus === 'ready_for_pickup' && orderData?.driver_id) {
+    // 3. 🚨 Déclencher la recherche de livreur (si confirmé)
+    if (newStatus === 'confirmed') {
+      try {
+        if (typeof callEdgeFunction === 'function') {
+          const { error: dispatchErr } = await callEdgeFunction('dispatch-next-driver', { order_id: orderId });
+          if (dispatchErr) {
+            console.warn('⚠️ Erreur dispatch Edge Function:', dispatchErr);
+            showToast('✅ Confirmée. ⚠️ Recherche de livreur en erreur (voir console).');
+          } else {
+            showToast('✅ Confirmée. Recherche de livreur en cours...');
+          }
+        } else {
+          console.warn('⚠️ callEdgeFunction non disponible, dispatch manuel requis');
+          showToast('✅ Commande confirmée.');
+        }
+      } catch (dispatchCatchErr) {
+        console.warn('⚠️ Dispatch échoué (CORS local probable):', dispatchCatchErr.message || dispatchCatchErr);
+        showToast('✅ Commande confirmée. (Dispatch en attente)');
+      }
+    } else {
+      showToast('✅ Statut mis à jour : ' + actualStatus);
+    }
+
+    // 4. 🆕 Notifier le livreur assigné quand la commande est prête
+    if (newStatus === 'ready_for_pickup' && orderData.driver_id) {
       try {
         await supabaseClient.from('notifications').insert({
           user_id: orderData.driver_id,
@@ -796,15 +836,45 @@ window.updateStoreOrderStatus = async function (orderId, newStatus, note = '') {
           type: 'success',
           is_read: false
         });
-      } catch (e) { console.warn("⚠️ Notification:", e); }
+        console.log('✅ Notification envoyée au livreur:', orderData.driver_id);
+      } catch (notifErr) {
+        console.warn('⚠️ Notification échouée:', notifErr.message || notifErr);
+      }
     }
 
-    showToast('✅ Statut mis à jour !');
-    await window.loadStoreOrders();
+    // 5. 🆕 Notifier le client quand la commande est confirmée
+    if (newStatus === 'confirmed' && orderData.client_id) {
+      try {
+        await supabaseClient.from('notifications').insert({
+          user_id: orderData.client_id,
+          title: '✅ Commande confirmée',
+          message: 'Votre commande a été confirmée par le commerce.',
+          type: 'success',
+          is_read: false
+        });
+      } catch (notifErr) {
+        console.warn('⚠️ Notification client échouée:', notifErr.message || notifErr);
+      }
+    }
+
+    // 6. Recharger la liste des commandes avec un petit délai pour la cohérence DB
+    setTimeout(async () => {
+      try {
+        if (typeof window.loadStoreOrders === 'function') {
+          await window.loadStoreOrders();
+        }
+      } catch (reloadErr) {
+        console.error('❌ Erreur rechargement commandes:', reloadErr);
+        console.warn('⚠️ Tentative de rechargement complet...');
+        if (typeof window.showStoreOrders === 'function') {
+          window.showStoreOrders();
+        }
+      }
+    }, 300);
 
   } catch (error) {
     console.error('❌ Erreur updateStoreOrderStatus:', error);
-    showToast('❌ Erreur : ' + error.message);
+    showToast('❌ Erreur : ' + (error.message || 'Inconnue'));
   }
 };
 
@@ -1534,9 +1604,6 @@ async function fetchPendingOrdersCount() {
   } catch (err) { console.error('❌ Erreur stats store:', err); }
 }
 
-
-
-
 // ==========================================
 // 🛍️ PRODUCT MANAGEMENT CARD
 // ==========================================
@@ -1583,7 +1650,7 @@ function renderOrderProcessingCard(order) {
     'pending': { label: 'À préparer', class: 'pending' },
     'confirmed': { label: 'Confirmée', class: 'confirmed' },
     'searching_driver': { label: 'Recherche livreur', class: 'confirmed' },
-    'driver_assigned': { label: 'Livreur assigné', class: 'confirmed' }, // 🆕
+    'driver_assigned': { label: 'Livreur assigné', class: 'confirmed' },
     'preparing': { label: 'En préparation', class: 'confirmed' },
     'in_progress': { label: 'En préparation', class: 'confirmed' },
     'ready_for_pickup': { label: 'Prête', class: 'ready' },
@@ -1605,7 +1672,6 @@ function renderOrderProcessingCard(order) {
       <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">🖨️ Facture</button>
     `;
   } else if (['confirmed', 'searching_driver', 'driver_assigned', 'preparing', 'in_progress'].includes(order.status)) {
-    // 🆕 driver_assigned ajouté → le store peut enfin marquer "Prête"
     actionsHTML = `
       <button class="btn btn-success" onclick="window.updateStoreOrderStatus('${order.id}', 'ready_for_pickup')">📦 Prête</button>
       <button class="btn btn-outline" onclick="window.openOrderInvoiceModal(window._storeOrders.find(o => String(o.id) === String('${order.id}')))">🖨️ Facture</button>
@@ -1682,6 +1748,106 @@ function renderRecentProducts(products) {
     renderProductManagementCard(product)
   ).join('');
 }
+
+// ==========================================
+// 🔄 STORE DASHBOARD AUTO-REFRESH
+// ==========================================
+window.startStoreAutoRefresh = function() {
+  // Clear any existing interval to prevent duplicates
+  if (storeRefreshInterval) {
+    clearInterval(storeRefreshInterval);
+  }
+
+  console.log(`⏱️ [STORE] Auto-refresh started (every ${STORE_REFRESH_INTERVAL_MS / 1000}s)`);
+
+  storeRefreshInterval = setInterval(() => {
+    // Only refresh if the store view is currently visible
+    const storeViewVisible = document.getElementById('view-store')?.style.display === 'block';
+    
+    if (storeViewVisible) {
+      if (typeof window.loadStoreOrders === 'function') {
+        window.loadStoreOrders();
+      }
+      if (typeof loadDashboardOrders === 'function' && window.currentStoreId) {
+        loadDashboardOrders(window.currentStoreId, 5);
+      }
+      if (typeof fetchPendingOrdersCount === 'function') {
+        fetchPendingOrdersCount();
+      }
+    } else {
+      // Auto-stop when leaving store view
+      window.stopStoreAutoRefresh();
+    }
+  }, STORE_REFRESH_INTERVAL_MS);
+};
+
+window.stopStoreAutoRefresh = function() {
+  if (storeRefreshInterval) {
+    clearInterval(storeRefreshInterval);
+    storeRefreshInterval = null;
+    console.log('⏸️ [STORE] Auto-refresh stopped');
+  }
+};
+
+window.manualRefreshStoreOrders = async function() {
+  const btn = document.getElementById('btn-refresh-store-orders');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Rafraîchissement...';
+  }
+  
+  try {
+    if (typeof window.loadStoreOrders === 'function') {
+      await window.loadStoreOrders();
+    }
+    if (typeof loadDashboardOrders === 'function' && window.currentStoreId) {
+      await loadDashboardOrders(window.currentStoreId, 5);
+    }
+    showToast('✅ Commandes rafraîchies');
+  } catch (err) {
+    console.error('❌ Erreur refresh:', err);
+    showToast('❌ Erreur de rafraîchissement');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '🔄 Rafraîchir';
+    }
+  }
+};
+
+// ==========================================
+// 🚀 EXPOSITION GLOBALE
+// ==========================================
+window.goToMyStore = goToMyStore;
+window.showStoreInventory = showStoreInventory;
+window.showStoreOrders = showStoreOrders;
+window.showStoreCategories = showStoreCategories;
+window.showStoreProducts = showStoreProducts;
+window.showStoreDashboard = showStoreDashboard;
+window.loadStoreOrders = loadStoreOrders;
+window.loadDashboardOrders = loadDashboardOrders;
+window.switchInventoryTab = switchInventoryTab;
+window.renderProductsTable = renderProductsTable;
+window.renderCategoriesTable = renderCategoriesTable;
+window.filterProducts = filterProducts;
+window.filterCategories = filterCategories;
+window.editProduct = editProduct;
+window.toggleProductAvailability = toggleProductAvailability;
+window.deleteProduct = deleteProduct;
+window.editCategory = editCategory;
+window.deleteCategory = deleteCategory;
+window.exportProducts = exportProducts;
+window.openStoreProductModal = openStoreProductModal;
+window.openStoreCategoryModal = openStoreCategoryModal;
+window.saveStoreCategory = saveStoreCategory;
+window.openEditStoreInfoModal = openEditStoreInfoModal;
+window.saveStoreInfo = saveStoreInfo;
+window.fetchPendingOrdersCount = fetchPendingOrdersCount;
+window.renderProductManagementCard = renderProductManagementCard;
+window.renderOrderProcessingCard = renderOrderProcessingCard;
+window.startStoreAutoRefresh = window.startStoreAutoRefresh;
+window.stopStoreAutoRefresh = window.stopStoreAutoRefresh;
+window.manualRefreshStoreOrders = window.manualRefreshStoreOrders;
 
 // ==========================================
 // 🚀 INITIALISATION

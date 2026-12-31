@@ -142,7 +142,7 @@ button[onclick="openEditProfileModal()"]:active {
 }
 
 /* ==========================================
-   🚚 ORDER TRACKING CARD — DESIGN SYSTEM
+   🚗 ORDER TRACKING CARD — DESIGN SYSTEM
    ========================================== */
 
 .order-tracking-card {
@@ -438,7 +438,7 @@ button[onclick="openEditProfileModal()"]:active {
 }
 
 /* ==========================================
-   🚚 CARTE LIVRAISON EN COURS (DYNAMIQUE)
+   🚗 CARTE LIVRAISON EN COURS (DYNAMIQUE)
    ========================================== */
 
 .active-delivery-card {
@@ -665,7 +665,7 @@ button[onclick="openEditProfileModal()"]:active {
 }
 
 
-/* 🚚 Carte "Livraison en cours" — bordure latérale UNIQUE = couleur du statut */
+/* 🚗 Carte "Livraison en cours" — bordure latérale UNIQUE = couleur du statut */
 .active-delivery-card {
   /* Empêche toute bordure/striate latérale héritée du thème */
   border-left-width: 4px !important;
