@@ -7,6 +7,21 @@
 console.log("🔄 [06-client.js] Chargement des fonctions client...");
 
 // ==========================================
+// 🛡️ SAFE DATA ACCESSORS (fixes deploy load-order)
+// ==========================================
+// window.appData may be undefined on a fresh deploy if 02-data.js
+// hasn't populated it yet. Never touch window.appData.X directly.
+window.appData = window.appData || {};
+window.appData.stores     = window.appData.stores     || window.stores     || [];
+window.appData.products   = window.appData.products   || window.products   || [];
+window.appData.categories = window.appData.categories || window.categories || [];
+window.appData.orders     = window.appData.orders     || window.orders     || [];
+
+const _stores     = () => (window.appData && window.appData.stores)     || window.stores     || [];
+const _products   = () => (window.appData && window.appData.products)   || window.products   || [];
+const _categories = () => (window.appData && window.appData.categories) || window.categories || [];
+
+// ==========================================
 // 🕒 STATUT COMMERCE (Ouvert / Fermé) — SOURCE OF TRUTH
 // ==========================================
 // Gère les INTERVALLES (Lun-Sam), les LISTES (Lun,Mar,Je),
@@ -1468,7 +1483,7 @@ async function loadClientDashboard() {
     renderClientActiveDelivery(orders);
     renderClientStats(orders);
     renderClientRecentProducts(orders);
-    renderFeaturedStores();
+    await renderFeaturedStores();
     updateQuickCartCount();
 
     if (window.RuralGoBannerState) {
@@ -1669,18 +1684,23 @@ function updateQuickCartCount() {
 // ==========================================
 // 🏪 COMMERCES EN VEDETTE (Dashboard teaser)
 // ==========================================
-function renderFeaturedStores() {
+async function renderFeaturedStores() {
   const container = document.getElementById('featured-stores-grid');
   if (!container) return;
 
-  // ✅ Montre TOUS les commerces actifs (triés : ouverts d'abord).
-  //    On ne filtre plus par isOpen — sinon un bug de statut vide le dashboard.
-  const allActive = (window.appData.stores || []).filter(s => s.status === 'active');
+  // ✅ Self-heal: if stores not loaded yet (fresh deploy), load them now
+  let stores = _stores();
+  if (stores.length === 0 && typeof loadStoresFromDB === 'function') {
+    try { await loadStoresFromDB(true); stores = _stores(); }
+    catch (e) { console.warn('⚠️ [FEATURED] loadStoresFromDB failed:', e); }
+  }
+
+  const allActive = stores.filter(s => s.status === 'active');
   const withStatus = allActive.map(s => ({ store: s, status: window.getStoreStatus(s) }));
   withStatus.sort((a, b) => (b.status.isOpen ? 1 : 0) - (a.status.isOpen ? 1 : 0));
   const featured = withStatus.slice(0, 3);
 
-  const products = window.appData.products || [];
+  const products = _products();
 
   if (featured.length === 0) {
     container.innerHTML = '<p style="text-align:center; color:#6b7280; grid-column:1/-1; padding:2rem;">Aucun commerce partenaire pour le moment.</p>';
