@@ -381,64 +381,63 @@ window.syncDriverBanner = function() {
 // 🎛️ STATUS CARD (title = online, value = availability)
 // ==========================================
 window.renderDriverStatusCard = function (user, availableCount = 0, bestPosition = null) {
-  const card = document.getElementById('driver-status-card');
-  if (!card) { console.warn('⚠️ [DRIVER] #driver-status-card not found'); return; }
+  try {
+    const card = document.getElementById('driver-status-card');
+    if (!card) { console.warn('⚠️ [DRIVER] #driver-status-card introuvable'); return; }
 
-  const isOnline = user.is_online === true;
-  const hasOrder = !!user.current_order_id;
-  const effectiveState = hasOrder ? 'busy' : (user.driver_state || 'active');
-  const isBusy = effectiveState === 'busy';
+    // user peut être null (session pas encore restaurée) → on affiche "hors ligne"
+    const u = user || {};
+    const isOnline = u.is_online === true;
+    const hasOrder = !!u.current_order_id;
+    const effectiveState = hasOrder ? 'busy' : (u.driver_state || 'active');
+    const isBusy = effectiveState === 'busy';
 
-  // Title (online status) color + dot
-  const dotColor = isOnline ? (isBusy ? '#f59e0b' : '#10b981') : '#9ca3af';
-  const accent   = dotColor;
-  const cardBg   = isOnline ? (isBusy ? '#fffbeb' : '#f0fdf4') : '#f9fafb';
+    const accent   = isOnline ? (isBusy ? '#f59e0b' : '#10b981') : '#9ca3af';
+    const dotColor = accent;
+    const cardBg   = isOnline ? (isBusy ? '#fffbeb' : '#f0fdf4') : '#f9fafb';
 
-  // Value (availability) text + color
-  let valueText, valueColor;
-  if (!isOnline)        { valueText = 'Indisponible'; valueColor = '#6b7280'; }
-  else if (hasOrder)    { valueText = '🔒 En course'; valueColor = '#b45309'; }
-  else if (isBusy)      { valueText = '🟠 Occupé';    valueColor = '#b45309'; }
-  else                  { valueText = '⚪ Disponible'; valueColor = '#047857'; }
+    let valueText, valueColor;
+    if (!isOnline)     { valueText = 'Indisponible'; valueColor = '#6b7280'; }
+    else if (hasOrder) { valueText = '🔒 En course'; valueColor = '#b45309'; }
+    else if (isBusy)   { valueText = '🟠 Occupé';    valueColor = '#b45309'; }
+    else               { valueText = '⚪ Disponible'; valueColor = '#047857'; }
 
-  const onlineBtnBg   = isOnline ? '#ef4444' : '#10b981';
-  const onlineBtnText = isOnline ? 'Déconnexion' : 'Connexion';
-  const busyBtnBg     = isBusy ? '#3b82f6' : '#f59e0b';
-  const busyBtnText   = isBusy ? 'Disponible' : 'Occupé';
+    const onlineBtnBg   = isOnline ? '#ef4444' : '#10b981';
+    const onlineBtnText = isOnline ? 'Déconnexion' : 'Connexion';
+    const busyBtnBg     = isBusy ? '#3b82f6' : '#f59e0b';
+    const busyBtnText   = isBusy ? 'Disponible' : 'Occupé';
+    const btnBase = 'flex:1;min-width:0;padding:7px 4px;color:white;border:none;border-radius:6px;font-weight:600;cursor:pointer;font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
 
-  const btnBase = 'flex:1;min-width:0;padding:7px 4px;color:white;border:none;border-radius:6px;font-weight:600;cursor:pointer;font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+    let secondBtn;
+    if (!isOnline) {
+      secondBtn = '';
+    } else if (hasOrder) {
+      secondBtn = `<button disabled style="${btnBase}background:#cbd5e1;cursor:not-allowed;">🔒 En course</button>`;
+    } else {
+      secondBtn = `<button onclick="window.toggleDriverBusyStatus()" style="${btnBase}background:${busyBtnBg};">${busyBtnText}</button>`;
+    }
+    const onlineBtnFlex = (!isOnline) ? 'flex:2;' : 'flex:1;';
 
-  // Build the right-hand button for the single row
-  let secondBtn;
-  if (!isOnline) {
-    secondBtn = ''; // offline → online button takes full width
-  } else if (hasOrder) {
-    secondBtn = `<button disabled style="${btnBase}background:#cbd5e1;cursor:not-allowed;">🔒 En course</button>`;
-  } else {
-    secondBtn = `<button onclick="window.toggleDriverBusyStatus()" style="${btnBase}background:${busyBtnBg};">${busyBtnText}</button>`;
+    card.style.borderLeft = `4px solid ${accent}`;
+    card.style.background = cardBg;
+    card.style.overflow = 'hidden';
+    card.innerHTML = `
+      <div class="driver-stat-icon">🚗</div>
+      <div class="driver-stat-content" style="min-width:0;flex:1;display:flex;flex-direction:column;gap:.3rem;overflow:hidden;">
+        <div style="display:flex;align-items:center;gap:.4rem;">
+          <span style="width:9px;height:9px;border-radius:50%;background:${dotColor};box-shadow:0 0 0 3px ${dotColor}33;flex-shrink:0;"></span>
+          <div class="driver-stat-label" style="margin:0;">${isOnline ? 'EN LIGNE' : 'HORS LIGNE'}</div>
+        </div>
+        <div class="driver-stat-value" style="font-size:1.2rem;color:${valueColor};line-height:1.1;">${valueText}</div>
+        <div style="display:flex;gap:.35rem;margin-top:.25rem;">
+          <button onclick="window.toggleDriverOnlineStatus()" style="${btnBase}${onlineBtnFlex}background:${onlineBtnBg};">${onlineBtnText}</button>
+          ${secondBtn}
+        </div>
+      </div>
+    `;
+  } catch (e) {
+    console.error('❌ [DRIVER] renderDriverStatusCard:', e);
   }
-  const onlineBtnFlex = (!isOnline) ? 'flex:2;' : 'flex:1;';
-
-  card.style.borderLeft = `4px solid ${accent}`;
-  card.style.background = cardBg;
-  card.style.overflow = 'hidden';
-  card.innerHTML = `
-    <div class="driver-stat-icon">🚗</div>
-    <div class="driver-stat-content" style="min-width:0;flex:1;display:flex;flex-direction:column;gap:.3rem;overflow:hidden;">
-      <!-- TITLE = online status -->
-      <div style="display:flex;align-items:center;gap:.4rem;">
-        <span style="width:9px;height:9px;border-radius:50%;background:${dotColor};box-shadow:0 0 0 3px ${dotColor}33;flex-shrink:0;"></span>
-        <div class="driver-stat-label" style="margin:0;">${isOnline ? 'EN LIGNE' : 'HORS LIGNE'}</div>
-      </div>
-      <!-- VALUE = availability -->
-      <div class="driver-stat-value" style="font-size:1.2rem;color:${valueColor};line-height:1.1;">${valueText}</div>
-      <!-- BUTTONS (single row) -->
-      <div style="display:flex;gap:.35rem;margin-top:.25rem;">
-        <button onclick="window.toggleDriverOnlineStatus()" style="${btnBase}${onlineBtnFlex}background:${onlineBtnBg};">${onlineBtnText}</button>
-        ${secondBtn}
-      </div>
-    </div>
-  `;
 };
 
 
@@ -634,77 +633,75 @@ function showDriverEarnings() {
 // 📊 DASHBOARD PRINCIPAL
 // ==========================================
 window.loadDriverDashboard = async function () {
+  const user = getCurrentUser();
+  if (!user?.id) return;
+
+  // ✅ RENDU IMMÉDIAT de la carte avec les données en cache (localStorage).
+  //    Le placeholder "⏳" disparaît en <10 ms, même si le réseau échoue.
+  window.renderDriverStatusCard(user, 0, null);
+
   try {
-    const user = getCurrentUser(); if (!user?.id) return;
-    await loadDispatchSettings(); await loadStoresFromDB(true);
-    await window.getDriverEarningsForOrder({ delivery_distance_km: 0 });
+    // --- données locales (non bloquantes) ---
+    try { await loadDispatchSettings(); } catch (e) { console.warn('⚠️ dispatch settings:', e); }
+    try { if (typeof loadStoresFromDB === 'function') await loadStoresFromDB(true); } catch (e) { console.warn('⚠️ stores:', e); }
 
-    const { data: profileData, error: profileError } = await supabaseClient
-      .from('profiles')
-      .select('is_online, driver_state, current_order_id, current_lat, current_lng, is_available_for_dispatch')
-      .eq('id', user.id)
-      .maybeSingle();
+    // --- profil (non bloquant) ---
+    try {
+      const { data: profileData, error: profileError } = await supabaseClient
+        .from('profiles')
+        .select('is_online, driver_state, current_order_id, current_lat, current_lng, is_available_for_dispatch')
+        .eq('id', user.id)
+        .maybeSingle();
 
-    if (profileError) console.warn('⚠️ Erreur lecture profil:', profileError);
-    if (profileData) {
-      user.is_online = profileData.is_online;
-      user.driver_state = profileData.driver_state;
-      user.current_order_id = profileData.current_order_id;
-      user.is_available_for_dispatch = profileData.is_available_for_dispatch;
-      if (profileData.current_lat && profileData.current_lng) window.updateDriverMapPosition(profileData.current_lat, profileData.current_lng);
-    }
-
-    await window.autoSetBusyIfOnOrder();
-
-    const { data: myOrders, error: err1 } = await supabaseClient.from('orders').select('*').eq('driver_id', user.id).order('created_at', { ascending: false });
-    
-    // Fetch queue entries WITH order details to see what's happening
-    const { data: myQueueEntries, error: errQueue } = await supabaseClient
-      .from('driver_dispatch_queue')
-      .select('order_id, status, offered_at, distance_km, orders(*)')
-      .eq('driver_id', user.id)
-      .in('status', ['pending', 'accepted']);
-    
-    if (err1 || errQueue) throw new Error(err1?.message || errQueue?.message);
-
-    console.log('🔍 [DEBUG] Queue entries with orders:', myQueueEntries);
-
-    const queuedOrderIds = myQueueEntries ? myQueueEntries.map(q => q.order_id) : [];
-    let queuedOrdersRaw = []; let queueInfo = {};
-    
-    if (queuedOrderIds.length > 0) {
-      // Try fetching orders individually to see which ones fail
-      for (const orderId of queuedOrderIds) {
-        const { data: order, error: orderErr } = await supabaseClient
-          .from('orders')
-          .select('*')
-          .eq('id', orderId)
-          .maybeSingle();
-        
-        if (orderErr) {
-          console.error(`❌ [DEBUG] Failed to fetch order ${orderId}:`, orderErr);
-        } else if (order) {
-          queuedOrdersRaw.push(order);
-          console.log(`✅ [DEBUG] Fetched order ${orderId}:`, order.status);
-        } else {
-          console.warn(`⚠️ [DEBUG] Order ${orderId} not found or RLS blocked`);
-        }
+      if (profileError) console.warn('⚠️ Erreur lecture profil:', profileError);
+      if (profileData) {
+        user.is_online = profileData.is_online;
+        user.driver_state = profileData.driver_state;
+        user.current_order_id = profileData.current_order_id;
+        user.is_available_for_dispatch = profileData.is_available_for_dispatch;
+        if (profileData.current_lat && profileData.current_lng) window.updateDriverMapPosition(profileData.current_lat, profileData.current_lng);
       }
-      
-      const { data: allQueueData } = await supabaseClient.from('driver_dispatch_queue').select('order_id, driver_id, status, offered_at').in('order_id', queuedOrderIds).in('status', ['pending', 'accepted']).order('offered_at', { ascending: true });
-      if (allQueueData) allQueueData.forEach(item => { if (!queueInfo[item.order_id]) queueInfo[item.order_id] = []; queueInfo[item.order_id].push(item); });
+    } catch (e) { console.warn('⚠️ profil:', e); }
+
+    // ✅ RE‑RENDU après le profil (valeurs fraîches)
+    window.renderDriverStatusCard(user, 0, null);
+
+    // --- auto busy ---
+    try { await window.autoSetBusyIfOnOrder(); } catch (e) { console.warn('⚠️ autoBusy:', e); }
+
+    // --- commandes + file (NON bloquantes : plus de throw) ---
+    let myOrders = [], myQueueEntries = [];
+    try {
+      const { data, error } = await supabaseClient.from('orders').select('*').eq('driver_id', user.id).order('created_at', { ascending: false });
+      if (error) console.warn('⚠️ orders:', error); else myOrders = data || [];
+    } catch (e) { console.warn('⚠️ orders fetch:', e); }
+
+    try {
+      const { data, error } = await supabaseClient.from('driver_dispatch_queue').select('order_id, status, offered_at, distance_km').eq('driver_id', user.id).in('status', ['pending', 'accepted']);
+      if (error) console.warn('⚠️ queue:', error); else myQueueEntries = data || [];
+    } catch (e) { console.warn('⚠️ queue fetch:', e); }
+
+    const queuedOrderIds = myQueueEntries.map(q => q.order_id);
+    let queuedOrdersRaw = []; let queueInfo = {};
+    if (queuedOrderIds.length > 0) {
+      try {
+        const { data: orders } = await supabaseClient.from('orders').select('*').in('id', queuedOrderIds);
+        if (orders) queuedOrdersRaw = orders;
+        const { data: allQueueData } = await supabaseClient.from('driver_dispatch_queue').select('order_id, driver_id, status, offered_at').in('order_id', queuedOrderIds).in('status', ['pending', 'accepted']).order('offered_at', { ascending: true });
+        if (allQueueData) allQueueData.forEach(item => { if (!queueInfo[item.order_id]) queueInfo[item.order_id] = []; queueInfo[item.order_id].push(item); });
+      } catch (e) { console.warn('⚠️ queued orders:', e); }
     }
 
-    window.appData.orders = [...(myOrders || []), ...queuedOrdersRaw]; window.orders = window.appData.orders;
+    window.appData = window.appData || {};
+    window.appData.orders = [...myOrders, ...queuedOrdersRaw]; window.orders = window.appData.orders;
 
-    // Status UI
+    // --- UI statut deux niveaux (bloc existant, inchangé) ---
     const statusContainer = document.getElementById('driver-status-container');
     if (statusContainer) {
       const isOnline = user.is_online === true;
       const hasActiveOrder = !!user.current_order_id;
       const effectiveState = hasActiveOrder ? 'busy' : (user.driver_state || 'active');
       const isBusy = effectiveState === 'busy';
-
       statusContainer.innerHTML = `
         <div style="background:white; padding:1.25rem; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:1rem;">
           <h3 style="margin:0 0 1rem 0; color:#0a1929; font-size:1.05rem; font-weight:700;">🚗 Votre statut</h3>
@@ -733,52 +730,48 @@ window.loadDriverDashboard = async function () {
       `;
     }
 
+    // --- stats ---
     const nameEl = document.getElementById('dashboard-driver-name') || document.getElementById('driver-name'); if (nameEl) nameEl.textContent = user.name || 'Livreur';
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    const todayDelivered = (myOrders || []).filter(o => new Date(o.created_at) >= today && ['delivered', 'completed'].includes(o.status));
+    const todayDelivered = myOrders.filter(o => new Date(o.created_at) >= today && ['delivered', 'completed'].includes(o.status));
     const todayEarnings = todayDelivered.reduce((s, o) => s + (parseFloat(o.delivery_fee) || 0), 0);
-    const totalDelivered = (myOrders || []).filter(o => ['delivered', 'completed'].includes(o.status)).length;
+    const totalDelivered = myOrders.filter(o => ['delivered', 'completed'].includes(o.status)).length;
     const elDeliveries = document.getElementById('d-deliveries'); if (elDeliveries) elDeliveries.textContent = todayDelivered.length;
     const elEarnings = document.getElementById('d-earnings'); if (elEarnings) elEarnings.textContent = `${todayEarnings.toFixed(2)} $`;
     const elTotal = document.getElementById('d-total'); if (elTotal) elTotal.textContent = totalDelivered;
 
+    // --- classification ---
     const TERMINAL = ['delivered', 'completed', 'cancelled'];
-
     const availableOrders = queuedOrdersRaw.filter(o => {
       if (TERMINAL.includes(o.status)) return false;
       const info = window.getDriverQueueInfo(o.id, queueInfo[o.id] || []);
       return info.status === 'pending';
     });
+    const ready = myOrders.filter(o => !TERMINAL.includes(o.status) && ['driver_assigned', 'ready_for_pickup', 'confirmed', 'preparing', 'in_progress', 'searching_driver', 'pending'].includes(o.status));
+    const active = myOrders.filter(o => ['picked_up', 'driver_to_client', 'delivering'].includes(o.status));
 
-    const ready = (myOrders || []).filter(o =>
-      !TERMINAL.includes(o.status) &&
-      ['driver_assigned', 'ready_for_pickup', 'confirmed', 'preparing', 'in_progress', 'searching_driver', 'pending'].includes(o.status)
-    );
-
-    const active = (myOrders || []).filter(o =>
-      ['picked_up', 'driver_to_client', 'delivering'].includes(o.status)
-    );
-
-    const activeQueueCount = availableOrders.length;
     let bestPosition = null;
     availableOrders.forEach(o => { const info = window.getDriverQueueInfo(o.id, queueInfo[o.id] || []); if (info.position > 0 && (bestPosition === null || info.position < bestPosition)) bestPosition = info.position; });
-    const elQueuePos = document.getElementById('d-queue-position'); const elQueueLabel = document.getElementById('d-queue-label');
-    if (elQueuePos && elQueueLabel) { if (activeQueueCount > 0) { elQueuePos.textContent = bestPosition ? `#${bestPosition}` : 'En file'; elQueuePos.style.color = bestPosition === 1 ? '#10b981' : '#f59e0b'; elQueueLabel.textContent = `${activeQueueCount} commande(s)`; } else { elQueuePos.textContent = '—'; elQueuePos.style.color = 'var(--color-primary)'; elQueueLabel.textContent = 'Aucune commande'; } }
 
-    console.log('🔍 [DEBUG] myOrders:', (myOrders || []).map(o => ({ id: String(o.id).slice(0, 8), status: o.status })));
-    console.log('🔍 [DEBUG] queuedOrdersRaw:', queuedOrdersRaw.map(o => ({ id: String(o.id).slice(0, 8), status: o.status })));
-    console.log('🔍 [DEBUG] queueInfo:', Object.keys(queueInfo).length, 'entries');
-    console.log('🔍 [DEBUG] availableOrders:', availableOrders.length, '| ready:', ready.length, '| active:', active.length);
+    // --- ✅ RENDU FINAL de la carte avec compte file ---
+    window.renderDriverStatusCard(user, availableOrders.length, bestPosition);
 
+    // --- commande unifiée ---
     if (typeof window.renderUnifiedCommandCenter === 'function') {
       window.renderUnifiedCommandCenter(availableOrders, ready, active, queueInfo);
     } else {
       console.error('❌ renderUnifiedCommandCenter is missing!');
     }
 
-    window.syncDriverBanner();
-    window.updateActiveRoute();
-  } catch (error) { console.error('❌ dashboard:', error); showToast('❌ Erreur de chargement'); }
+    try { window.syncDriverBanner(); } catch (e) { console.warn('⚠️ banner:', e); }
+    try { window.updateActiveRoute(); } catch (e) { console.warn('⚠️ route:', e); }
+
+  } catch (error) {
+    console.error('❌ dashboard:', error);
+    // ✅ SECOURS : même en cas d'erreur inattendue, on peint la carte
+    window.renderDriverStatusCard(getCurrentUser(), 0, null);
+    showToast('❌ Erreur de chargement');
+  }
 };
 
 // ==========================================
