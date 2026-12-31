@@ -114,6 +114,31 @@ window.getStoreStatus = function (store) {
   return { isOpen: false, color: soonOpen ? '#f59e0b' : '#ef4444', badge: soonOpen ? 'Bientôt ouvert' : 'Fermé' };
 };
 
+
+
+// ==========================================
+// 🔐 LIVE SESSION GUARD (fixes 401/42501 on deploy)
+// ==========================================
+window.ensureAuthSession = async function () {
+  try {
+    const { data: { user } } = await supabaseClient.auth.getUser();
+    if (user) {
+      // Re-sync stale localStorage identity with the real session
+      if (window.currentUser) {
+        window.currentUser.id = user.id;
+        window.currentUser.email = user.email;
+        localStorage.setItem('currentUser', JSON.stringify(window.currentUser));
+      } else {
+        window.currentUser = { id: user.id, email: user.email };
+      }
+      return user;
+    }
+  } catch (e) { console.warn('⚠️ ensureAuthSession:', e); }
+  return null;
+};
+
+
+
 // ==========================================
 // 📏 DISTANCE PRÉCISE — SOURCE OF TRUTH = ADRESSE
 // ==========================================

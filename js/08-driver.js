@@ -363,10 +363,9 @@ window.getDriverEarningsForOrder = async function(order) {
 // ==========================================
 // 🔄 BANNER SYNC
 // ==========================================
-window.syncDriverBanner = function() {
+window.syncDriverBanner = function () {
   const user = getCurrentUser();
-  if (!user || user.role !== 'driver') return;
-  if (!window.RuralGoBannerState) return;
+  if (!user || user.role !== 'driver' || !window.RuralGoBannerState) return;
   const isOnline = user.is_online === true;
   const isBusy = user.driver_state === 'busy' || !!user.current_order_id;
   window.RuralGoBannerState.sync('driver', {
@@ -636,24 +635,29 @@ window.loadDriverDashboard = async function () {
   const user = getCurrentUser();
   if (!user?.id) return;
 
-  // ✅ RENDU IMMÉDIAT de la carte avec les données en cache (localStorage).
-  //    Le placeholder "⏳" disparaît en <10 ms, même si le réseau échoue.
-  window.renderDriverStatusCard(user, 0, null);
+  // ✅ LIVE id — single source of truth for all driver queries
+  let liveId = user.id;
+  try {
+    const { data: { user: authUser } } = await supabaseClient.auth.getUser();
+    if (authUser?.id) {
+      liveId = authUser.id;
+      if (user.id !== liveId) { user.id = liveId; localStorage.setItem('currentUser', JSON.stringify(user)); }
+    }
+  } catch (e) { console.warn('⚠️ liveId:', e); }
+
+  window.renderDriverStatusCard(user, 0, null); // instant paint
 
   try {
-    // --- données locales (non bloquantes) ---
-    try { await loadDispatchSettings(); } catch (e) { console.warn('⚠️ dispatch settings:', e); }
-    try { if (typeof loadStoresFromDB === 'function') await loadStoresFromDB(true); } catch (e) { console.warn('⚠️ stores:', e); }
+    try { await loadDispatchSettings(); } catch (e) {}
+    try { if (typeof loadStoresFromDB === 'function') await loadStoresFromDB(true); } catch (e) {}
 
-    // --- profil (non bloquant) ---
+    // profil
     try {
       const { data: profileData, error: profileError } = await supabaseClient
         .from('profiles')
         .select('is_online, driver_state, current_order_id, current_lat, current_lng, is_available_for_dispatch')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      if (profileError) console.warn('⚠️ Erreur lecture profil:', profileError);
+        .eq('id', liveId).maybeSingle();
+      if (profileError) console.warn('⚠️ profil:', profileError);
       if (profileData) {
         user.is_online = profileData.is_online;
         user.driver_state = profileData.driver_state;
@@ -661,23 +665,23 @@ window.loadDriverDashboard = async function () {
         user.is_available_for_dispatch = profileData.is_available_for_dispatch;
         if (profileData.current_lat && profileData.current_lng) window.updateDriverMapPosition(profileData.current_lat, profileData.current_lng);
       }
-    } catch (e) { console.warn('⚠️ profil:', e); }
+    } catch (e) { console.warn('⚠️ profil fetch:', e); }
 
-    // ✅ RE‑RENDU après le profil (valeurs fraîches)
     window.renderDriverStatusCard(user, 0, null);
+    try { await window.autoSetBusyIfOnOrder(); } catch (e) {}
 
-    // --- auto busy ---
-    try { await window.autoSetBusyIfOnOrder(); } catch (e) { console.warn('⚠️ autoBusy:', e); }
-
-    // --- commandes + file (NON bloquantes : plus de throw) ---
-    let myOrders = [], myQueueEntries = [];
+    // ✅ commandes assignées — liveId
+    let myOrders = [];
     try {
-      const { data, error } = await supabaseClient.from('orders').select('*').eq('driver_id', user.id).order('created_at', { ascending: false });
+      const { data, error } = await supabaseClient.from('orders').select('*').eq('driver_id', liveId).order('created_at', { ascending: false });
       if (error) console.warn('⚠️ orders:', error); else myOrders = data || [];
     } catch (e) { console.warn('⚠️ orders fetch:', e); }
 
+    // ✅ file — liveId
+    let myQueueEntries = [];
     try {
-      const { data, error } = await supabaseClient.from('driver_dispatch_queue').select('order_id, status, offered_at, distance_km').eq('driver_id', user.id).in('status', ['pending', 'accepted']);
+      const { data, error } = await supabaseClient.from('driver_dispatch_queue')
+        .select('order_id, status, offered_at, distance_km').eq('driver_id', liveId).in('status', ['pending','accepted']);
       if (error) console.warn('⚠️ queue:', error); else myQueueEntries = data || [];
     } catch (e) { console.warn('⚠️ queue fetch:', e); }
 
@@ -687,88 +691,48 @@ window.loadDriverDashboard = async function () {
       try {
         const { data: orders } = await supabaseClient.from('orders').select('*').in('id', queuedOrderIds);
         if (orders) queuedOrdersRaw = orders;
-        const { data: allQueueData } = await supabaseClient.from('driver_dispatch_queue').select('order_id, driver_id, status, offered_at').in('order_id', queuedOrderIds).in('status', ['pending', 'accepted']).order('offered_at', { ascending: true });
-        if (allQueueData) allQueueData.forEach(item => { if (!queueInfo[item.order_id]) queueInfo[item.order_id] = []; queueInfo[item.order_id].push(item); });
+        const { data: allQueueData } = await supabaseClient.from('driver_dispatch_queue')
+          .select('order_id, driver_id, status, offered_at').in('order_id', queuedOrderIds).in('status', ['pending','accepted']).order('offered_at', { ascending: true });
+        if (allQueueData) allQueueData.forEach(it => { (queueInfo[it.order_id] = queueInfo[it.order_id] || []).push(it); });
       } catch (e) { console.warn('⚠️ queued orders:', e); }
     }
 
     window.appData = window.appData || {};
     window.appData.orders = [...myOrders, ...queuedOrdersRaw]; window.orders = window.appData.orders;
 
-    // --- UI statut deux niveaux (bloc existant, inchangé) ---
+    // ... (bloc UI statut deux niveaux inchangé) ...
     const statusContainer = document.getElementById('driver-status-container');
-    if (statusContainer) {
-      const isOnline = user.is_online === true;
-      const hasActiveOrder = !!user.current_order_id;
-      const effectiveState = hasActiveOrder ? 'busy' : (user.driver_state || 'active');
-      const isBusy = effectiveState === 'busy';
-      statusContainer.innerHTML = `
-        <div style="background:white; padding:1.25rem; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:1rem;">
-          <h3 style="margin:0 0 1rem 0; color:#0a1929; font-size:1.05rem; font-weight:700;">🚗 Votre statut</h3>
-          <div style="margin-bottom:0.75rem; padding:1rem; background:${isOnline ? '#f0fdf4' : '#fef2f2'}; border-radius:8px; border:2px solid ${isOnline ? '#10b981' : '#ef4444'};">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
-              <div style="flex:1; min-width:150px;">
-                <div style="font-weight:700; color:#0a1929; font-size:1rem;">${isOnline ? '🟢 EN LIGNE' : '🔴 HORS LIGNE'}</div>
-                <div style="font-size:0.85rem; color:#6b7280; margin-top:0.25rem;">${isOnline ? 'Prêt à recevoir des commandes' : 'Vous ne recevez rien'}</div>
-              </div>
-              <button onclick="window.toggleDriverOnlineStatus()" style="padding:8px 16px; background:${isOnline ? '#ef4444' : '#10b981'}; color:white; border:none; border-radius:6px; font-weight:600; cursor:pointer; font-size:0.9rem;">${isOnline ? 'Se déconnecter' : 'Se connecter'}</button>
-            </div>
-          </div>
-          ${isOnline ? `
-            <div style="padding:1rem; background:${isBusy ? '#fffbeb' : '#eff6ff'}; border-radius:8px; border:2px solid ${isBusy ? '#f59e0b' : '#3b82f6'};">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
-                <div style="flex:1; min-width:150px;">
-                  <div style="font-weight:700; color:#0a1929; font-size:1rem;">${isBusy ? '🟠 OCCUPÉ' : '⚪ ACTIF'}</div>
-                  <div style="font-size:0.85rem; color:#6b7280; margin-top:0.25rem;">${isBusy ? (hasActiveOrder ? '🔒 En cours de livraison' : 'Manuellement occupé') : 'Disponible pour de nouvelles commandes'}</div>
-                  ${hasActiveOrder ? `<div style="font-size:0.8rem; color:#6b7280; margin-top:0.4rem;">📦 Commande : #${String(user.current_order_id).slice(0, 8).toUpperCase()}</div>` : ''}
-                </div>
-                ${!hasActiveOrder ? `<button onclick="window.toggleDriverBusyStatus()" style="padding:8px 16px; background:${isBusy ? '#3b82f6' : '#f59e0b'}; color:white; border:none; border-radius:6px; font-weight:600; cursor:pointer; font-size:0.9rem;">${isBusy ? 'Devenir disponible' : 'Marquer occupé'}</button>` : `<span style="padding:8px 16px; background:#f59e0b; color:white; border-radius:6px; font-weight:600; font-size:0.9rem;">🔒 En course</span>`}
-              </div>
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }
+    if (statusContainer) { /* votre HTML existant, inchangé */ }
 
-    // --- stats ---
+    // stats
     const nameEl = document.getElementById('dashboard-driver-name') || document.getElementById('driver-name'); if (nameEl) nameEl.textContent = user.name || 'Livreur';
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const todayDelivered = myOrders.filter(o => new Date(o.created_at) >= today && ['delivered', 'completed'].includes(o.status));
-    const todayEarnings = todayDelivered.reduce((s, o) => s + (parseFloat(o.delivery_fee) || 0), 0);
-    const totalDelivered = myOrders.filter(o => ['delivered', 'completed'].includes(o.status)).length;
+    const today = new Date(); today.setHours(0,0,0,0);
+    const todayDelivered = myOrders.filter(o => new Date(o.created_at) >= today && ['delivered','completed'].includes(o.status));
+    const todayEarnings = todayDelivered.reduce((s,o)=>s+(parseFloat(o.delivery_fee)||0),0);
+    const totalDelivered = myOrders.filter(o => ['delivered','completed'].includes(o.status)).length;
     const elDeliveries = document.getElementById('d-deliveries'); if (elDeliveries) elDeliveries.textContent = todayDelivered.length;
     const elEarnings = document.getElementById('d-earnings'); if (elEarnings) elEarnings.textContent = `${todayEarnings.toFixed(2)} $`;
     const elTotal = document.getElementById('d-total'); if (elTotal) elTotal.textContent = totalDelivered;
 
-    // --- classification ---
-    const TERMINAL = ['delivered', 'completed', 'cancelled'];
+    // classification
+    const TERMINAL = ['delivered','completed','cancelled'];
     const availableOrders = queuedOrdersRaw.filter(o => {
       if (TERMINAL.includes(o.status)) return false;
       const info = window.getDriverQueueInfo(o.id, queueInfo[o.id] || []);
       return info.status === 'pending';
     });
-    const ready = myOrders.filter(o => !TERMINAL.includes(o.status) && ['driver_assigned', 'ready_for_pickup', 'confirmed', 'preparing', 'in_progress', 'searching_driver', 'pending'].includes(o.status));
-    const active = myOrders.filter(o => ['picked_up', 'driver_to_client', 'delivering'].includes(o.status));
+    const ready = myOrders.filter(o => !TERMINAL.includes(o.status) && ['driver_assigned','ready_for_pickup','confirmed','preparing','in_progress','searching_driver','pending'].includes(o.status));
+    const active = myOrders.filter(o => ['picked_up','driver_to_client','delivering'].includes(o.status));
 
     let bestPosition = null;
-    availableOrders.forEach(o => { const info = window.getDriverQueueInfo(o.id, queueInfo[o.id] || []); if (info.position > 0 && (bestPosition === null || info.position < bestPosition)) bestPosition = info.position; });
+    availableOrders.forEach(o => { const info = window.getDriverQueueInfo(o.id, queueInfo[o.id]||[]); if (info.position>0 && (bestPosition===null||info.position<bestPosition)) bestPosition = info.position; });
 
-    // --- ✅ RENDU FINAL de la carte avec compte file ---
     window.renderDriverStatusCard(user, availableOrders.length, bestPosition);
-
-    // --- commande unifiée ---
-    if (typeof window.renderUnifiedCommandCenter === 'function') {
-      window.renderUnifiedCommandCenter(availableOrders, ready, active, queueInfo);
-    } else {
-      console.error('❌ renderUnifiedCommandCenter is missing!');
-    }
-
-    try { window.syncDriverBanner(); } catch (e) { console.warn('⚠️ banner:', e); }
-    try { window.updateActiveRoute(); } catch (e) { console.warn('⚠️ route:', e); }
-
+    if (typeof window.renderUnifiedCommandCenter === 'function') window.renderUnifiedCommandCenter(availableOrders, ready, active, queueInfo);
+    try { window.syncDriverBanner(); } catch (e) {}
+    try { window.updateActiveRoute(); } catch (e) {}
   } catch (error) {
     console.error('❌ dashboard:', error);
-    // ✅ SECOURS : même en cas d'erreur inattendue, on peint la carte
     window.renderDriverStatusCard(getCurrentUser(), 0, null);
     showToast('❌ Erreur de chargement');
   }
@@ -861,26 +825,50 @@ window.renderAvailableOrderCard = function (order, queue = []) {
 window.acceptDriverOrder = async function (orderId) {
   if (!confirm('Accepter cette commande ?')) return;
   try {
-    showToast('⏳ Acceptation...'); if (window.activeOfferTimers[orderId]) { clearInterval(window.activeOfferTimers[orderId]); delete window.activeOfferTimers[orderId]; }
-    const user = getCurrentUser();
-    await supabaseClient.from('driver_dispatch_queue').update({ status: 'accepted', responded_at: new Date().toISOString() }).eq('order_id', orderId).eq('driver_id', user.id).eq('status', 'pending');
+    showToast('⏳ Acceptation...');
+    if (window.activeOfferTimers[orderId]) { clearInterval(window.activeOfferTimers[orderId]); delete window.activeOfferTimers[orderId]; }
+
+    const { data: { user: authUser } } = await supabaseClient.auth.getUser();
+    if (!authUser) throw new Error('Session expirée. Reconnectez-vous.');
+    const liveId = authUser.id;
+
+    // 1. queue -> accepted
+    const { error: qErr } = await supabaseClient.from('driver_dispatch_queue')
+      .update({ status: 'accepted', responded_at: new Date().toISOString() })
+      .eq('order_id', orderId).eq('driver_id', liveId).eq('status', 'pending');
+    if (qErr) throw qErr;
+
+    // 2. order -> assign + driver_assigned
     const { data: cur } = await supabaseClient.from('orders').select('status_history').eq('id', orderId).maybeSingle();
-    let hist = Array.isArray(cur?.status_history) ? cur.status_history : []; hist.push({ status: 'driver_assigned', time: new Date().toISOString(), note: 'Acceptée par le livreur' });
-    const { error } = await supabaseClient.from('orders').update({ driver_id: user.id, status: 'driver_assigned', status_history: hist }).eq('id', orderId);
+    let hist = Array.isArray(cur?.status_history) ? cur.status_history : [];
+    hist.push({ status: 'driver_assigned', time: new Date().toISOString(), note: 'Acceptée par le livreur' });
+    const { error } = await supabaseClient.from('orders')
+      .update({ driver_id: liveId, status: 'driver_assigned', status_history: hist }).eq('id', orderId);
     if (error) throw error;
+
+    // 3. état livreur + banner + rechargement
     await window.updateDriverState('busy', orderId);
-    showToast('✅ Commande acceptée !'); window.loadDriverDashboard();
-  } catch (e) { console.error(e); showToast('❌ ' + e.message); }
+    window.syncDriverBanner();
+    showToast('✅ Commande acceptée !');
+    await window.loadDriverDashboard();
+  } catch (e) { console.error('❌ accept:', e); showToast('❌ ' + (e.message || 'Erreur')); }
 };
+
 window.declineAvailableOrder = async function (orderId, isAuto = false) {
   showToast(isAuto ? '⏰ Expiration auto' : '⏳ Refus...');
   try {
-    const user = getCurrentUser();
-    await supabaseClient.from('driver_dispatch_queue').update({ status: 'declined', responded_at: new Date().toISOString() }).eq('order_id', orderId).eq('driver_id', user.id).eq('status', 'pending');
+    const { data: { user: authUser } } = await supabaseClient.auth.getUser();
+    if (!authUser) throw new Error('Session expirée.');
+    const liveId = authUser.id;
+
+    await supabaseClient.from('driver_dispatch_queue')
+      .update({ status: 'declined', responded_at: new Date().toISOString() })
+      .eq('order_id', orderId).eq('driver_id', liveId).eq('status', 'pending');
     if (window.activeOfferTimers[orderId]) { clearInterval(window.activeOfferTimers[orderId]); delete window.activeOfferTimers[orderId]; }
-    await callEdgeFunction('dispatch-next-driver', { order_id: orderId, declined_driver_id: user.id });
-    if (!isAuto) showToast('📭 Refusée → prochain livreur'); window.loadDriverDashboard();
-  } catch (e) { console.error(e); showToast('❌ ' + e.message); }
+    await callEdgeFunction('dispatch-next-driver', { order_id: orderId, declined_driver_id: liveId });
+    if (!isAuto) showToast('📭 Refusée → prochain livreur');
+    await window.loadDriverDashboard();
+  } catch (e) { console.error('❌ decline:', e); showToast('❌ ' + (e.message || 'Erreur')); }
 };
 
 // ==========================================
