@@ -7,6 +7,99 @@
 console.log("🔄 [06-client.js] Chargement des fonctions client...");
 
 // ==========================================
+// 🕒 STATUT COMMERCE (Ouvert / Fermé) — SOURCE OF TRUTH
+// ==========================================
+// Gère les INTERVALLES (Lun-Sam), les LISTES (Lun,Mar,Je),
+// "Tous les jours"/"7j/7", les shifts nocturnes, et le statut manuel.
+// ==========================================
+window.getStoreStatus = function (store) {
+  // --- helpers de mapping jour (FR + EN) ---
+  const EXACT = {
+    'dim':0,'dimanche':0,'sun':0,'sunday':0,
+    'lun':1,'lundi':1,'mon':1,'monday':1,
+    'mar':2,'mardi':2,'tue':2,'tues':2,'tuesday':2,
+    'mer':3,'mercredi':3,'wed':3,'weds':3,'wednesday':3,
+    'jeu':4,'je':4,'jeudi':4,'thu':4,'thurs':4,'thursday':4,
+    'ven':5,'vendredi':5,'fri':5,'friday':5,
+    'sam':6,'samedi':6,'sat':6,'saturday':6
+  };
+  const PREFIX_ORDER = ['dim','lun','mar','mer','jeu','je','ven','sam'];
+  function tokenToDay(tok) {
+    const t = String(tok || '').trim().toLowerCase();
+    if (!t) return null;
+    if (EXACT[t] !== undefined) return EXACT[t];
+    for (const a of PREFIX_ORDER) if (t.startsWith(a)) return EXACT[a];
+    return null;
+  }
+  // Convertit open_days en Set d'indices (0=Dim..6=Sam). null = pas de contrainte.
+  function openDaySet(raw) {
+    const s = String(raw || '').toLowerCase().trim();
+    if (!s) return null;
+    if (/tous|7j|7\/7|all/.test(s)) return new Set([0,1,2,3,4,5,6]);
+    const set = new Set();
+    const groups = s.split(/[,;\n]+/).map(g => g.trim()).filter(Boolean);
+    for (const g of groups) {
+      const parts = g.split(/\s*(?:-|–|—|à|to|au)\s*/).map(p => p.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        const a = tokenToDay(parts[0]);
+        const b = tokenToDay(parts[parts.length - 1]);
+        if (a !== null && b !== null) {
+          if (a <= b) { for (let d = a; d <= b; d++) set.add(d); }
+          else { for (let d = a; d <= 6; d++) set.add(d); for (let d = 0; d <= b; d++) set.add(d); }
+          continue;
+        }
+      }
+      const single = tokenToDay(g);
+      if (single !== null) set.add(single);
+    }
+    return set.size ? set : null;
+  }
+
+  if (!store) return { isOpen: false, color: '#9ca3af', badge: 'Fermé' };
+
+  // 1. Statut manuel (admin)
+  if (store.status === 'suspended' || store.status === 'pending' || store.status === 'rejected') {
+    return { isOpen: false, color: '#ef4444', badge: 'Fermé' };
+  }
+
+  const now = new Date();
+  const jsDay = now.getDay(); // 0=Dim ... 6=Sam
+
+  // 2. Jours (avec gestion des intervalles)
+  const daySet = openDaySet(store.open_days);
+  if (daySet && !daySet.has(jsDay)) {
+    return { isOpen: false, color: '#ef4444', badge: 'Fermé' };
+  }
+
+  // 3. Horaires
+  const parseTime = (s) => {
+    if (!s) return null;
+    const m = String(s).match(/(\d{1,2})[:h](\d{2})/i);
+    if (!m) return null;
+    return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+  };
+  const openMin = parseTime(store.opening_time);
+  const closeMin = parseTime(store.closing_time);
+  const cur = now.getHours() * 60 + now.getMinutes();
+
+  let isOpen = true;
+  if (openMin !== null && closeMin !== null) {
+    if (closeMin <= openMin) isOpen = (cur >= openMin || cur < closeMin); // shift nocturne
+    else isOpen = (cur >= openMin && cur < closeMin);
+  }
+
+  // 🐛 vérification live
+  console.log('[STORE STATUS]', store.name, {
+    jsDay, daySet: daySet ? [...daySet] : 'all',
+    openMin, closeMin, cur, isOpen
+  });
+
+  if (isOpen) return { isOpen: true, color: '#10b981', badge: 'Ouvert' };
+  const soonOpen = (openMin !== null && cur < openMin && (openMin - cur) <= 60);
+  return { isOpen: false, color: soonOpen ? '#f59e0b' : '#ef4444', badge: soonOpen ? 'Bientôt ouvert' : 'Fermé' };
+};
+
+// ==========================================
 // 📏 DISTANCE PRÉCISE — SOURCE OF TRUTH = ADRESSE
 // ==========================================
 // On géocode TOUJOURS l'adresse. Si les coordonnées stockées
@@ -233,9 +326,8 @@ async function renderStoresGrid(containerId) {
 
     container.innerHTML = '<div class="content-grid">' + stores.map(store => {
       const productCount = products.filter(p => String(p.store_id) === String(store.id) && p.available !== false).length;
-      const status = typeof getStoreStatus === 'function'
-        ? getStoreStatus(store)
-        : { isOpen: true, color: '#10b981', badge: '🟢 Ouvert' };
+      // ✅ Utilise le statut fiable défini dans ce fichier
+      const status = window.getStoreStatus(store);
 
       return `
         <div class="store-card" data-store-id="${store.id}"
@@ -321,11 +413,16 @@ async function openStoreDetail(store_id) {
     .map(cid => (window.appData.categories || []).find(c => String(c.id) === String(cid)))
     .filter(Boolean);
 
+  const storeStatus = window.getStoreStatus(store);
+
   let html = `
     <div class="store-detail-header" style="display:flex; align-items:center; gap:1.5rem; margin-bottom:1.5rem; padding:1.5rem; background:white; border-radius:12px; border:1px solid #e5e7eb;">
       <div style="font-size:4rem;">${store.icon || '🏪'}</div>
       <div style="flex:1;">
-        <h2 style="margin:0; color:#0a1929;">${store.name}</h2>
+        <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+          <h2 style="margin:0; color:#0a1929;">${store.name}</h2>
+          <span style="background:${storeStatus.color}; color:white; padding:4px 12px; border-radius:20px; font-size:0.8rem; font-weight:bold;">${storeStatus.badge}</span>
+        </div>
         <p style="margin:0.3rem 0; color:#666;">${store.type || 'Commerce'} • ${store.address || ''}</p>
         <p style="margin:0.3rem 0; color:#10b981; font-weight:bold;">${validProducts.length} produit(s) disponible(s)</p>
       </div>
@@ -1576,18 +1673,17 @@ function renderFeaturedStores() {
   const container = document.getElementById('featured-stores-grid');
   if (!container) return;
 
-  const stores = (window.appData.stores || []).filter(s => {
-    if (s.status !== 'active') return false;
-    if (typeof getStoreStatus === 'function') {
-      return getStoreStatus(s).isOpen;
-    }
-    return true;
-  }).slice(0, 3);
+  // ✅ Montre TOUS les commerces actifs (triés : ouverts d'abord).
+  //    On ne filtre plus par isOpen — sinon un bug de statut vide le dashboard.
+  const allActive = (window.appData.stores || []).filter(s => s.status === 'active');
+  const withStatus = allActive.map(s => ({ store: s, status: window.getStoreStatus(s) }));
+  withStatus.sort((a, b) => (b.status.isOpen ? 1 : 0) - (a.status.isOpen ? 1 : 0));
+  const featured = withStatus.slice(0, 3);
 
   const products = window.appData.products || [];
 
-  if (stores.length === 0) {
-    container.innerHTML = '<p style="text-align:center; color:#6b7280; grid-column:1/-1; padding:2rem;">Aucun commerce ouvert pour le moment.</p>';
+  if (featured.length === 0) {
+    container.innerHTML = '<p style="text-align:center; color:#6b7280; grid-column:1/-1; padding:2rem;">Aucun commerce partenaire pour le moment.</p>';
     return;
   }
 
@@ -1595,13 +1691,8 @@ function renderFeaturedStores() {
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
     .trim();
 
-  container.innerHTML = '<div class="content-grid">' + stores.map(s => {
+  container.innerHTML = '<div class="content-grid">' + featured.map(({ store: s, status }) => {
     const count = products.filter(p => String(p.store_id) === String(s.id) && p.available !== false).length;
-
-    const status = typeof getStoreStatus === 'function'
-      ? getStoreStatus(s)
-      : { isOpen: true, color: '#10b981', badge: 'Ouvert' };
-
     const badgeText = stripEmoji(status.badge) || (status.isOpen ? 'Ouvert' : 'Fermé');
 
     return `
@@ -1625,7 +1716,7 @@ function renderFeaturedStores() {
 }
 
 // ==========================================
-// 📦 HELPERS STATUT
+// 📦 HELPERS STATUT COMMANDE
 // ==========================================
 function getClientOrderStatusMeta(status) {
   const statuses = {
@@ -1678,5 +1769,8 @@ window.renderLandingStores = renderLandingStores;
 window.openStoreFromLanding = openStoreFromLanding;
 window.calculatePreciseDistance = calculatePreciseDistance;
 window.geocodeAddress = geocodeAddress;
+window.getStoreStatus = window.getStoreStatus;
+window.renderFeaturedStores = renderFeaturedStores;
+window.renderStoresGrid = renderStoresGrid;
 
 console.log("✅ [06-client.js] Fonctions client chargées !");
