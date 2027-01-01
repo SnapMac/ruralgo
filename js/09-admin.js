@@ -710,7 +710,10 @@ async function renderOrderDetailPage(order) {
   titleEl.textContent = `Commande #${orderNum}`;
   
   const statusMeta = getAdminOrderStatusMeta(order.status);
-  subtitleEl.innerHTML = `<span class="badge" style="background:${statusMeta.color}; color:white; padding:4px 12px; border-radius:20px; font-weight:bold; font-size:0.85rem;">${statusMeta.label}</span>`;
+  const typeMeta = getOrderTypeMeta(order.order_type);
+  subtitleEl.innerHTML =
+    `<span class="badge" style="background:${statusMeta.color}; color:white; padding:4px 12px; border-radius:20px; font-weight:bold; font-size:0.85rem;">${statusMeta.label}</span> ` +
+    `<span class="badge" style="background:${typeMeta.color}; color:white; padding:4px 12px; border-radius:20px; font-weight:bold; font-size:0.85rem;" title="${typeMeta.desc}">${typeMeta.icon} ${typeMeta.label}</span>`;
 
   const date = new Date(order.created_at).toLocaleString('fr-CA', {
     year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -1022,8 +1025,9 @@ async function renderOrderDetailPage(order) {
           </button>
         </div>
       </div>
-
     </div>
+    <br>
+${buildOrderLogsHTML(order)}
   `;
 
   // Load driver checkboxes
@@ -2262,6 +2266,7 @@ async function createAdminStandaloneDelivery(event) {
     const clientId = document.getElementById('admin-client-select').value;
     const payload = {
       store_id: null,
+      order_type: 'standard',
       items: [{ name: "Frais de livraison autonome", price: 0, qty: 1 }],
       client_address: document.getElementById('admin-delivery-address').value,
       delivery_distance_km: window.calculatedDeliveryDistance || 5.0,
@@ -2751,6 +2756,87 @@ function getAdminOrderStatusMeta(status) {
     'cancelled': { label: '❌ Annulée', color: '#ef4444' }
   };
   return statuses[status] || { label: '❓ Inconnu', color: '#6b7280' };
+}
+
+// ==========================================
+// 🏷️ ORDER TYPE META
+// ==========================================
+const ORDER_TYPE_META = {
+  standard:     { label: 'Standard',        icon: '📦', color: '#3b82f6', desc: 'Commande plateforme par défaut' },
+  scheduled:    { label: 'Planifiée',       icon: '🗓️', color: '#8b5cf6', desc: 'Livraison programmée' },
+  subscription: { label: 'Abonnement',      icon: '🔁', color: '#10b981', desc: 'Livraison récurrente' },
+  on_demand:    { label: 'À la demande',    icon: '⚡', color: '#f59e0b', desc: 'Course immédiate' },
+  pickup:       { label: 'Retrait comptoir',icon: '🏬', color: '#0ea5e9', desc: 'Sans livraison' }
+};
+function getOrderTypeMeta(type) {
+  const k = (type || 'standard');
+  return ORDER_TYPE_META[k] || { label: k, icon: '🏷️', color: '#6b7280', desc: 'Type personnalisé' };
+}
+
+// ==========================================
+// ⏱️ DURATION FORMATTER (for order logs)
+// ==========================================
+function formatDuration(ms) {
+  if (!ms || ms < 0) return '0 s';
+  const s = Math.floor(ms / 1000);
+  if (s < 60) return `${s} s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} min ${s % 60} s`;
+  const h = Math.floor(m / 60);
+  return `${h} h ${m % 60} min`;
+}
+
+// ==========================================
+// 📜 ORDER LOGS (timeline + time breakdown)
+// ==========================================
+function buildOrderLogsHTML(order) {
+  let history = Array.isArray(order.status_history) && order.status_history.length
+    ? order.status_history
+    : [{ status: order.status || 'pending', time: order.created_at, note: 'Créée' }];
+
+  // Normalize + sort by time
+  history = history
+    .map(h => ({ ...h, _t: h.time ? new Date(h.time).getTime() : null }))
+    .sort((a, b) => (a._t || 0) - (b._t || 0));
+
+  const first = history[0]?._t;
+  const last = history[history.length - 1]?._t;
+  const totalMs = first && last ? last - first : 0;
+
+  const rows = history.map((h, i) => {
+    const meta = getAdminOrderStatusMeta(h.status);
+    const ts = h._t ? new Date(h._t).toLocaleString('fr-CA', {
+      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit'
+    }) : '—';
+    const prev = i > 0 ? history[i - 1]._t : null;
+    const elapsed = prev && h._t ? formatDuration(h._t - prev) : null;
+    return `
+      <div style="display:flex; gap:0.9rem; padding:0.75rem 0; border-bottom:1px solid #f3f4f6;">
+        <div style="display:flex; flex-direction:column; align-items:center; flex-shrink:0;">
+          <span style="width:12px; height:12px; border-radius:50%; background:${meta.color}; box-shadow:0 0 0 3px ${meta.color}22;"></span>
+          ${i < history.length - 1 ? `<span style="flex:1; width:2px; background:#e5e7eb; margin-top:2px;"></span>` : ''}
+        </div>
+        <div style="flex:1; min-width:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <span style="font-weight:600; color:#0a1929; font-size:0.95rem;">${meta.label}</span>
+            <span style="font-size:0.8rem; color:#6b7280;">${ts}</span>
+          </div>
+          <div style="display:flex; gap:0.5rem; align-items:center; margin-top:0.25rem; flex-wrap:wrap;">
+            ${h.note ? `<span style="font-size:0.85rem; color:#4b5563; font-style:italic;">💬 ${h.note}</span>` : ''}
+            ${elapsed ? `<span style="font-size:0.75rem; color:#0a1929; background:#f1f5f9; padding:2px 8px; border-radius:10px; font-weight:600;">⏱ +${elapsed}</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  return `
+    <div style="background:white; padding:1.5rem; border-radius:12px; border:1px solid #e5e7eb;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <h3 style="margin:0; color:#0a1929; font-size:1.2rem;">📜 Journal de la commande</h3>
+        ${totalMs > 0 ? `<span style="font-size:0.85rem; color:#6b7280;">Durée totale : <strong style="color:#0a1929;">${formatDuration(totalMs)}</strong></span>` : ''}
+      </div>
+      ${rows}
+    </div>`;
 }
 
 // ==========================================
