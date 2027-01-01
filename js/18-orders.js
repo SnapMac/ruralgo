@@ -220,6 +220,7 @@ async function createOrder({
     is_first_nation: !!is_first_nation,
     payment_terms: payment_terms,
     billing_store_id: billing_store_id || null,
+    order_type: payload.order_type || 'standard',
     total: parseFloat(total.toFixed(2)),
     status: 'pending',
     status_history: [{
