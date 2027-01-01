@@ -89,14 +89,6 @@
 
       <!-- Dispatch & Driver Monitoring -->
       <div class="dashboard-section">
-        <div id="admin-dispatch-queue-container" style="margin-bottom: 2rem; padding: 1.5rem; background: #f9fafb; border-radius: 12px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-            <h3 style="margin: 0; color: #0a1929;">🚨 File d'attente de dispatch</h3>
-            <button class="btn btn-sm btn-outline" onclick="window.loadDispatchQueueAdmin()">🔄 Actualiser</button>
-          </div>
-          <div id="dispatch-queue-list">⏳ Chargement...</div>
-        </div>
-
         <div id="admin-driver-status-container-wrapper" style="padding: 1.5rem; background: #f9fafb; border-radius: 12px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
             <h3 style="margin: 0; color: #0a1929;">🚗 Statut des livreurs</h3>
@@ -214,6 +206,36 @@
     </main>
 
   </section>
+
+
+<!-- ==========================================
+     📋 DÉTAIL COMMANDE (PAGE COMPLÈTE)
+     ========================================== -->
+<section id="admin-order-detail-section" class="page-container" style="display:none;">
+
+  <header class="page-header">
+    <div class="page-header-info">
+      <button onclick="showAdminOrders()" class="btn btn-sm btn-outline" style="margin-bottom:0.5rem;">
+        ← Retour aux commandes
+      </button>
+      <h1 class="page-title" id="order-detail-page-title">Commande</h1>
+      <p class="page-subtitle" id="order-detail-page-subtitle">Statut</p>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-outline btn-sm" onclick="window.generateClientInvoice(window._currentOrderDetail?.id)" id="btn-invoice-detail">
+        🖨️ Facture
+      </button>
+    </div>
+  </header>
+
+  <main class="page-body">
+    <div id="order-detail-page-content">
+      <!-- Injecté par JS -->
+    </div>
+  </main>
+
+</section>
+
 
   <!-- ==========================================
        🏪 GESTION DES COMMERCES
