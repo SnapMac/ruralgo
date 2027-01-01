@@ -606,12 +606,12 @@ function renderAdminOrdersTable(orders) {
         </thead>
         <tbody>
           ${orders.map(order => {
-            const statusMeta = getAdminOrderStatusMeta(order.status);
-            const date = new Date(order.created_at).toLocaleDateString('fr-CA');
-            const queueCount = order._queueCount || 0;
-            const needsDriver = order.status === 'searching_driver';
+    const statusMeta = getAdminOrderStatusMeta(order.status);
+    const date = new Date(order.created_at).toLocaleDateString('fr-CA');
+    const queueCount = order._queueCount || 0;
+    const needsDriver = order.status === 'searching_driver';
 
-            return `
+    return `
               <tr style="${needsDriver ? 'background:#fffbeb;' : ''}">
                 <td><strong>#${order.order_number || String(order.id).slice(0, 8).toUpperCase()}</strong></td>
                 <td>${date}</td>
@@ -619,11 +619,11 @@ function renderAdminOrdersTable(orders) {
                 <td>${order.store_name || 'Commerce'}</td>
                 <td><span class="badge" style="background:${statusMeta.color}; color:white; padding:4px 10px; border-radius:12px; font-size:0.75rem;">${statusMeta.label}</span></td>
                 <td>
-                  ${queueCount > 0 
-                    ? `<span style="background:#3b82f6; color:white; padding:2px 8px; border-radius:12px; font-size:0.75rem; font-weight:600;">${queueCount} 🚗</span>`
-                    : needsDriver 
-                      ? `<span style="background:#ef4444; color:white; padding:2px 8px; border-radius:12px; font-size:0.75rem; font-weight:600;">Vide</span>`
-                      : '<span style="color:#9ca3af; font-size:0.75rem;">—</span>'}
+                  ${queueCount > 0
+        ? `<span style="background:#3b82f6; color:white; padding:2px 8px; border-radius:12px; font-size:0.75rem; font-weight:600;">${queueCount} 🚗</span>`
+        : needsDriver
+          ? `<span style="background:#ef4444; color:white; padding:2px 8px; border-radius:12px; font-size:0.75rem; font-weight:600;">Vide</span>`
+          : '<span style="color:#9ca3af; font-size:0.75rem;">—</span>'}
                 </td>
                 <td><strong>${(order.total || 0).toFixed(2)} $</strong></td>
                 <td>
@@ -633,7 +633,7 @@ function renderAdminOrdersTable(orders) {
                 </td>
               </tr>
             `;
-          }).join('')}
+  }).join('')}
         </tbody>
       </table>
     </div>
@@ -667,9 +667,9 @@ function resetAdminOrderFilters() {
 
 window._currentOrderDetail = null;
 
-window.showAdminOrderDetailPage = async function(orderId) {
+window.showAdminOrderDetailPage = async function (orderId) {
   showToast('⏳ Chargement des détails...');
-  
+
   try {
     const { data: order, error } = await supabaseClient
       .from('orders')
@@ -688,13 +688,13 @@ window.showAdminOrderDetailPage = async function(orderId) {
     }
 
     window._currentOrderDetail = order;
-    
+
     // Navigate to detail page
     _navigateToAdminSection('order-detail', 'admin-order-detail-section');
-    
+
     // Render the detail page
     await renderOrderDetailPage(order);
-    
+
   } catch (err) {
     console.error('❌ Erreur chargement détails:', err);
     showToast('❌ Erreur: ' + err.message);
@@ -705,10 +705,10 @@ async function renderOrderDetailPage(order) {
   const container = document.getElementById('order-detail-page-content');
   const titleEl = document.getElementById('order-detail-page-title');
   const subtitleEl = document.getElementById('order-detail-page-subtitle');
-  
+
   const orderNum = order.order_number || String(order.id).slice(0, 8).toUpperCase();
   titleEl.textContent = `Commande #${orderNum}`;
-  
+
   const statusMeta = getAdminOrderStatusMeta(order.status);
   const typeMeta = getOrderTypeMeta(order.order_type);
   subtitleEl.innerHTML =
@@ -1037,9 +1037,8 @@ ${buildOrderLogsHTML(order)}
 // ==========================================
 // 🧾 GENERATE CLIENT INVOICE (Printable / PDF)
 // ==========================================
-window.generateClientInvoice = async function(orderId) {
+window.generateClientInvoice = async function (orderId) {
   showToast('⏳ Génération de la facture...');
-
   try {
     const { data: order, error } = await supabaseClient
       .from('orders')
@@ -1050,16 +1049,11 @@ window.generateClientInvoice = async function(orderId) {
         client:profiles!orders_client_id_fkey(id, name, phone, address, email),
         driver:profiles!orders_driver_id_fkey(id, name, phone)
       `)
-      .eq('id', orderId)
-      .maybeSingle();
-
+      .eq('id', orderId).maybeSingle();
     if (error || !order) throw new Error('Commande introuvable');
 
     const orderNum = order.order_number || String(order.id).slice(0, 8).toUpperCase();
-    const date = new Date(order.created_at).toLocaleString('fr-CA', {
-      year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
-    });
-
+    const date = new Date(order.created_at).toLocaleString('fr-CA', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     const storeName = order.store?.name || order.billing_store?.name || 'RuralGo';
     const storeAddress = order.store?.address || '';
     const storePhone = order.store?.phone || '';
@@ -1068,7 +1062,6 @@ window.generateClientInvoice = async function(orderId) {
     const clientPhone = order.client?.phone || '';
     const clientEmail = order.client?.email || '';
     const driverName = order.driver?.name || 'Non assigné';
-
     const subtotal = parseFloat(order.subtotal || 0);
     const deliveryFee = parseFloat(order.delivery_fee || 0);
     const gst = parseFloat(order.gst_amount || 0);
@@ -1076,132 +1069,72 @@ window.generateClientInvoice = async function(orderId) {
     const tip = parseFloat(order.tip || 0);
     const total = parseFloat(order.total || 0);
     const fmt = (n) => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' $';
+    const typeMeta = getOrderTypeMeta(order.order_type);
 
-    // ✅ Inline SVG logo (works in the print window, no path issues)
-    const logoSVG = `
-      <svg width="46" height="46" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-label="RuralGo">
-        <defs>
-          <linearGradient id="rgPin" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#fbbf24"/>
-            <stop offset="1" stop-color="#f59e0b"/>
-          </linearGradient>
-        </defs>
-        <path d="M24 2C14.6 2 7 9.6 7 19c0 12.5 17 27 17 27s17-14.5 17-27C41 9.6 33.4 2 24 2z" fill="url(#rgPin)"/>
-        <path d="M15.5 30.5c1.8-9.2 8.2-14.4 17.2-13.3-4.2 3.1-8.4 8.2-10.4 16.4-2.6-.1-4.9-1.1-6.8-3.1z" fill="#ffffff"/>
-        <path d="M20 33.5c1-5.2 4.2-9.4 8.4-11.6" stroke="#f59e0b" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.55"/>
-      </svg>
-    `;
-
-    const invoiceHTML = `
-      <!DOCTYPE html>
-      <html lang="fr">
-      <head>
-        <meta charset="UTF-8">
-        <title>Facture ${orderNum} - RuralGo</title>
-        <style>
-          * { box-sizing: border-box; margin: 0; padding: 0; }
-          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1f2937; padding: 2rem; max-width: 800px; margin: 0 auto; }
-          .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 1.5rem; border-bottom: 3px solid #f5a623; margin-bottom: 2rem; }
-          .brand { display: flex; align-items: center; gap: 0.75rem; }
-          .brand-text .name { font-size: 1.7rem; font-weight: 800; color: #0a1929; line-height: 1; }
-          .brand-text .name span { color: #f5a623; }
-          .brand-text .tagline { font-size: 0.8rem; color: #6b7280; margin-top: 0.2rem; letter-spacing: 0.02em; }
-          .invoice-info { text-align: right; }
-          .invoice-info h1 { font-size: 1.5rem; color: #0a1929; margin-bottom: 0.5rem; }
-          .invoice-info p { font-size: 0.9rem; color: #6b7280; }
-          .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem; }
-          .party { padding: 1rem; background: #f9fafb; border-radius: 8px; border-left: 4px solid #f5a623; }
-          .party h3 { font-size: 0.85rem; color: #6b7280; text-transform: uppercase; margin-bottom: 0.5rem; }
-          .party p { font-size: 0.95rem; line-height: 1.5; }
-          .party strong { color: #0a1929; }
-          table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
-          th { background: #0a1929; color: white; padding: 0.75rem 1rem; text-align: left; font-size: 0.85rem; text-transform: uppercase; }
-          td { padding: 0.75rem 1rem; border-bottom: 1px solid #e5e7eb; }
-          td:last-child, th:last-child { text-align: right; }
-          .totals { margin-left: auto; width: 300px; }
-          .totals-row { display: flex; justify-content: space-between; padding: 0.4rem 0; font-size: 0.95rem; }
-          .totals-row.total { border-top: 2px solid #0a1929; margin-top: 0.5rem; padding-top: 0.75rem; font-size: 1.2rem; font-weight: 800; color: #0a1929; }
-          .totals-row.total span:last-child { color: #f5a623; }
-          .footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #e5e7eb; text-align: center; font-size: 0.85rem; color: #6b7280; }
-          .footer .foot-brand { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 800; color: #0a1929; }
-          .footer .foot-brand span { color: #f5a623; }
-          .no-print { margin-bottom: 1rem; text-align: right; }
-          @media print { body { padding: 1rem; } .no-print { display: none; } }
-        </style>
-      </head>
-      <body>
-        <div class="no-print">
-          <button onclick="window.print()" style="padding:10px 20px; background:#f5a623; color:#0a1929; border:none; border-radius:6px; font-weight:700; cursor:pointer; font-size:0.95rem;">
-            🖨️ Imprimer / Sauvegarder PDF
-          </button>
+    // Real RuralGo mark, recolored for white paper (navy road instead of white)
+    const brandIcon = rgLogo('h', 35, 46, '#0a1929');
+    const invoiceHTML = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Facture ${orderNum} - RuralGo</title>
+      <style>
+        *{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1f2937;padding:2rem;max-width:800px;margin:0 auto}
+        .header{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:1.5rem;border-bottom:3px solid #f5a623;margin-bottom:2rem}
+        .brand{display:flex;align-items:center;gap:.75rem}
+        .brand-text .name{font-size:1.7rem;font-weight:800;color:#0a1929;line-height:1}
+        .brand-text .name span{color:#f5a623}
+        .brand-text .tagline{font-size:.8rem;color:#6b7280;margin-top:.2rem;letter-spacing:.02em}
+        .invoice-info{text-align:right}.invoice-info h1{font-size:1.5rem;color:#0a1929;margin-bottom:.5rem}
+        .invoice-info p{font-size:.9rem;color:#6b7280}
+        .meta-chips{display:flex;gap:.4rem;justify-content:flex-end;margin-top:.5rem;flex-wrap:wrap}
+        .chip{font-size:.75rem;color:#0a1929;background:#f1f5f9;padding:3px 10px;border-radius:12px;font-weight:600}
+        .parties{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-bottom:2rem}
+        .party{padding:1rem;background:#f9fafb;border-radius:8px;border-left:4px solid #f5a623}
+        .party h3{font-size:.85rem;color:#6b7280;text-transform:uppercase;margin-bottom:.5rem}
+        .party p{font-size:.95rem;line-height:1.5}.party strong{color:#0a1929}
+        table{width:100%;border-collapse:collapse;margin-bottom:1.5rem}
+        th{background:#0a1929;color:#fff;padding:.75rem 1rem;text-align:left;font-size:.85rem;text-transform:uppercase}
+        td{padding:.75rem 1rem;border-bottom:1px solid #e5e7eb}td:last-child,th:last-child{text-align:right}
+        .totals{margin-left:auto;width:300px}
+        .totals-row{display:flex;justify-content:space-between;padding:.4rem 0;font-size:.95rem}
+        .totals-row.total{border-top:2px solid #0a1929;margin-top:.5rem;padding-top:.75rem;font-size:1.2rem;font-weight:800;color:#0a1929}
+        .totals-row.total span:last-child{color:#f5a623}
+        .footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #e5e7eb;text-align:center;font-size:.85rem;color:#6b7280}
+        .foot-brand{display:inline-flex;align-items:center;gap:.5rem;font-weight:800;color:#0a1929}
+        .foot-brand span{color:#f5a623}
+        .no-print{margin-bottom:1rem;text-align:right}
+        @media print{body{padding:1rem}.no-print{display:none}}
+      </style></head><body>
+      <div class="no-print"><button onclick="window.print()" style="padding:10px 20px;background:#f5a623;color:#0a1929;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:.95rem;">🖨️ Imprimer / Sauvegarder PDF</button></div>
+      <div class="header">
+        <div class="brand">${brandIcon}<div class="brand-text"><div class="name">Rural<span>Go</span></div><div class="tagline">Grandir le Rural</div></div></div>
+        <div class="invoice-info"><h1>FACTURE</h1><p><strong>N° ${orderNum}</strong></p><p>${date}</p>
+          <div class="meta-chips"><span class="chip">${typeMeta.icon} ${typeMeta.label}</span></div>
         </div>
+      </div>
+      <div class="parties">
+        <div class="party"><h3>De (Commerce)</h3><p><strong>${storeName}</strong><br>${storeAddress}<br>${storePhone}</p></div>
+        <div class="party"><h3>À (Client)</h3><p><strong>${clientName}</strong><br>${clientAddress}<br>${clientPhone}<br>${clientEmail}</p></div>
+      </div>
+      <table><thead><tr><th>Description</th><th>Qté</th><th>Prix unit.</th><th>Total</th></tr></thead><tbody>
+        ${(order.items || []).map(it => `<tr><td>${it.name || 'Produit'}${it.remarque ? `<br><em style="color:#6b7280;font-size:.85rem;">${it.remarque}</em>` : ''}</td><td>${it.qty || 1}</td><td>${fmt(it.price || 0)}</td><td>${fmt((it.price || 0) * (it.qty || 1))}</td></tr>`).join('')}
+        <tr><td colspan="3" style="color:#6b7280;">Frais de livraison</td><td>${fmt(deliveryFee)}</td></tr>
+        ${tip > 0 ? `<tr><td colspan="3" style="color:#6b7280;">Pourboire</td><td>${fmt(tip)}</td></tr>` : ''}
+      </tbody></table>
+      <div class="totals">
+        <div class="totals-row"><span>Sous-total</span><span>${fmt(subtotal)}</span></div>
+        <div class="totals-row"><span>TPS (5%)</span><span>${fmt(gst)}</span></div>
+        <div class="totals-row"><span>TVQ (9.975%)</span><span>${fmt(qst)}</span></div>
+        <div class="totals-row total"><span>TOTAL PAYÉ</span><span>${fmt(total)}</span></div>
+      </div>
+      <div class="footer">
+        <p>Merci de votre confiance !</p>
+        <div class="foot-brand">${rgLogo('f', 18, 24, '#0a1929')}<span style="font-size:1rem;">Rural<span>Go</span></span></div>
+        <p style="margin-top:.3rem;">Grandir le Rural · info@ruralgo.ca · 1-800-RURALGO</p>
+        <p style="margin-top:.5rem;font-size:.8rem;">Livreur assigné : ${driverName}</p>
+      </div>
+      </body></html>`;
 
-        <div class="header">
-          <div class="brand">
-            ${logoSVG}
-            <div class="brand-text">
-              <div class="name">Rural<span>Go</span></div>
-              <div class="tagline">Grandir le Rural</div>
-            </div>
-          </div>
-          <div class="invoice-info">
-            <h1>FACTURE</h1>
-            <p><strong>N° ${orderNum}</strong></p>
-            <p>${date}</p>
-          </div>
-        </div>
-
-        <div class="parties">
-          <div class="party">
-            <h3>De (Commerce)</h3>
-            <p><strong>${storeName}</strong><br>${storeAddress}<br>${storePhone}</p>
-          </div>
-          <div class="party">
-            <h3>À (Client)</h3>
-            <p><strong>${clientName}</strong><br>${clientAddress}<br>${clientPhone}<br>${clientEmail}</p>
-          </div>
-        </div>
-
-        <table>
-          <thead>
-            <tr><th>Description</th><th>Qté</th><th>Prix unit.</th><th>Total</th></tr>
-          </thead>
-          <tbody>
-            ${(order.items || []).map(item => `
-              <tr>
-                <td>${item.name || 'Produit'}${item.remarque ? `<br><em style="color:#6b7280; font-size:0.85rem;">${item.remarque}</em>` : ''}</td>
-                <td>${item.qty || 1}</td>
-                <td>${fmt(item.price || 0)}</td>
-                <td>${fmt((item.price || 0) * (item.qty || 1))}</td>
-              </tr>
-            `).join('')}
-            <tr><td colspan="3" style="color:#6b7280;">Frais de livraison</td><td>${fmt(deliveryFee)}</td></tr>
-            ${tip > 0 ? `<tr><td colspan="3" style="color:#6b7280;">Pourboire</td><td>${fmt(tip)}</td></tr>` : ''}
-          </tbody>
-        </table>
-
-        <div class="totals">
-          <div class="totals-row"><span>Sous-total</span><span>${fmt(subtotal)}</span></div>
-          <div class="totals-row"><span>TPS (5%)</span><span>${fmt(gst)}</span></div>
-          <div class="totals-row"><span>TVQ (9.975%)</span><span>${fmt(qst)}</span></div>
-          <div class="totals-row total"><span>TOTAL PAYÉ</span><span>${fmt(total)}</span></div>
-        </div>
-
-        <div class="footer">
-          <p>Merci de votre confiance !</p>
-          <div class="foot-brand">${logoSVG.replace('width="46" height="46"', 'width="22" height="22"')} <span style="font-size:1rem;">Rural<span>Go</span></span></div>
-          <p style="margin-top:0.3rem;">Grandir le Rural · info@ruralgo.ca · 1-800-RURALGO</p>
-          <p style="margin-top:0.5rem; font-size:0.8rem;">Livreur assigné : ${driverName}</p>
-        </div>
-      </body>
-      </html>
-    `;
-
-    const invoiceWindow = window.open('', '_blank', 'width=820,height=920');
-    invoiceWindow.document.write(invoiceHTML);
-    invoiceWindow.document.close();
-    invoiceWindow.focus();
-
+    const w = window.open('', '_blank', 'width=820,height=920');
+    w.document.write(invoiceHTML); w.document.close(); w.focus();
   } catch (err) {
     console.error('❌ Erreur génération facture:', err);
     showToast('❌ Erreur: ' + err.message);
@@ -1375,11 +1308,11 @@ async function resetDeclinedDriverInQueue(queueRowId, orderId) {
 
   try {
     showToast('⏳ Remise en file...');
-    
+
     const { error } = await supabaseClient
       .from('driver_dispatch_queue')
-      .update({ 
-        status: 'pending', 
+      .update({
+        status: 'pending',
         offered_at: new Date().toISOString(), // Reset timer so driver gets a fresh countdown
         responded_at: null                     // Clear the decline timestamp
       })
@@ -1388,10 +1321,10 @@ async function resetDeclinedDriverInQueue(queueRowId, orderId) {
     if (error) throw error;
 
     showToast('✅ Livreur remis dans la file');
-    
+
     // Refresh the detail page to show the updated status
     await window.showAdminOrderDetailPage(orderId);
-    
+
   } catch (err) {
     console.error('❌ Erreur resetDeclinedDriverInQueue:', err);
     showToast('❌ Erreur: ' + err.message);
@@ -2305,14 +2238,14 @@ window.createAdminStandaloneDelivery = createAdminStandaloneDelivery;
 
 function _getDistanceKm(lat1, lon1, lat2, lon2) {
   if (!lat1 || !lon1 || !lat2 || !lon2) return 9999;
-  const R = 6371; 
+  const R = 6371;
   const dLat = (lat2 - lat1) * Math.PI / 180;
   const dLon = (lon2 - lon1) * Math.PI / 180;
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-window.autoQueueNearbyDrivers = async function(orderId, silent = false) {
+window.autoQueueNearbyDrivers = async function (orderId, silent = false) {
   if (!silent) showToast('🤖 Recherche des livreurs à proximité...');
 
   try {
@@ -2329,7 +2262,7 @@ window.autoQueueNearbyDrivers = async function(orderId, silent = false) {
 
     if (!storeLat || !storeLng) {
       if (!silent) showToast('⚠️ Coordonnées du commerce manquantes.');
-      return; 
+      return;
     }
 
     let radiusKm = 10;
@@ -2338,7 +2271,7 @@ window.autoQueueNearbyDrivers = async function(orderId, silent = false) {
       .select('value')
       .eq('key', 'default_driver_radius_km')
       .maybeSingle();
-    
+
     if (setting && setting.value) {
       const parsed = parseFloat(setting.value);
       if (!isNaN(parsed)) radiusKm = parsed;
@@ -2460,28 +2393,28 @@ window.loadDriverStatusAdmin = async function () {
           </thead>
           <tbody>
             ${drivers.map(driver => {
-              const isOnline = !!driver.is_online;
-              const isAvailable = !!driver.is_available_for_dispatch;
-              const state = driver.driver_state || 'active';
+      const isOnline = !!driver.is_online;
+      const isAvailable = !!driver.is_available_for_dispatch;
+      const state = driver.driver_state || 'active';
 
-              let statusHTML = '';
-              if (!isOnline) {
-                statusHTML = `<span style="display:inline-flex; align-items:center; gap:6px; color:#9ca3af;"><span style="width:10px; height:10px; border-radius:50%; background:#9ca3af;"></span> Hors ligne</span>`;
-              } else if (state === 'busy') {
-                statusHTML = `<span style="display:inline-flex; align-items:center; gap:6px; color:#f59e0b; font-weight:600;"><span style="width:10px; height:10px; border-radius:50%; background:#f59e0b;"></span> 🟠 Occupé (en course)</span>`;
-              } else if (isAvailable) {
-                statusHTML = `<span style="display:inline-flex; align-items:center; gap:6px; color:#10b981; font-weight:600;"><span style="width:10px; height:10px; border-radius:50%; background:#10b981;"></span> ⚪ Disponible</span>`;
-              } else {
-                statusHTML = `<span style="display:inline-flex; align-items:center; gap:6px; color:#f59e0b;"><span style="width:10px; height:10px; border-radius:50%; background:#f59e0b;"></span> ⚠️ En ligne mais indisponible</span>`;
-              }
+      let statusHTML = '';
+      if (!isOnline) {
+        statusHTML = `<span style="display:inline-flex; align-items:center; gap:6px; color:#9ca3af;"><span style="width:10px; height:10px; border-radius:50%; background:#9ca3af;"></span> Hors ligne</span>`;
+      } else if (state === 'busy') {
+        statusHTML = `<span style="display:inline-flex; align-items:center; gap:6px; color:#f59e0b; font-weight:600;"><span style="width:10px; height:10px; border-radius:50%; background:#f59e0b;"></span> 🟠 Occupé (en course)</span>`;
+      } else if (isAvailable) {
+        statusHTML = `<span style="display:inline-flex; align-items:center; gap:6px; color:#10b981; font-weight:600;"><span style="width:10px; height:10px; border-radius:50%; background:#10b981;"></span> ⚪ Disponible</span>`;
+      } else {
+        statusHTML = `<span style="display:inline-flex; align-items:center; gap:6px; color:#f59e0b;"><span style="width:10px; height:10px; border-radius:50%; background:#f59e0b;"></span> ⚠️ En ligne mais indisponible</span>`;
+      }
 
-              let orderCell = '<span style="color:#9ca3af;">—</span>';
-              if (driver.current_order_id) {
-                const order = ordersMap[driver.current_order_id];
-                const orderLabel = order?.order_number || `#${String(driver.current_order_id).slice(0, 8).toUpperCase()}`;
-                const orderStatus = order?.status || 'inconnu';
+      let orderCell = '<span style="color:#9ca3af;">—</span>';
+      if (driver.current_order_id) {
+        const order = ordersMap[driver.current_order_id];
+        const orderLabel = order?.order_number || `#${String(driver.current_order_id).slice(0, 8).toUpperCase()}`;
+        const orderStatus = order?.status || 'inconnu';
 
-                orderCell = `
+        orderCell = `
                   <button type="button" 
                      onclick="window.showAdminOrderDetailPage('${driver.current_order_id}')" 
                      style="display:inline-flex; align-items:center; gap:6px; text-decoration:none; color:#1d4ed8; font-weight:600; padding:4px 10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; font-size:0.85rem; cursor:pointer;">
@@ -2489,9 +2422,9 @@ window.loadDriverStatusAdmin = async function () {
                     <span style="font-size:0.7rem; opacity:0.7;">(${orderStatus})</span>
                   </button>
                 `;
-              }
+      }
 
-              return `
+      return `
                 <tr style="border-bottom:1px solid #e5e7eb;">
                   <td style="padding:12px;">
                     <strong>${driver.name || 'Livreur'}</strong>
@@ -2504,7 +2437,7 @@ window.loadDriverStatusAdmin = async function () {
                   </td>
                 </tr>
               `;
-            }).join('')}
+    }).join('')}
           </tbody>
         </table>
       </div>
@@ -2653,8 +2586,8 @@ window.loadAdminPayroll = async function () {
               <thead><tr style="background:#f9fafb; border-bottom:2px solid #e5e7eb;"><th style="padding:12px; text-align:left; font-weight:600;">Livreur</th><th style="padding:12px; text-align:right; font-weight:600;">En attente</th><th style="padding:12px; text-align:right; font-weight:600;">Total payé</th><th style="padding:12px; text-align:center; font-weight:600;">Actions</th></tr></thead>
               <tbody>
                 ${drivers.map(driver => {
-                  const stats = driverStats[driver.id] || { pending: 0, paid: 0, pendingCount: 0, paidCount: 0 };
-                  return `
+      const stats = driverStats[driver.id] || { pending: 0, paid: 0, pendingCount: 0, paidCount: 0 };
+      return `
                     <tr style="border-bottom:1px solid #e5e7eb;">
                       <td style="padding:12px;"><strong>${driver.name || 'Livreur'}</strong><div style="font-size:0.85rem; color:#6b7280;">${driver.email || ''}</div></td>
                       <td style="padding:12px; text-align:right;"><div style="color:#f59e0b; font-weight:bold; font-size:1.1rem;">${stats.pending.toFixed(2)} $</div><div style="font-size:0.85rem; color:#6b7280;">${stats.pendingCount} course(s)</div></td>
@@ -2662,7 +2595,7 @@ window.loadAdminPayroll = async function () {
                       <td style="padding:12px; text-align:center;"><button class="btn btn-sm btn-success" onclick="window.processDriverPayout('${driver.id}', ${stats.pending})" ${stats.pending === 0 ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}>💳 Payer ${stats.pending.toFixed(2)}$</button></td>
                     </tr>
                   `;
-                }).join('')}
+    }).join('')}
               </tbody>
             </table>
           ` : '<p style="color:#6b7280; text-align:center; padding:2rem;">Aucun livreur enregistré</p>'}
@@ -2675,9 +2608,9 @@ window.loadAdminPayroll = async function () {
               <thead><tr style="background:#f9fafb; border-bottom:2px solid #e5e7eb;"><th style="padding:12px; text-align:left; font-weight:600;">Date</th><th style="padding:12px; text-align:left; font-weight:600;">Livreur</th><th style="padding:12px; text-align:right; font-weight:600;">Montant</th><th style="padding:12px; text-align:left; font-weight:600;">Méthode</th><th style="padding:12px; text-align:center; font-weight:600;">Statut</th></tr></thead>
               <tbody>
                 ${allPayouts.slice(0, 20).map(p => {
-                  const driver = drivers?.find(d => d.id === p.driver_id);
-                  return `<tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:12px;">${new Date(p.payout_date).toLocaleDateString('fr-CA')}</td><td style="padding:12px;">${driver?.name || 'Livreur'}</td><td style="padding:12px; text-align:right; font-weight:bold; color:#10b981;">${parseFloat(p.amount).toFixed(2)} $</td><td style="padding:12px;">${p.payment_method}</td><td style="padding:12px; text-align:center;"><span class="badge badge-success">✅ ${p.status}</span></td></tr>`;
-                }).join('')}
+      const driver = drivers?.find(d => d.id === p.driver_id);
+      return `<tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:12px;">${new Date(p.payout_date).toLocaleDateString('fr-CA')}</td><td style="padding:12px;">${driver?.name || 'Livreur'}</td><td style="padding:12px; text-align:right; font-weight:bold; color:#10b981;">${parseFloat(p.amount).toFixed(2)} $</td><td style="padding:12px;">${p.payment_method}</td><td style="padding:12px; text-align:center;"><span class="badge badge-success">✅ ${p.status}</span></td></tr>`;
+    }).join('')}
               </tbody>
             </table>
           ` : '<p style="color:#6b7280; text-align:center; padding:2rem;">Aucun paiement effectué</p>'}
@@ -2762,15 +2695,38 @@ function getAdminOrderStatusMeta(status) {
 // 🏷️ ORDER TYPE META
 // ==========================================
 const ORDER_TYPE_META = {
-  standard:     { label: 'Standard',        icon: '📦', color: '#3b82f6', desc: 'Commande plateforme par défaut' },
-  scheduled:    { label: 'Planifiée',       icon: '🗓️', color: '#8b5cf6', desc: 'Livraison programmée' },
-  subscription: { label: 'Abonnement',      icon: '🔁', color: '#10b981', desc: 'Livraison récurrente' },
-  on_demand:    { label: 'À la demande',    icon: '⚡', color: '#f59e0b', desc: 'Course immédiate' },
-  pickup:       { label: 'Retrait comptoir',icon: '🏬', color: '#0ea5e9', desc: 'Sans livraison' }
+  standard: { label: 'Standard', icon: '📦', color: '#3b82f6', desc: 'Commande plateforme par défaut' },
+  scheduled: { label: 'Planifiée', icon: '🗓️', color: '#8b5cf6', desc: 'Livraison programmée' },
+  subscription: { label: 'Abonnement', icon: '🔁', color: '#10b981', desc: 'Livraison récurrente' },
+  on_demand: { label: 'À la demande', icon: '⚡', color: '#f59e0b', desc: 'Course immédiate' },
+  pickup: { label: 'Retrait comptoir', icon: '🏬', color: '#0ea5e9', desc: 'Sans livraison' }
 };
 function getOrderTypeMeta(type) {
   const k = (type || 'standard');
   return ORDER_TYPE_META[k] || { label: k, icon: '🏷️', color: '#6b7280', desc: 'Type personnalisé' };
+}
+
+// ==========================================
+// 🌲 REAL RURALGO LOGO (inline SVG, id-namespaced)
+// ==========================================
+// innerColor: navy on light bg (invoice), white on dark bg (header chip)
+function rgLogo(suffix, w, h, innerColor = '#0a1929') {
+  const og = 'rg-og-' + suffix;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="18 13 48 66" aria-label="RuralGo">
+    <defs>
+      <linearGradient id="${og}" x1="0" y1="16" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#f5a623"/>
+        <stop offset="1" stop-color="#f7ab24"/>
+      </linearGradient>
+    </defs>
+    <g fill="url(#${og})" fill-rule="evenodd">
+      <path d="M48.88,63.70C48.73,63.53 48.56,63.20 48.51,62.98C48.45,62.69 48.32,62.51 48.08,62.40C47.62,62.17 47.55,61.95 47.39,60.12C47.24,58.43 47.23,56.72 47.36,54.91C47.43,53.88 47.47,53.73 47.79,53.40C48.06,53.11 48.18,52.81 48.33,51.99C48.43,51.41 48.63,50.72 48.77,50.46C48.90,50.20 49.07,49.67 49.13,49.28C49.23,48.69 49.33,48.50 49.74,48.12C50.09,47.80 50.25,47.54 50.31,47.18C50.56,45.66 51.14,44.21 51.96,43.05C52.26,42.63 52.50,42.21 52.50,42.13C52.50,42.05 52.64,41.68 52.81,41.30C53.57,39.65 53.74,37.09 53.27,34.60C53.04,33.37 52.54,31.95 52.18,31.50C52.10,31.40 51.99,31.18 51.94,31.03C51.89,30.87 51.58,30.43 51.25,30.05C50.91,29.67 50.60,29.19 50.56,28.98C50.51,28.78 50.33,28.52 50.15,28.41C49.80,28.19 49.15,27.68 48.62,27.20C48.32,26.92 45.62,25.97 44.72,25.82C43.22,25.57 41.64,25.52 40.38,25.70C39.65,25.80 38.87,25.94 38.64,26.02C37.76,26.30 36.41,27.03 35.38,27.75C34.80,28.16 34.20,28.50 34.05,28.50C33.74,28.50 33.57,28.67 33.43,29.12C33.38,29.30 33.04,29.77 32.67,30.19C32.30,30.60 32.00,31.02 32.00,31.13C32.00,31.24 31.95,31.38 31.88,31.44C31.74,31.59 30.95,33.72 30.75,34.50C30.54,35.28 30.54,38.72 30.74,39.94C31.01,41.63 31.59,43.23 32.14,43.86C32.43,44.19 32.69,44.65 32.77,44.97C32.85,45.28 33.09,45.79 33.31,46.11C33.62,46.56 33.74,46.88 33.80,47.51C33.94,48.81 33.61,49.41 31.80,51.15C31.00,51.93 30.12,52.86 29.85,53.22C29.59,53.58 29.18,54.06 28.95,54.29C28.72,54.52 28.46,54.83 28.38,54.98C28.19,55.34 27.82,55.32 27.65,54.94C27.57,54.77 27.34,54.55 27.14,54.45C26.65,54.19 24.97,51.75 24.79,51.03C24.64,50.39 24.24,49.58 24.00,49.41C23.72,49.22 23.43,48.48 23.20,47.38C23.11,46.93 22.88,46.31 22.70,46.00C22.52,45.69 22.38,45.28 22.38,45.09C22.38,44.89 22.21,44.33 22.01,43.84C21.47,42.51 21.41,42.23 21.18,40.31C20.80,37.18 21.10,33.15 21.80,31.69C22.28,30.70 22.75,29.42 22.75,29.10C22.75,28.56 23.70,26.78 24.09,26.58C24.36,26.44 24.55,26.16 24.82,25.49C25.10,24.78 25.31,24.48 25.82,24.04C26.25,23.66 26.51,23.32 26.61,23.00C26.72,22.62 26.95,22.37 27.67,21.83C28.18,21.45 28.62,21.06 28.66,20.96C28.76,20.71 31.47,18.91 32.67,18.29C33.26,17.99 34.03,17.71 34.50,17.63C34.95,17.55 35.66,17.31 36.09,17.11C36.51,16.91 37.08,16.67 37.36,16.57C38.16,16.29 40.15,16.10 42.56,16.08C45.01,16.06 46.08,16.22 47.31,16.80C47.66,16.97 48.39,17.22 48.94,17.37C49.94,17.64 51.61,18.41 52.31,18.93C52.52,19.08 52.87,19.28 53.10,19.37C53.72,19.62 55.14,20.71 55.39,21.13C55.52,21.33 55.77,21.53 55.96,21.58C56.46,21.69 57.09,22.33 57.32,22.95C57.46,23.31 57.64,23.53 57.88,23.63C58.32,23.81 59.13,24.84 59.56,25.76C59.74,26.13 60.06,26.72 60.27,27.06C60.94,28.14 61.14,28.53 61.69,29.81C62.34,31.35 62.31,31.25 62.65,33.00C62.90,34.24 62.93,34.80 62.92,37.06C62.90,40.46 62.66,42.21 62.05,43.46C61.81,43.95 61.57,44.63 61.51,44.96C61.45,45.29 61.29,45.83 61.14,46.17C61.00,46.50 60.88,46.85 60.88,46.94C60.88,47.20 60.24,48.50 60.11,48.50C59.98,48.50 59.53,49.41 59.12,50.49C58.91,51.03 58.59,51.53 58.16,52.01C57.80,52.40 57.50,52.79 57.50,52.87C57.50,52.95 57.34,53.37 57.14,53.79C56.95,54.22 56.74,54.70 56.69,54.88C56.64,55.05 56.41,55.38 56.18,55.62C55.81,56.02 55.41,56.61 54.78,57.68C54.66,57.89 54.36,58.25 54.11,58.50C53.64,58.97 52.89,60.06 52.41,60.99C51.99,61.82 50.82,63.36 50.35,63.70C49.83,64.09 49.25,64.09 48.88,63.70Z"/>
+    </g>
+    <g fill="${innerColor}" fill-rule="evenodd">
+      <path d="M41.07,76.35C40.96,76.19 40.88,76.02 40.88,75.96C40.88,75.82 40.08,74.54 39.47,73.71C39.21,73.36 39.00,73.01 39.00,72.93C39.00,72.86 38.81,72.57 38.59,72.30C38.36,72.03 38.02,71.56 37.83,71.25C37.64,70.94 37.18,70.24 36.81,69.70C36.43,69.16 36.12,68.60 36.12,68.47C36.12,68.34 36.27,67.93 36.44,67.57C36.62,67.20 36.84,66.45 36.93,65.91C37.12,64.87 37.46,63.66 37.65,63.42C37.71,63.34 37.86,62.92 37.99,62.48C38.11,62.04 38.36,61.40 38.53,61.06C38.70,60.72 38.91,60.14 39.00,59.77C39.08,59.41 39.28,58.96 39.44,58.77C39.60,58.58 39.85,58.13 39.98,57.77C40.12,57.41 40.37,56.93 40.53,56.71C40.70,56.49 40.90,56.12 40.98,55.88C41.06,55.63 41.29,55.18 41.50,54.88C41.71,54.57 41.87,54.20 41.87,54.06C41.88,53.68 42.23,53.17 43.37,51.94C43.94,51.32 44.83,50.31 45.36,49.69C46.79,48.01 48.24,46.63 49.33,45.90C50.35,45.21 50.66,45.14 50.73,45.59C50.78,45.93 50.01,47.28 49.40,47.91L48.95,48.37L48.86,49.31L48.77,50.25L48.33,51.16C48.08,51.65 47.79,52.44 47.69,52.91C47.59,53.37 47.38,53.99 47.24,54.27L46.98,54.78L46.81,56.48L46.64,58.19L46.76,60.12C46.95,63.16 47.03,63.54 48.01,65.72C48.34,66.45 48.32,66.63 47.84,67.25C47.62,67.55 47.24,68.09 47.00,68.45C46.76,68.81 46.25,69.52 45.86,70.02C45.48,70.53 45.09,71.08 45.00,71.25C44.91,71.42 44.67,71.79 44.47,72.06C43.75,73.05 43.23,73.92 42.09,75.99L41.75,76.62L41.50,76.62C41.37,76.62 41.18,76.50 41.07,76.35Z"/>
+      <path d="M32.46,63.75C32.28,63.61 32.10,63.37 32.06,63.22C32.01,63.06 31.77,62.63 31.53,62.25C31.28,61.87 30.84,61.20 30.55,60.75C29.55,59.20 28.75,57.74 28.75,57.44C28.75,57.28 28.94,56.90 29.18,56.60C29.42,56.31 29.77,55.81 29.96,55.50C30.14,55.19 30.47,54.73 30.68,54.48C30.89,54.22 31.32,53.70 31.62,53.31C33.04,51.53 36.00,48.78 37.81,47.56C38.57,47.05 39.33,46.52 39.50,46.38C39.67,46.24 39.87,46.13 39.95,46.13C40.02,46.13 40.47,45.87 40.95,45.57C41.42,45.26 41.90,45.00 42.00,45.00C42.10,45.00 42.51,44.81 42.90,44.57C43.29,44.34 43.96,44.05 44.39,43.94C44.83,43.83 45.30,43.67 45.44,43.58C45.57,43.48 46.11,43.27 46.62,43.09C47.14,42.92 47.79,42.68 48.06,42.56C48.84,42.22 49.86,42.01 50.70,42.00L51.47,42.00L51.61,42.17C51.83,42.44 51.66,42.70 51.09,42.95C50.80,43.08 50.40,43.33 50.19,43.51C49.98,43.69 49.33,44.11 48.75,44.44C47.19,45.32 46.79,45.61 45.88,46.45C45.43,46.86 44.50,47.68 43.81,48.25C43.12,48.83 42.51,49.36 42.44,49.43C42.15,49.73 41.32,50.80 40.90,51.43C40.64,51.80 39.91,52.65 39.27,53.32C38.63,53.99 37.96,54.76 37.78,55.02L37.46,55.51L37.60,55.97L37.74,56.43L37.41,56.94C37.23,57.21 36.85,57.72 36.56,58.06C36.27,58.41 36.00,58.85 35.95,59.05C35.90,59.25 35.69,59.66 35.49,59.96C35.28,60.25 35.04,60.72 34.94,61.00C34.84,61.28 34.60,61.74 34.40,62.03C34.20,62.32 34.00,62.76 33.95,62.99C33.91,63.23 33.79,63.55 33.68,63.71L33.49,64.00L33.14,64.00C32.94,64.00 32.64,63.89 32.46,63.75Z"/>
+    </g>
+  </svg>`;
 }
 
 // ==========================================
