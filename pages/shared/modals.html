@@ -466,29 +466,75 @@
 </div>
 
 
-
-
-<!-- ========================================== -->
-<!-- 🚗 MODALE : ASSIGNER UN LIVREUR (ADMIN)    -->
-<!-- ========================================== -->
-<div class="modal-bg" id="admin-assign-driver-modal">
-  <div class="modal" style="max-width: 500px;">
-    <h2>🚗 Gestion du livreur</h2>
-    <p id="assign-driver-order-info" style="color: #64748b; margin-bottom: 1rem; font-size: 0.9rem; background: #f8fafc; padding: 0.75rem; border-radius: 6px;"></p>
-    
-    <input type="hidden" id="assign-driver-order-id">
-    
-    <div class="form-group">
-      <label style="font-weight: 600; margin-bottom: 0.5rem; display: block;">Sélectionner un livreur</label>
-      <select id="assign-driver-select" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; background: white;">
-        <option value="">-- Choisir un livreur --</option>
-      </select>
+<!-- ==========================================
+     🎯 UNIFIED ORDER ACTION MODAL (Tabs)
+     ========================================== -->
+<div id="admin-order-action-modal" class="modal-bg" style="display:none;">
+  <div class="modal" style="max-width:800px; max-height:90vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h2 style="margin:0; color:#0a1929;" id="order-action-modal-title">Commande</h2>
+      <button onclick="closeModal('admin-order-action-modal')" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:#6b7280;">✕</button>
     </div>
 
-    <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
-      <button type="button" class="btn-sm btn-gray" onclick="closeModal('admin-assign-driver-modal')" style="flex:1; padding: 10px;">Annuler</button>
-      <button type="button" class="btn-sm" onclick="confirmAddToQueue()" style="flex:1; padding: 10px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">📥 Ajouter à la file</button>
-      <button type="button" class="btn-sm" onclick="confirmDirectAssign()" style="flex:1; padding: 10px; background: #10b981; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">✅ Assigner directement</button>
+    <!-- Tabs -->
+    <div style="display:flex; gap:0.5rem; margin-bottom:1.5rem; border-bottom:2px solid #e5e7eb; padding-bottom:0;">
+      <button id="tab-btn-details" onclick="switchOrderActionTab('details')" 
+              style="flex:1; padding:12px; background:#0a1929; color:white; border:none; border-radius:8px 8px 0 0; font-weight:600; cursor:pointer;">
+        📋 Détails
+      </button>
+      <button id="tab-btn-queue" onclick="switchOrderActionTab('queue')" 
+              style="flex:1; padding:12px; background:#f3f4f6; color:#374151; border:none; border-radius:8px 8px 0 0; font-weight:600; cursor:pointer;">
+        🚗 File de dispatch <span id="modal-queue-badge" style="background:#f59e0b; color:white; padding:2px 8px; border-radius:12px; font-size:0.7rem; margin-left:0.5rem;">0</span>
+      </button>
+    </div>
+
+    <!-- Tab 1: Order Details -->
+    <div id="tab-details" style="display:block;">
+      <div id="order-action-details-content">
+        <p style="text-align:center; color:#6b7280;">⏳ Chargement...</p>
+      </div>
+    </div>
+
+    <!-- Tab 2: Queue Management -->
+    <div id="tab-queue" style="display:none;">
+      <input type="hidden" id="action-modal-order-id">
+      
+      <!-- Current Queue -->
+      <div style="margin-bottom:1.5rem;">
+        <h3 style="margin:0 0 0.75rem 0; color:#0a1929; font-size:1rem; font-weight:700;">
+          📋 Livreurs dans la file
+        </h3>
+        <div id="modal-queue-list" style="background:#f9fafb; padding:1rem; border-radius:8px; min-height:80px;">
+          <p style="color:#6b7280; text-align:center; margin:0;">⏳ Chargement...</p>
+        </div>
+      </div>
+
+      <!-- Add Drivers -->
+      <div style="border-top:2px solid #e5e7eb; padding-top:1rem;">
+        <h3 style="margin:0 0 0.75rem 0; color:#0a1929; font-size:1rem; font-weight:700;">
+          ➕ Ajouter des livreurs
+        </h3>
+        
+        <div style="max-height:200px; overflow-y:auto; background:white; border:1px solid #d1d5db; border-radius:8px; padding:0.75rem; margin-bottom:0.75rem;">
+          <div id="modal-driver-checkboxes">
+            <p style="color:#6b7280; text-align:center; margin:0;">⏳ Chargement...</p>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:0.5rem; margin-bottom:0.75rem;">
+          <button onclick="selectAllModalDrivers()" class="btn btn-sm btn-outline" style="flex:1;">✅ Tout sélectionner</button>
+          <button onclick="deselectAllModalDrivers()" class="btn btn-sm btn-outline" style="flex:1;">↩️ Tout désélectionner</button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+          <button onclick="addSelectedToModalQueue()" class="btn btn-primary" style="padding:10px; font-weight:600;">
+            ➕ Ajouter à la file
+          </button>
+          <button onclick="autoFillModalQueue()" class="btn" style="padding:10px; font-weight:600; background:#10b981; color:white; border:none; border-radius:6px; cursor:pointer;">
+            🤖 Auto-remplir (proximité)
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
